@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Đăng Nhập Quản Trị — Nhà Thờ Online 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin/admin.css?v=20261101mobile" />
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="cross-emblem">✟</div>
+        <h1>QUẢN TRỊ NHÀ THỜ 3D</h1>
+        <p>Khu vực giới hạn quyền truy cập. Vui lòng đăng nhập tài khoản Quản trị viên để tiếp tục.</p>
+      </div>
+
+      <form id="login-form" class="login-form" autocomplete="on">
+        <div id="login-alert" class="alert-box alert-error" role="alert"></div>
+
+        <label class="field-label">
+          Tên đăng nhập / Email
+          <input
+            id="inp-username"
+            name="username"
+            type="text"
+            autocomplete="username"
+            required
+            autofocus
+            placeholder="Nhập email hoặc tên tài khoản Admin..."
+          />
+        </label>
+
+        <label class="field-label">
+          Mật khẩu bảo mật
+          <div class="pwd-wrap">
+            <input
+              id="inp-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              placeholder="Nhập mật khẩu..."
+            />
+            <button id="btn-toggle-pwd" type="button" class="pwd-toggle">Hiện</button>
+          </div>
+        </label>
+
+        <label class="checkbox-row">
+          <input id="inp-remember" type="checkbox" />
+          Ghi nhớ phiên đăng nhập trên thiết bị này (7 ngày)
+        </label>
+
+        <button id="btn-login" type="submit" class="btn-gold login-submit">
+          🔐 Đăng Nhập Quản Trị
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <a href="/">← Quay về Trang Nhà Thờ Web 3D</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="/admin/admin-login.js?v=20261101sec"></script>
+</body>
+</html>

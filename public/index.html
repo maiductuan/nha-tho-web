@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Nhà Thờ Online 3D — Không Gian Cầu Nguyện &amp; Trò Chuyện Trực Tuyến</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/web.css?v=20261102massconfess" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.min.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+  <link rel="modulepreload" href="/vendor/three/build/three.module.min.js" />
+</head>
+<body>
+  <!-- Full-Screen 3D WebGL Cathedral Canvas -->
+  <canvas id="cathedral-canvas"></canvas>
+
+  <!-- Warm Sacred Vignette -->
+  <div class="sacred-vignette"></div>
+
+  <!-- 3D-Projected Player Nameplates & Overhead Speech Bubbles -->
+  <div id="world-overlay-layer"></div>
+
+  <!-- Clean Minimalist Top HUD Bar (3 Floating Islands: Brand • Live Status • Quick Icons) -->
+  <header id="top-hud">
+    <!-- Top-Left: Brand Emblem & Active Mass Liturgical Rubric -->
+    <div class="hud-left">
+      <div class="brand-card-wrap">
+        <div class="church-brand-card">
+          <span class="brand-emblem" aria-hidden="true">✟</span>
+          <div class="brand-texts">
+            <div id="church-title-display" class="brand-title">NHÀ THỜ BÌNH AN</div>
+            <div class="brand-subline">THÁNH LỄ • CẦU NGUYỆN • 3D</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Holy Mass Liturgical Rubric & Subtitle Card (Clean Floating Overlay on Top-Left) -->
+      <section id="mass-liturgy-card" class="mass-liturgy-card is-hidden">
+        <div class="mlc-eyebrow">ĐANG CỬ HÀNH THÁNH LỄ</div>
+        <div id="mass-card-header" class="mlc-header" title="Nhấn để thu gọn / mở phụ đề Thánh Lễ">
+          <span id="mass-rite-heading" class="mlc-heading">✟ NGHI THỨC ĐẦU LỄ</span>
+          <div class="mlc-header-actions">
+            <span id="mass-posture-badge" class="mlc-posture">Đứng</span>
+            <button id="btn-mass-card-toggle" type="button" class="mlc-toggle-btn" title="Thu gọn / Mở phụ đề Thánh Lễ">▴</button>
+          </div>
+        </div>
+        <div id="mass-card-body" class="mlc-body">
+          <div id="mass-subtitle-text" class="mlc-subtitle"></div>
+          <div id="mass-response-text" class="mlc-response"></div>
+        </div>
+        <div class="mlc-progress-track">
+          <div id="mass-progress-fill" class="mlc-progress-fill"></div>
+        </div>
+      </section>
+
+      <!-- Optional Left 2D Honor Board (Toggled via Top-Right Split-Boards Icon, Hidden by Default for Clean View) -->
+      <div id="honor-side-left-wrap" class="honor-side-wrap honor-left-wrap is-hidden">
+        <button id="btn-expand-honor-left" type="button" class="honor-edge-tab honor-edge-left is-hidden" title="Mở Bảng Vàng Top Công Ích bên trái">
+          🏆 <span>Top Công Ích</span>
+        </button>
+        <aside id="honor-side-left" class="honor-board-panel hb-clickable-board" title="Bấm vào bảng để hiển thị rõ lên giữa màn hình">
+          <div class="hb-header">
+            <div class="hb-title-row">
+              <span class="hb-icon">🏆</span>
+              <div class="hb-title-stack">
+                <span id="hb-title-left" class="hb-title">BẢNG VÀNG TOP CÔNG ÍCH</span>
+                <span id="hb-sub-left" class="hb-sub-tag">Top đóng góp • Bấm bảng để phóng to</span>
+              </div>
+            </div>
+            <div class="hb-header-actions">
+              <button id="btn-popup-honor-left" type="button" class="hb-expand-modal-btn" title="Hiển thị Bảng Vàng Top Công Ích lên giữa màn hình">⛶</button>
+              <button id="btn-collapse-honor-left" type="button" class="hb-collapse-btn" title="Thu gọn bảng bên trái">‹</button>
+            </div>
+          </div>
+          <div class="hb-purpose-note">
+            ⛪ Chi phí sẽ duy trì Nhà Thờ, và nếu nhiều sẽ được làm từ thiện.
+          </div>
+          <div id="honor-list-left" class="hb-list"></div>
+          <div id="hb-left-pager" class="hb-pager-bar is-hidden">
+            <button id="btn-hb-left-up" type="button" class="hb-page-btn" title="Xem hạng trên">▲ Lên</button>
+            <button id="btn-hb-left-expand" type="button" class="hb-page-info-btn" title="Mở bảng lớn trên màn hình">
+              <span id="hb-left-range">1–5 / 5</span> • ⛶
+            </button>
+            <button id="btn-hb-left-down" type="button" class="hb-page-btn" title="Xem thêm hạng tiếp theo">▼ Xem thêm</button>
+          </div>
+          <div class="hb-footer">
+            <button id="btn-open-donate-left" type="button" class="hb-donate-btn">
+              Công Ích • Quét QR
+            </button>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Top-Center: Sleek Live Status & Online Parishioners Capsule -->
+    <div class="hud-center">
+      <div class="top-status-capsule">
+        <div id="mass-status-banner" class="capsule-live-state">
+          <span id="capsule-live-dot" class="online-dot"></span>
+          <span id="mass-status-text">Thánh đường mở cửa</span>
+        </div>
+        <span class="capsule-divider" aria-hidden="true"></span>
+        <button id="btn-online-toggle" type="button" class="online-pill" title="Xem danh sách mọi người đang ở trong Nhà Thờ">
+          <svg class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <div class="online-metrics-stack">
+            <span id="online-count-text" class="om-primary">0 đang online</span>
+            <span id="candles-count-text" class="om-secondary">8 / 72 nến sáng</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Online Parishioners Dropdown List (Centered Below Capsule) -->
+      <div id="online-popover" class="online-popover is-hidden">
+        <div class="popover-header">
+          <span>Hiện diện trong Nhà Thờ</span>
+          <button id="btn-close-online" type="button" class="icon-close">✕</button>
+        </div>
+        <div id="online-players-list" class="online-list"></div>
+      </div>
+    </div>
+
+    <!-- Top-Right: Compact Glass Pill & Uniform Square Icon Buttons -->
+    <div id="player-hud-right" class="hud-right is-hidden">
+      <button id="btn-top-honor-pill" type="button" class="top-wallet-pill" title="Xem Bảng Vàng &amp; Công Ích Gần Đây trên màn hình">
+        <svg class="ui-svg-icon is-gold" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+          <path d="M4 22h16"></path>
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+        </svg>
+        <span>Bảng vàng</span>
+      </button>
+
+      <button id="btn-toggle-side-boards" type="button" class="hud-icon-sq" title="Bật / Tắt 2 Bảng Công Ích nổi ở 2 bên màn hình">
+        <svg class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+          <path d="M8.5 4v16"></path>
+          <path d="M15.5 4v16"></path>
+        </svg>
+      </button>
+
+      <button id="btn-top-fullscreen" type="button" class="hud-icon-sq hide-mobile-xs" title="Chế độ Toàn màn hình">
+        <svg class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 3h6v6"></path>
+          <path d="M9 21H3v-6"></path>
+          <path d="M21 3l-7 7"></path>
+          <path d="M3 21l7-7"></path>
+        </svg>
+      </button>
+
+      <button id="btn-camera-mode" type="button" class="hud-icon-sq" title="Đổi góc nhìn Camera: Theo nhân vật / Toàn cảnh Nhà Thờ">
+        <svg class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <line x1="4" y1="21" x2="4" y2="14"></line>
+          <line x1="4" y1="10" x2="4" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12" y2="3"></line>
+          <line x1="20" y1="21" x2="20" y2="16"></line>
+          <line x1="20" y1="12" x2="20" y2="3"></line>
+          <line x1="2" y1="14" x2="6" y2="14"></line>
+          <line x1="10" y1="8" x2="14" y2="8"></line>
+          <line x1="18" y1="16" x2="22" y2="16"></line>
+        </svg>
+        <span id="camera-mode-label" class="sr-only">Theo nhân vật</span>
+      </button>
+
+      <button id="btn-clean-hud" type="button" class="hud-icon-sq" title="Ẩn / Hiện các nút giao diện để ngắm Nhà Thờ 3D (Phím H)">
+        <svg class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+          <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+          <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+          <line x1="2" y1="2" x2="22" y2="22"></line>
+        </svg>
+      </button>
+
+      <button id="my-profile-badge" type="button" class="my-avatar-circle" title="Chạm để đổi tên hiển thị, giới tính hoặc trang phục">
+        <span id="my-avatar-initial">B</span>
+        <span id="my-gender-icon" class="sr-only">👨</span>
+        <span id="my-nickname-label" class="sr-only">Bạn</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Restore-HUD Button (Shown ONLY when Clean View Mode hides the HUD) -->
+  <button id="btn-restore-hud" type="button" class="restore-hud-fab is-hidden" title="Hiện lại giao diện (Phím H)">
+    <svg class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+      <circle cx="12" cy="12" r="3"></circle>
+    </svg>
+  </button>
+
+  <!-- Optional Right 2D Honor Board: Công Ích Gần Đây (Docked Cleanly Left of the Right Vertical Dock) -->
+  <div id="honor-side-right-wrap" class="honor-side-wrap honor-right-wrap is-hidden">
+    <button id="btn-expand-honor-right" type="button" class="honor-edge-tab honor-edge-right is-hidden" title="Mở Bảng Công Ích Gần Đây bên phải">
+      💛 <span>Gần Đây</span>
+    </button>
+    <aside id="honor-side-right" class="honor-board-panel hb-clickable-board" title="Bấm vào bảng để hiển thị rõ lên giữa màn hình">
+      <div class="hb-header">
+        <div class="hb-title-row">
+          <span class="hb-icon">💛</span>
+          <div class="hb-title-stack">
+            <span id="hb-title-right" class="hb-title">CÔNG ÍCH GẦN ĐÂY</span>
+            <span id="hb-sub-right" class="hb-sub-tag">Đóng góp mới • Bấm bảng để phóng to</span>
+          </div>
+        </div>
+        <div class="hb-header-actions">
+          <button id="btn-popup-honor-right" type="button" class="hb-expand-modal-btn" title="Hiển thị Bảng Công Ích Gần Đây lên giữa màn hình">⛶</button>
+          <button id="btn-collapse-honor-right" type="button" class="hb-collapse-btn" title="Thu gọn bảng bên phải">›</button>
+        </div>
+      </div>
+      <div class="hb-purpose-note">
+        ⛪ Chi phí sẽ duy trì Nhà Thờ, và nếu nhiều sẽ được làm từ thiện.
+      </div>
+      <div id="honor-list-right" class="hb-list"></div>
+      <div id="hb-right-pager" class="hb-pager-bar">
+        <button id="btn-hb-right-up" type="button" class="hb-page-btn" title="Lên xem các đóng góp mới hơn">▲ Lên</button>
+        <button id="btn-hb-right-expand" type="button" class="hb-page-info-btn" title="Mở bảng lớn trên màn hình">
+          <span id="hb-right-range">Mới nhất</span> • ⛶
+        </button>
+        <button id="btn-hb-right-down" type="button" class="hb-page-btn" title="Xuống xem thêm các đóng góp trước đó">▼ Xem thêm</button>
+      </div>
+      <div class="hb-footer">
+        <button id="btn-open-donate-right" type="button" class="hb-donate-btn">
+          Chuyển Khoản QR • Ghi Danh
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Right-Side Vertical Floating Action Dock (Sleek Collapsible Icon Rail) -->
+  <nav id="right-action-dock" class="right-vertical-dock is-hidden" aria-label="Menu tương tác Nhà Thờ">
+    <button id="btn-dock-collapse" type="button" class="dock-collapse-circle" title="Thu gọn / Mở rộng thanh công cụ">
+      <svg id="dock-chevron-svg" class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="18 15 12 9 6 15"></polyline>
+      </svg>
+    </button>
+
+    <div id="right-dock-items" class="right-dock-items">
+      <button id="btn-act-sit" type="button" class="dock-item-btn" title="Ngồi vào ghế gần nhất hoặc đứng dậy (Phím E)">
+        <svg class="dock-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"></path>
+          <path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H7v-2a2 2 0 0 0-4 0Z"></path>
+          <path d="M5 18v2"></path>
+          <path d="M19 18v2"></path>
+        </svg>
+        <span id="lbl-act-sit" class="dock-lbl">Ngồi ghế</span>
+      </button>
+
+      <button id="btn-act-kneel" type="button" class="dock-item-btn" title="Quỳ cầu nguyện hoặc đứng dậy">
+        <svg class="dock-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="4.5" r="2.2"></circle>
+          <path d="M10 9.5l3.5 2.5 3-2"></path>
+          <path d="M10.5 9.5L9 15.5l4.5 2v3"></path>
+          <path d="M5 20.5h14"></path>
+        </svg>
+        <span id="lbl-act-kneel" class="dock-lbl">Quỳ lễ</span>
+      </button>
+
+      <button id="btn-act-candle" type="button" class="dock-item-btn" title="Thắp một ngọn nến cầu nguyện trên Cung Thánh (Phím F)">
+        <svg class="dock-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2c1.6 2 2.5 3.4 2.5 4.8a2.5 2.5 0 0 1-5 0C9.5 5.4 10.4 4 12 2Z"></path>
+          <rect x="9" y="10" width="6" height="11" rx="1.2"></rect>
+          <path d="M6 21h12"></path>
+        </svg>
+        <span class="dock-lbl">Thắp nến</span>
+      </button>
+
+      <button id="btn-act-confess" type="button" class="dock-item-btn" title="Vào Bục Xưng Tội 100% Ẩn Danh (Từng người 1) — Phím C">
+        <span class="dock-icon-wrap">
+          <svg class="dock-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+            <circle cx="12" cy="16" r="1.2"></circle>
+          </svg>
+          <span id="confess-dock-badge" class="dock-badge is-amber is-hidden">1</span>
+        </span>
+        <span id="lbl-act-confess" class="dock-lbl">Xưng tội</span>
+      </button>
+
+      <button id="btn-chat-fab" type="button" class="dock-item-btn" title="Mở / Đóng khung lịch sử Trò chuyện &amp; Cầu nguyện">
+        <span class="dock-icon-wrap">
+          <svg class="dock-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
+          </svg>
+          <span id="chat-unread-badge" class="dock-badge is-hidden">0</span>
+        </span>
+        <span class="dock-lbl">Trò chuyện</span>
+      </button>
+
+      <button id="btn-dock-honor" type="button" class="dock-item-btn" title="Xem Bảng Vàng Top Công Ích &amp; Công Ích Gần Đây trên màn hình">
+        <svg class="dock-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8" r="6"></circle>
+          <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path>
+        </svg>
+        <span class="dock-lbl">Bảng vàng</span>
+      </button>
+
+      <button id="btn-act-donate" type="button" class="dock-item-btn" title="Đóng góp Công Ích (chi phí duy trì Nhà Thờ, nếu nhiều sẽ làm từ thiện) — Phím G">
+        <svg class="dock-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+        </svg>
+        <span class="dock-lbl">Công ích</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Floating Top Toast Notifications -->
+  <div id="center-toast-layer"></div>
+
+  <!-- Mobile Virtual Analog Joystick (Bottom-Left on Touch Devices) -->
+  <div id="joystick-zone" class="joystick-zone is-hidden">
+    <div id="joystick-base" class="joystick-base">
+      <div id="joystick-stick" class="joystick-stick"></div>
+    </div>
+    <div class="joystick-caption">Di chuyển</div>
+  </div>
+
+  <!-- Floating Confessional Queue Pill (when waiting in 1-by-1 queue with modal minimized) -->
+  <button id="confess-queue-pill" type="button" class="confess-queue-pill is-hidden" title="Nhấn để mở trạng thái xếp hàng Bục Xưng Tội">
+    <span class="cqp-dot"></span>
+    <span id="confess-queue-pill-text">⏳ Xếp hàng Xưng Tội: #1</span>
+  </button>
+
+  <!-- Floating Chat History Drawer (Opens cleanly next to Right Dock when clicking "Trò chuyện") -->
+  <aside id="chat-panel" class="chat-panel is-hidden">
+    <div class="chat-header">
+      <div class="chat-header-title">
+        <span>Trò Chuyện &amp; Lời Cầu Nguyện</span>
+      </div>
+      <button id="btn-chat-minimize" type="button" class="chat-min-btn" title="Đóng khung lịch sử chat">✕</button>
+    </div>
+    <div id="chat-messages" class="chat-messages"></div>
+  </aside>
+
+  <!-- Bottom-Left Quick View & Booth Bar -->
+  <div id="bottom-left-controls" class="bottom-left-controls is-hidden">
+    <button id="btn-leave-church" type="button" class="bl-exit-sq" title="Rời khỏi phòng Nhà Thờ">
+      <svg class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+        <polyline points="16 17 21 12 16 7"></polyline>
+        <line x1="21" y1="12" x2="9" y2="12"></line>
+      </svg>
+    </button>
+
+    <div class="bl-main-row">
+      <div class="bl-icon-capsule">
+        <button id="btn-bl-fullscreen" type="button" class="bl-icon-btn" title="Toàn màn hình">
+          <svg class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+            <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+            <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+            <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+          </svg>
+        </button>
+        <button id="btn-bl-sit" type="button" class="bl-icon-btn" title="Ngồi ghế / Đứng dậy nhanh (Phím E)">
+          <svg class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"></path>
+            <path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H7v-2a2 2 0 0 0-4 0Z"></path>
+            <path d="M5 18v2"></path>
+            <path d="M19 18v2"></path>
+          </svg>
+        </button>
+        <button id="btn-bl-camera" type="button" class="bl-icon-btn" title="Đổi góc nhìn Camera: Theo nhân vật / Toàn cảnh">
+          <svg class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+        </button>
+        <button id="btn-bl-online" type="button" class="bl-icon-btn" title="Danh sách người đang online">
+          <svg class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+        </button>
+      </div>
+
+      <button id="btn-bl-confess-room" type="button" class="bl-room-pill" title="Bục Xưng Tội riêng tư 100% Ẩn danh (Phím C)">
+        <svg class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 21h18"></path>
+          <path d="M6 21V7l6-4 6 4v14"></path>
+          <path d="M10 21v-5a2 2 0 0 1 4 0v5"></path>
+        </svg>
+        <span id="lbl-bl-confess">Tòa giải tội</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom-Center Sleek Inline Chat Input Bar & Proximity Prompt -->
+  <div id="bottom-interaction-dock" class="bottom-dock is-hidden">
+    <button id="proximity-prompt" type="button" class="proximity-prompt is-hidden"></button>
+
+    <div id="controls-hint" class="controls-hint">
+      <b>WASD / ↑↓</b> di chuyển • <b>Kéo chuột / ←→</b> xoay hướng • <b>E</b> tương tác • <b>Enter</b> trò chuyện
+    </div>
+
+    <div id="quick-prayers-popover" class="quick-prayers-popover is-hidden">
+      <button type="button" class="qp-chip" data-msg="Amen 🙏">🙏 Amen</button>
+      <button type="button" class="qp-chip" data-msg="Xin Chúa ban bình an cho mọi người ❤️">❤️ Cầu bình an</button>
+      <button type="button" class="qp-chip" data-msg="Tạ ơn Chúa ✨">✨ Tạ ơn Chúa</button>
+      <button type="button" class="qp-chip" data-msg="Chào mọi người trong nhà thờ nhé 👋">👋 Chào cả nhà</button>
+    </div>
+
+    <form id="chat-form" class="bottom-chat-capsule" autocomplete="off">
+      <button id="btn-quick-prayer-toggle" type="button" class="chat-emoji-btn" title="Chọn nhanh câu cầu nguyện / lời chào">
+        <svg class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+          <line x1="9" y1="9" x2="9.01" y2="9"></line>
+          <line x1="15" y1="9" x2="15.01" y2="9"></line>
+        </svg>
+      </button>
+      <input
+        id="chat-input"
+        type="text"
+        maxlength="180"
+        placeholder="Nói gì với cả nhà thờ đi..."
+      />
+      <span id="chat-char-count" class="chat-char-count">0/180</span>
+      <button id="btn-chat-send" type="submit" class="chat-send-icon-btn" title="Gửi lời cầu nguyện / tin nhắn (Enter)">
+        <svg class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </form>
+  </div>
+
+  <!-- Bottom-Right Compact Audio Capsule -->
+  <div id="bottom-right-audio" class="bottom-right-audio is-hidden">
+    <div id="local-vol-popover" class="local-vol-popover is-hidden">
+      <input id="inp-local-vol" type="range" min="0" max="100" step="2" value="100" aria-label="Âm lượng trình duyệt của bạn" />
+    </div>
+    <div class="br-audio-capsule">
+      <button id="btn-music-info" type="button" class="br-icon-btn" title="Xem bài Thánh Ca đang phát">
+        <svg class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 18V5l12-2v13"></path>
+          <circle cx="6" cy="18" r="3"></circle>
+          <circle cx="18" cy="16" r="3"></circle>
+        </svg>
+      </button>
+      <button id="btn-audio-toggle" type="button" class="br-icon-btn" title="Bật / Tắt âm thanh trên trình duyệt của bạn">
+        <svg id="svg-speaker-on" class="ui-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="svg-speaker-off" class="ui-svg-icon is-hidden" viewBox="0 0 24 24" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="22" y1="9" x2="16" y2="15"></line>
+          <line x1="16" y1="9" x2="22" y2="15"></line>
+        </svg>
+      </button>
+      <button id="btn-vol-pct" type="button" class="br-vol-pct" title="Chỉnh âm lượng riêng trên máy của bạn">
+        <span id="lbl-local-vol">100%</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Candle Prayer Intention Mini-Modal -->
+  <div id="candle-modal" class="modal-backdrop is-hidden">
+    <div class="candle-dialog">
+      <div class="candle-dialog-title">🕯️ Thắp Nến Cầu Nguyện</div>
+      <p class="candle-dialog-sub">
+        Ngọn nến của bạn sẽ được thắp sáng trên giá nến Cung Thánh cùng lời cầu nguyện:
+      </p>
+      <input
+        id="inp-candle-prayer"
+        type="text"
+        maxlength="140"
+        placeholder="VD: Cầu bình an và sức khỏe cho gia đình (không bắt buộc)..."
+      />
+      <div class="candle-dialog-actions">
+        <button id="btn-candle-cancel" type="button" class="btn-secondary">Đóng</button>
+        <button id="btn-candle-confirm" type="button" class="btn-primary">🕯️ Thắp Nến Ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full On-Screen Honor Board Popup Modal (Triggered when clicking 2D Side Boards or 3D Cathedral Boards) -->
+  <div id="honor-board-modal" class="modal-backdrop is-hidden">
+    <div class="honor-modal-dialog">
+      <div class="honor-modal-header">
+        <div class="hbm-header-titles">
+          <div class="hbm-crest-row">
+            <span class="hbm-crest">✟</span>
+            <h2 id="hbm-main-title" class="hbm-title">BẢNG VÀNG &amp; CÔNG ÍCH NHÀ THỜ</h2>
+          </div>
+          <p id="hbm-summary-sub" class="hbm-sub">
+            Vinh danh những tấm lòng đóng góp duy trì Nhà Thờ &amp; chia sẻ bác ái từ thiện.
+          </p>
+        </div>
+        <button id="btn-hbm-close" type="button" class="donate-close-btn" title="Đóng bảng (Esc)">✕</button>
+      </div>
+
+      <div class="donate-purpose-banner hbm-purpose-banner" role="note">
+        <span class="dpb-icon">⛪</span>
+        <div class="dpb-text">
+          <b>Mục đích Công Ích:</b> Toàn bộ chi phí đóng góp sẽ dùng để <b>duy trì Nhà Thờ</b>, và nếu nhiều sẽ được dùng để <b>làm từ thiện</b>.
+        </div>
+      </div>
+
+      <div class="hbm-tabs" role="tablist">
+        <button id="tab-hbm-top" type="button" class="hbm-tab" data-tab="top" role="tab" aria-selected="false">
+          <span>🏆</span>
+          <span id="tab-hbm-top-label">Bảng Vàng Top Công Ích</span>
+          <span id="tab-hbm-top-count" class="hbm-tab-badge">0</span>
+        </button>
+        <button id="tab-hbm-recent" type="button" class="hbm-tab is-active" data-tab="recent" role="tab" aria-selected="true">
+          <span>💛</span>
+          <span id="tab-hbm-recent-label">Công Ích Gần Đây</span>
+          <span id="tab-hbm-recent-count" class="hbm-tab-badge">0</span>
+        </button>
+      </div>
+
+      <div id="hbm-list" class="hbm-list"></div>
+
+      <div class="hbm-pager-bar">
+        <button id="btn-hbm-up" type="button" class="hbm-nav-btn" title="Xem các mục phía trên (Phím Mũi tên Lên)">
+          ▲ Lên trước
+        </button>
+        <span id="hbm-page-info" class="hbm-page-info">Trang 1 / 1</span>
+        <button id="btn-hbm-down" type="button" class="hbm-nav-btn" title="Xem thêm các mục tiếp theo (Phím Mũi tên Xuống)">
+          ▼ Xuống • Xem thêm
+        </button>
+      </div>
+
+      <div class="hbm-footer">
+        <button id="btn-hbm-close-bottom" type="button" class="btn-secondary">Đóng bảng</button>
+        <button id="btn-hbm-open-donate" type="button" class="btn-primary hbm-donate-cta">
+          💛 Đóng Góp Công Ích • Quét Mã QR &amp; Ghi Danh
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Honor Board Donate via Bank Transfer & QR Modal -->
+  <div id="donate-modal" class="modal-backdrop is-hidden">
+    <div class="donate-dialog">
+      <div class="donate-dialog-header">
+        <div>
+          <div class="donate-dialog-title">💛 BẢNG VÀNG CÔNG ÍCH — CHUYỂN KHOẢN &amp; QUÉT MÃ QR</div>
+          <p class="donate-dialog-sub">
+            Mọi tấm lòng đóng góp sẽ được ghi danh trang trọng trên Bảng Công Ích ở 2 bên Nhà Thờ kèm lời nhắn cầu nguyện.
+          </p>
+        </div>
+        <div class="donate-header-btns">
+          <button id="btn-donate-view-board" type="button" class="donate-view-board-btn" title="Xem danh sách Bảng Vàng &amp; Công Ích Gần Đây trên màn hình">
+            🏆 Xem Bảng
+          </button>
+          <button id="btn-donate-close" type="button" class="donate-close-btn" title="Đóng">✕</button>
+        </div>
+      </div>
+
+      <div class="donate-purpose-banner" role="note">
+        <span class="dpb-icon">⛪</span>
+        <div class="dpb-text">
+          <b>Mục đích Công Ích:</b> Toàn bộ chi phí đóng góp sẽ dùng để <b>duy trì Nhà Thờ</b>, và nếu nhiều sẽ được dùng để <b>làm từ thiện</b>.
+        </div>
+      </div>
+
+      <div class="donate-grid">
+        <!-- Left Column: QR Code & Bank Transfer Details -->
+        <div class="donate-qr-col">
+          <div class="donate-qr-frame">
+            <img id="donate-qr-img" class="donate-qr-img is-hidden" alt="Mã QR Chuyển Khoản Công Ích" />
+            <div id="donate-qr-placeholder" class="donate-qr-placeholder">
+              <div class="qr-mock-icon">▣</div>
+              <div id="donate-qr-placeholder-text" class="qr-placeholder-text">
+                Đang chờ Admin cập nhật Số tài khoản hoặc ảnh Mã QR trong trang Quản trị (/admin)
+              </div>
+            </div>
+          </div>
+
+          <div class="bank-info-card">
+            <div class="bank-info-row">
+              <span class="bi-label">Ngân hàng</span>
+              <span id="don-bank-name" class="bi-val">MB Bank</span>
+            </div>
+            <div class="bank-info-row">
+              <span class="bi-label">Chủ TK</span>
+              <span id="don-acc-name" class="bi-val">NHA THO BINH AN</span>
+            </div>
+            <div class="bank-info-row">
+              <span class="bi-label">Số tài khoản</span>
+              <div class="bi-copy-group">
+                <span id="don-acc-no" class="bi-val bi-highlight">Chưa cập nhật</span>
+                <button id="btn-copy-acc" type="button" class="copy-mini-btn">Sao chép</button>
+              </div>
+            </div>
+            <div class="bank-info-row">
+              <span class="bi-label">Nội dung CK</span>
+              <div class="bi-copy-group">
+                <span id="don-transfer-code" class="bi-val bi-code">CONGICH</span>
+                <button id="btn-copy-code" type="button" class="copy-mini-btn">Sao chép</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Donor Name, Amount & Strict-Length Short Message -->
+        <form id="donate-form" class="donate-form-col" autocomplete="off">
+          <div class="form-field">
+            <label for="inp-don-name">Tên ghi danh trên Bảng Công Ích (tối đa 28 ký tự)</label>
+            <input
+              id="inp-don-name"
+              type="text"
+              maxlength="28"
+              placeholder="VD: Gia đình Giuse Tuấn / Maria Ngọc Lan..."
+              required
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="inp-don-amount">Số tiền chuyển khoản (VNĐ)</label>
+            <div class="donate-amount-chips">
+              <button type="button" class="amt-chip" data-amt="20000">20.000đ</button>
+              <button type="button" class="amt-chip is-selected" data-amt="50000">50.000đ</button>
+              <button type="button" class="amt-chip" data-amt="100000">100.000đ</button>
+              <button type="button" class="amt-chip" data-amt="200000">200.000đ</button>
+              <button type="button" class="amt-chip" data-amt="500000">500.000đ</button>
+            </div>
+            <input
+              id="inp-don-amount"
+              type="number"
+              min="1000"
+              max="500000000"
+              step="1000"
+              value="50000"
+              placeholder="Nhập số tiền VNĐ..."
+              required
+            />
+          </div>
+
+          <div class="form-field">
+            <div class="don-label-flex">
+              <label for="inp-don-message">Lời nhắn ngắn trên bảng</label>
+              <span id="don-msg-counter" class="don-char-counter">0/80 ký tự</span>
+            </div>
+            <input
+              id="inp-don-message"
+              type="text"
+              maxlength="80"
+              placeholder="VD: Xin cầu bình an và sức khỏe cho gia đình..."
+            />
+            <div class="don-quick-msgs">
+              <button type="button" class="don-msg-chip" data-msg="Xin cầu bình an cho gia đình">🙏 Cầu bình an gia đình</button>
+              <button type="button" class="don-msg-chip" data-msg="Tạ ơn Chúa và Đức Mẹ">✨ Tạ ơn Chúa &amp; Đức Mẹ</button>
+              <button type="button" class="don-msg-chip" data-msg="Góp chút lòng thành duy trì Nhà Thờ">💛 Góp chút lòng thành</button>
+            </div>
+          </div>
+
+          <div id="donate-feedback" class="donate-feedback is-hidden"></div>
+
+          <div class="donate-submit-row">
+            <button id="btn-donate-cancel" type="button" class="btn-secondary">Đóng</button>
+            <button id="btn-donate-submit" type="submit" class="btn-primary">
+              ✅ Đã Chuyển Khoản — Ghi Tên Lên Bảng
+            </button>
+          </div>
+          <div id="donate-approval-note" class="donate-approval-note">
+            ⏳ Sau khi gửi xác nhận, Ban Quản Trị sẽ kiểm tra và duyệt tên bạn lên Bảng Công Ích 2 bên.
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 100% Anonymous 1-by-1 Confessional Booth Modal (Tòa Giải Tội) -->
+  <div id="confessional-modal" class="modal-backdrop is-hidden">
+    <div class="confess-dialog">
+      <div class="confess-header">
+        <div class="confess-header-main">
+          <div class="confess-title-row">
+            <span class="confess-cross">✟</span>
+            <h2 class="confess-title">BỤC XƯNG TỘI — TÒA GIẢI TỘI</h2>
+          </div>
+          <div class="confess-anon-badges">
+            <span class="confess-badge-anon">🔒 XƯNG TỘI 100% ẨN DANH</span>
+            <span class="confess-badge-voice">🔊 GIỌNG ĐỌC RIÊNG TƯ (CHỈ BẠN NGHE)</span>
+            <span class="confess-badge-mode">⏳ TỪNG NGƯỜI 1 • TỐI ĐA 5 PHÚT</span>
+          </div>
+          <p class="confess-sub">
+            Cuộc trò chuyện riêng tư 1-1 qua vách lưới Tòa Giải Tội — Cha khuyên nhủ, giao việc sám hối &amp; đọc kinh thành tiếng (100% chỉ mình bạn nghe được).
+          </p>
+        </div>
+        <button id="btn-confess-close" type="button" class="donate-close-btn" title="Thu gọn cửa sổ">✕</button>
+      </div>
+
+      <!-- STATE A: WAITING IN 1-BY-1 FIFO QUEUE -->
+      <div id="confess-queue-view" class="confess-queue-view is-hidden">
+        <div class="confess-queue-icon">🕯️</div>
+        <div class="confess-queue-heading">Bục Xưng Tội Đang Có Người Bên Trong (1 Người / Lượt)</div>
+        <p class="confess-queue-desc">
+          Để giữ sự trang nghiêm và bí mật tuyệt đối, Tòa Giải Tội tiếp <b>từng người một</b> (tối đa <b>5 phút / lượt</b>, quá 5 phút sẽ tự động ra khỏi bục). Nhân vật của bạn đang xếp hàng ẩn danh bên ngoài — ngay khi tới lượt, hệ thống sẽ tự động mời bạn bước vào.
+        </p>
+
+        <div class="confess-queue-metrics">
+          <div class="cqm-card">
+            <span class="cqm-label">Thứ tự của bạn</span>
+            <span id="confess-q-pos" class="cqm-val is-gold">#1</span>
+          </div>
+          <div class="cqm-card">
+            <span class="cqm-label">Số người đang chờ</span>
+            <span id="confess-q-total" class="cqm-val">1 người</span>
+          </div>
+          <div class="cqm-card">
+            <span class="cqm-label">Trạng thái Bục</span>
+            <span id="confess-q-booth-status" class="cqm-val is-busy">🔴 Đang giải tội</span>
+          </div>
+        </div>
+
+        <div class="confess-queue-actions">
+          <button id="btn-confess-q-minimize" type="button" class="btn-secondary">
+            👁️ Thu gọn (Vẫn giữ chỗ xếp hàng)
+          </button>
+          <button id="btn-confess-q-leave" type="button" class="btn-danger-outline">
+            ✕ Rời hàng chờ
+          </button>
+        </div>
+      </div>
+
+      <!-- STATE B: ACTIVE 1-ON-1 CONFESSION WITH PRIEST -->
+      <div id="confess-chat-view" class="confess-chat-view is-hidden">
+        <div class="confess-status-strip">
+          <span id="confess-priest-label">✟ Cha Giuse đang lắng nghe con qua vách lưới giải tội</span>
+          <div class="confess-status-right">
+            <button id="btn-confess-voice-toggle" type="button" class="confess-voice-pill" title="Bật / Tắt giọng Cha &amp; đọc kinh thành tiếng (100% chỉ phát trên máy bạn)">
+              🔊 Giọng Cha: Bật
+            </button>
+            <span id="confess-timer-pill" class="confess-timer-pill" title="Thời gian xưng tội tối đa 5 phút, hết giờ sẽ tự động rời bục">⏱️ Còn lại: 05:00</span>
+            <span id="confess-outside-waiters" class="confess-outside-waiters">Bên ngoài chờ: 0</span>
+          </div>
+        </div>
+
+        <div id="confess-messages" class="confess-messages"></div>
+
+        <!-- Assigned Penance Prayer Card (Kinh Sám Hối / Việc Đền Tội) -->
+        <div id="confess-penance-card" class="penance-card is-hidden">
+          <div class="penance-card-header">
+            <span class="penance-badge">📿 KINH SÁM HỐI ĐỀN TỘI CHA GIAO</span>
+            <strong id="confess-penance-title" class="penance-title">Kinh Ăn Năn Tội</strong>
+          </div>
+          <div id="confess-penance-text" class="penance-prayer-text"></div>
+          <div class="penance-actions">
+            <button id="btn-listen-penance" type="button" class="btn-penance-listen" title="Nghe đọc Kinh Sám Hối thành tiếng (chỉ mình bạn nghe)">
+              🔊 Nghe đọc Kinh
+            </button>
+            <button id="btn-recite-penance" type="button" class="btn-penance-recite">
+              🙏 Thành Tâm Đọc Kinh Sám Hối &amp; Lãnh Ơn Xá Giải
+            </button>
+          </div>
+        </div>
+
+        <!-- Post-Absolution Peaceful Exit Banner -->
+        <div id="confess-absolved-bar" class="confess-absolved-bar is-hidden">
+          <div class="cab-text">
+            ✨ <b>Tội con đã được tha trong bình an của Chúa.</b> Con có thể bước ra khỏi Bục Xưng Tội để nhường lượt cho anh chị em tiếp theo.
+          </div>
+          <button id="btn-confess-finish-exit" type="button" class="btn-primary cab-btn">
+            ✨ Tạ Ơn Chúa &amp; Bước Ra Khỏi Bục
+          </button>
+        </div>
+
+        <!-- Quick Confession Starters (shown before first confession message) -->
+        <div id="confess-starter-chips" class="confess-starter-chips">
+          <button type="button" class="cfs-chip" data-text="Thưa Cha, con xin xưng tội: thời gian qua con hay nóng giận, cáu gắt và lỡ lời làm buồn lòng người thân trong gia đình.">
+            🙏 Nóng giận với gia đình
+          </button>
+          <button type="button" class="cfs-chip" data-text="Thưa Cha, con xin thú nhận con đã trễ nải việc cầu nguyện, bỏ lễ và hay lười biếng trì hoãn bổn phận hằng ngày.">
+            📿 Xao nhãng cầu nguyện
+          </button>
+          <button type="button" class="cfs-chip" data-text="Thưa Cha, con trót nói dối và thiếu thành thật vì sợ mất thể diện, khiến lương tâm con rất áy náy.">
+            🕯️ Thiếu thành thật
+          </button>
+          <button type="button" class="cfs-chip" data-text="Thưa Cha, tâm hồn con đang rất mệt mỏi, áp lực và yếu đuối trước nhiều cám dỗ, xin Cha khuyên nhủ và cầu nguyện cho con.">
+            💛 Âu lo &amp; yếu đuối
+          </button>
+        </div>
+
+        <div id="confess-feedback" class="donate-feedback is-hidden"></div>
+
+        <form id="confess-form" class="confess-input-bar" autocomplete="off">
+          <textarea
+            id="inp-confess-msg"
+            rows="2"
+            maxlength="600"
+            placeholder="Thưa Cha, con xin thành tâm xưng tội... (Nhấn Enter để gửi, hoàn toàn ẩn danh 100%)"
+          ></textarea>
+          <div class="confess-form-btns">
+            <button id="btn-confess-send" type="submit" class="btn-primary confess-send-btn">
+              🙏 Thưa Cùng Cha
+            </button>
+            <button id="btn-confess-leave-active" type="button" class="btn-secondary confess-leave-btn" title="Bước ra khỏi Bục Xưng Tội">
+              🚪 Bước ra
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Welcome / Enter Name & Gender Modal -->
+  <div id="entry-modal" class="modal-backdrop">
+    <div class="entry-card">
+      <div class="entry-crest">✟</div>
+      <h1 id="entry-modal-heading" class="entry-title">ĐẠI THÁNH ĐƯỜNG 3D</h1>
+      <p id="entry-modal-desc" class="entry-subtitle">
+        Tạo hình dáng, kiểu tóc và trang phục nhân vật 3D để bước vào Đại Thánh Đường, tự do đi lại và cầu nguyện cùng cộng đoàn.
+      </p>
+      <div id="entry-capacity-pill" class="entry-capacity-pill">
+        👥 Hiện diện: 8 / 100 người
+      </div>
+
+      <form id="entry-form" autocomplete="off">
+        <div class="form-field">
+          <label for="inp-nickname">Tên Thánh / Tên Hiển Thị Của Bạn</label>
+          <input
+            id="inp-nickname"
+            type="text"
+            maxlength="28"
+            placeholder="VD: Giuse Minh Tuấn hoặc Maria Ngọc Lan..."
+            required
+          />
+        </div>
+
+        <div class="form-field">
+          <label>Giới Tính Nhân Vật 3D</label>
+          <div class="gender-grid">
+            <button id="btn-gender-male" type="button" class="gender-card is-selected" data-gender="male">
+              <span class="gender-avatar">👨</span>
+              <div class="gender-card-texts">
+                <span class="gender-name">Nam</span>
+                <span class="gender-outfit-hint">Vest, Áo Dài Gấm, Sơ mi, Ca đoàn</span>
+              </div>
+            </button>
+            <button id="btn-gender-female" type="button" class="gender-card" data-gender="female">
+              <span class="gender-avatar">👩</span>
+              <div class="gender-card-texts">
+                <span class="gender-name">Nữ</span>
+                <span class="gender-outfit-hint">Áo Dài, Đầm dự lễ, Vest, Ca đoàn</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <div class="outfit-label-row">
+            <label>Hình Dáng Cơ Thể</label>
+            <span id="selected-body-name" class="outfit-selected-name">Cân đối</span>
+          </div>
+          <div id="body-type-grid" class="look-chip-grid body-type-grid"></div>
+        </div>
+
+        <div class="form-field">
+          <div class="outfit-label-row">
+            <label>Kiểu Tóc &amp; Mấn / Khăn Đóng</label>
+            <span id="selected-hair-name" class="outfit-selected-name">Rẽ Ngôi Lịch Lãm</span>
+          </div>
+          <div id="hair-style-grid" class="look-chip-grid hair-style-grid"></div>
+        </div>
+
+        <div class="form-field">
+          <div class="outfit-label-row">
+            <label>Phụ Kiện Đi Lễ</label>
+            <span id="selected-accessory-name" class="outfit-selected-name">Mặc định theo đồ</span>
+          </div>
+          <div id="accessory-grid" class="look-chip-grid accessory-grid"></div>
+        </div>
+
+        <div class="form-field">
+          <div class="outfit-label-row">
+            <label>Trang Phục (12 Kiểu)</label>
+            <span id="selected-outfit-name" class="outfit-selected-name">Sơ Mi Trắng Quần Tây</span>
+          </div>
+          <div id="outfit-swatches" class="outfit-swatches"></div>
+        </div>
+
+        <div id="entry-error" class="entry-error is-hidden"></div>
+
+        <div id="entry-pastoral-disclaimer" class="entry-disclaimer-box" role="note">
+          <span class="entry-disclaimer-icon" aria-hidden="true">⚠️</span>
+          <div class="entry-disclaimer-text">
+            <b>Lưu ý quan trọng:</b> Đây là <b>game / không gian mô phỏng 3D</b>, <b>không thể thay thế</b> các nghi thức phụng vụ, các Bí tích và Thánh Lễ trực tiếp tại Nhà Thờ ngoài đời thực.
+          </div>
+        </div>
+
+        <div class="entry-actions">
+          <button id="btn-cancel-edit" type="button" class="btn-secondary is-hidden">Hủy</button>
+          <button id="btn-enter-church" type="submit" class="btn-primary btn-enter-main">
+            ⛪ Bước Vào Nhà Thờ
+          </button>
+        </div>
+      </form>
+
+      <!-- FIFO Waiting Queue View (automatically transitions user into 3D Cathedral when a slot opens) -->
+      <div id="queue-waiting-box" class="queue-waiting-box is-hidden">
+        <div class="queue-hourglass-wrap">
+          <span class="queue-hourglass">⏳</span>
+        </div>
+        <div class="queue-status-title">Nhà Thờ Đã Đủ Số Lượng Tham Dự</div>
+        <p class="queue-status-desc">
+          Bạn đang ở trong <b>Hàng Chờ Tự Động</b>. Ngay khi có người rời Nhà Thờ, hệ thống sẽ tự động mời bạn bước vào theo đúng thứ tự.
+        </p>
+
+        <div class="queue-metrics-grid">
+          <div class="queue-metric-card">
+            <span class="qm-label">Vị trí của bạn</span>
+            <span id="queue-pos-value" class="qm-value qm-highlight">#1</span>
+          </div>
+          <div class="queue-metric-card">
+            <span class="qm-label">Đang xếp hàng</span>
+            <span id="queue-total-value" class="qm-value">1 người</span>
+          </div>
+          <div class="queue-metric-card">
+            <span class="qm-label">Trong Nhà Thờ</span>
+            <span id="queue-room-value" class="qm-value">100/100</span>
+          </div>
+        </div>
+
+        <div class="queue-live-hint">
+          <span class="queue-pulse-dot"></span>
+          <span>Giữ tab này mở để tự động vào Nhà Thờ khi tới lượt</span>
+        </div>
+
+        <div class="entry-disclaimer-box queue-disclaimer-box" role="note">
+          <span class="entry-disclaimer-icon" aria-hidden="true">⚠️</span>
+          <div class="entry-disclaimer-text">
+            <b>Lưu ý:</b> Đây là <b>game / không gian mô phỏng 3D</b>, <b>không thể thay thế</b> các nghi thức phụng vụ, các Bí tích và Thánh Lễ trực tiếp tại Nhà Thờ ngoài đời thực.
+          </div>
+        </div>
+
+        <div class="entry-actions">
+          <button id="btn-leave-queue" type="button" class="btn-secondary queue-leave-btn">
+            ✕ Rời hàng chờ / Đổi hồ sơ
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smooth Background-Tab Resync Loading Curtain (prevents frame-catchup UI stutter on tab switch) -->
+  <div id="tab-sync-overlay" class="tab-sync-overlay is-hidden" role="status" aria-live="polite">
+    <div class="tab-sync-card">
+      <div class="tab-sync-spinner-wrap" aria-hidden="true">
+        <div class="tab-sync-spinner"></div>
+        <span class="tab-sync-cross">✟</span>
+      </div>
+      <div id="tab-sync-title" class="tab-sync-title">Đang đồng bộ Thánh Đường...</div>
+      <div id="tab-sync-subtext" class="tab-sync-sub">Đang cập nhật vị trí và trạng thái trực tuyến</div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/web.js?v=20261102mpsync"></script>
+</body>
+</html>

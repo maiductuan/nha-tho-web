@@ -1,0 +1,87 @@
+name: Deploy Nha Tho Online 3D to Google Cloud VM
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      include_music:
+        description: "Sync public/music MP3 files as well"
+        required: false
+        default: false
+        type: boolean
+      domain:
+        description: "Optional domain for automatic Caddy HTTPS (e.g. nhatho.io.vn)"
+        required: false
+        default: ""
+        type: string
+
+env:
+  GCP_PROJECT_ID: postify-ai-460816
+  GCE_INSTANCE: instance-20261101-052940
+  GCE_ZONE: asia-southeast1-c
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build release archive
+        env:
+          INCLUDE_MUSIC_INPUT: ${{ github.event.inputs.include_music }}
+        run: |
+          mkdir -p /tmp/stage/public /tmp/stage/deploy
+          cp package.json package-lock.json Dockerfile .dockerignore *.js /tmp/stage/
+          [ -f .env.example ] && cp .env.example /tmp/stage/ || true
+          cp -a admin_views /tmp/stage/
+          for item in public/*; do
+            [ -e "$item" ] || continue
+            [ "$(basename "$item")" = "music" ] && continue
+            cp -a "$item" /tmp/stage/public/
+          done
+          if [ "${INCLUDE_MUSIC_INPUT}" = "true" ] && [ -d public/music ]; then
+            cp -a public/music /tmp/stage/public/
+          fi
+          cp deploy/docker-compose.prod.yml deploy/Caddyfile.default /tmp/stage/deploy/
+          tar -czf /tmp/nha-tho-web-ci.tar.gz -C /tmp/stage .
+
+      - name: Upload & deploy via Docker Compose on GCE VM
+        env:
+          DOMAIN_INPUT: ${{ github.event.inputs.domain }}
+        run: |
+          DOMAIN_CLEAN="$(printf '%s' "${DOMAIN_INPUT:-}" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          if [ -n "$DOMAIN_CLEAN" ]; then
+            if [ "${#DOMAIN_CLEAN}" -gt 253 ] || ! printf '%s' "$DOMAIN_CLEAN" | grep -Eq '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'; then
+              echo "::error::Invalid domain format. Only standard RFC hostnames (a-z, 0-9, hyphens, dots) are permitted."
+              exit 1
+            fi
+          fi
+
+          gcloud compute scp /tmp/nha-tho-web-ci.tar.gz deploy/remote-deploy.sh "${GCE_INSTANCE}:/tmp" \
+            --zone="${GCE_ZONE}" \
+            --project="${GCP_PROJECT_ID}" \
+            --quiet
+
+          if [ -n "$DOMAIN_CLEAN" ]; then
+            REMOTE_CMD="bash /tmp/remote-deploy.sh /tmp/nha-tho-web-ci.tar.gz '${DOMAIN_CLEAN}' && rm -f /tmp/remote-deploy.sh"
+          else
+            REMOTE_CMD="bash /tmp/remote-deploy.sh /tmp/nha-tho-web-ci.tar.gz && rm -f /tmp/remote-deploy.sh"
+          fi
+
+          gcloud compute ssh "${GCE_INSTANCE}" \
+            --zone="${GCE_ZONE}" \
+            --project="${GCP_PROJECT_ID}" \
+            --command="${REMOTE_CMD}" \
+            --quiet

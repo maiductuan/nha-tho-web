@@ -1,0 +1,25 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data, secrets, caches & SQLite/SQL backups
+data/
+*.sqlite
+*.sqlite-*
+*.sqlite.migrated
+*.db
+*.sql
+*.sql.gz
+*.bak
+
+# Dependencies & logs
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS metadata
+.DS_Store
+Thumbs.db
+node_modules/

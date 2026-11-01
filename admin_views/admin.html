@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Bảng Điều Khiển Admin — Nhà Thờ Online 3D (Bản Web)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin/admin.css?v=20261101traffic" />
+</head>
+<body>
+  <header class="admin-topbar">
+    <div class="topbar-brand">
+      <span class="cross">✟</span>
+      <div>
+        <h1>QUẢN TRỊ NHÀ THỜ ONLINE 3D — BẢN WEB</h1>
+        <p>Quản lý người dùng trực tuyến, Bảng Vàng Công Ích 2 bên (QR), PostgreSQL + Redis Cache &amp; cử hành Thánh Lễ</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="stat-chip">👥 Trực tuyến: <b id="stat-real-online">0</b>/<span id="stat-max-online">100</span> người (<span id="stat-total-online">0</span> nhân vật) • ⏳ Chờ: <b id="stat-queue-online">0</b></div>
+      <div class="stat-chip">🕯️ Nến đã thắp: <b id="stat-candles">4</b></div>
+      <div id="stat-pending-chip" class="stat-chip">💛 Chờ duyệt Công Ích: <b id="stat-pending-donations">0</b></div>
+      <div id="stat-infra-chip" class="stat-chip" title="Trạng thái kết nối PostgreSQL &amp; Redis Cache">🐘 PG • ⚡ Redis: <b id="stat-infra-text">Đang kiểm tra...</b></div>
+      <div class="admin-user-chip" title="Tài khoản Quản trị viên đang đăng nhập">
+        🛡️ <span id="admin-username">Admin</span>
+      </div>
+      <button id="btn-open-pwd-modal" type="button" class="btn-outline">🔑 Đổi mật khẩu</button>
+      <a href="/" target="_blank" rel="noopener" class="btn-gold">⛪ Mở Trang Nhà Thờ 3D</a>
+      <button id="btn-logout" type="button" class="btn-danger">🚪 Đăng xuất</button>
+    </div>
+  </header>
+
+  <main class="admin-grid">
+    <!-- Full-Width Hero Card: Concurrent Users / Traffic Over Time Chart -->
+    <section class="card card-full-span traffic-chart-card">
+      <div class="card-header traffic-card-header">
+        <div class="traffic-title-group">
+          <div class="traffic-title-row">
+            <h2>📈 Biểu Đồ Lượng Người Trực Tuyến Theo Thời Gian</h2>
+            <span class="traffic-live-pill"><span class="traffic-live-dot"></span>LIVE</span>
+          </div>
+          <p id="traffic-range-subtitle" class="traffic-subtitle">
+            24 giờ qua (mỗi mốc 15 phút) • Tự động lưu lịch sử mỗi phút vào cơ sở dữ liệu
+          </p>
+        </div>
+        <div class="traffic-toolbar">
+          <div id="traffic-range-tabs" class="traffic-range-tabs" role="tablist" aria-label="Khoảng thời gian biểu đồ">
+            <button type="button" class="traffic-range-tab" data-traffic-range="1h">1 Giờ</button>
+            <button type="button" class="traffic-range-tab" data-traffic-range="6h">6 Giờ</button>
+            <button type="button" class="traffic-range-tab is-active" data-traffic-range="24h">24 Giờ</button>
+            <button type="button" class="traffic-range-tab" data-traffic-range="7d">7 Ngày</button>
+            <button type="button" class="traffic-range-tab" data-traffic-range="30d">30 Ngày</button>
+          </div>
+          <div class="traffic-actions">
+            <button id="btn-traffic-refresh" type="button" class="btn-outline" title="Làm mới dữ liệu biểu đồ">🔄 Làm mới</button>
+            <a id="btn-traffic-export" href="/api/admin/traffic/export.csv?range=24h" class="btn-outline" title="Tải dữ liệu biểu đồ ra file CSV">📥 Xuất CSV</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="traffic-kpi-grid">
+        <div class="traffic-kpi-card is-live-kpi">
+          <span class="tkpi-label">🟢 Đang Trực Tuyến (Hiện Tại)</span>
+          <div class="tkpi-value"><span id="tkpi-live-real">0</span> <small>người</small></div>
+          <span id="tkpi-live-sub" class="tkpi-sub">Sức chứa: 0/100 • Hàng chờ: 0</span>
+        </div>
+        <div class="traffic-kpi-card">
+          <span class="tkpi-label">🏆 Đỉnh Cao Nhất (Trong Kỳ)</span>
+          <div class="tkpi-value"><span id="tkpi-peak-real">0</span> <small>người</small></div>
+          <span id="tkpi-peak-sub" class="tkpi-sub">Chưa ghi nhận đỉnh trong kỳ</span>
+        </div>
+        <div class="traffic-kpi-card">
+          <span class="tkpi-label">📊 Trung Bình Khi Hoạt Động</span>
+          <div class="tkpi-value"><span id="tkpi-avg-real">0</span> <small>người</small></div>
+          <span id="tkpi-avg-sub" class="tkpi-sub">0/0 mốc thời gian có dữ liệu</span>
+        </div>
+        <div class="traffic-kpi-card">
+          <span class="tkpi-label">🚪 Tổng Lượt Vào Nhà Thờ</span>
+          <div class="tkpi-value"><span id="tkpi-total-joins">0</span> <small>lượt</small></div>
+          <span id="tkpi-joins-sub" class="tkpi-sub">Đỉnh hàng chờ trong kỳ: 0</span>
+        </div>
+      </div>
+
+      <div class="traffic-legend-bar">
+        <div class="traffic-series-list">
+          <button type="button" class="traffic-series-chip is-active" data-series="realPeak" title="Bật/tắt đường lượng người thật trực tuyến">
+            <span class="tseries-swatch swatch-real"></span>Người thật trực tuyến
+          </button>
+          <button type="button" class="traffic-series-chip is-active" data-series="queuePeak" title="Bật/tắt đường số người xếp hàng chờ">
+            <span class="tseries-swatch swatch-queue"></span>Hàng chờ ngoài sảnh
+          </button>
+          <button type="button" class="traffic-series-chip is-active" data-series="joins" title="Bật/tắt cột lượt người vào phòng ở mỗi mốc">
+            <span class="tseries-swatch swatch-joins"></span>Cột lượt vào mới
+          </button>
+          <button type="button" class="traffic-series-chip" data-series="totalPeak" title="Bật/tắt đường tổng nhân vật bao gồm cả Giáo dân AI">
+            <span class="tseries-swatch swatch-total"></span>Tổng cả Giáo dân AI
+          </button>
+        </div>
+        <span id="traffic-updated-note" class="traffic-updated-note">Đang tải biểu đồ...</span>
+      </div>
+
+      <div id="traffic-canvas-stage" class="traffic-canvas-stage">
+        <canvas id="traffic-chart-canvas" aria-label="Biểu đồ lượng người trực tuyến theo thời gian"></canvas>
+        <div id="traffic-chart-tooltip" class="traffic-chart-tooltip is-hidden"></div>
+      </div>
+    </section>
+
+    <!-- Column 1: Online Players & Broadcast + Holy Mass -->
+    <div class="admin-col">
+      <!-- Live Online Players -->
+      <section class="card">
+        <div class="card-header">
+          <h2>👥 Người Dùng Đang Ở Trong Nhà Thờ</h2>
+        </div>
+        <div class="broadcast-box">
+          <input id="inp-broadcast" type="text" maxlength="200" placeholder="Nhập thông báo phát tới toàn bộ nhà thờ (kèm tiếng chuông)..." />
+          <button id="btn-send-broadcast" type="button" class="btn-gold">🔔 Phát thông báo</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tên Hiển Thị</th>
+                <th>Giới Tính</th>
+                <th>Trạng Thái 3D</th>
+                <th>Chat / Nến</th>
+                <th>Thao Tác</th>
+              </tr>
+            </thead>
+            <tbody id="players-tbody">
+              <tr><td colspan="5" class="empty-cell">Chưa có người dùng trực tuyến</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Holy Mass Controls -->
+      <section class="card">
+        <div class="card-header">
+          <div class="mass-header-left">
+            <h2>✟ Cử Hành &amp; Lịch Giờ Thánh Lễ</h2>
+            <span id="mass-live-badge" class="badge">Đang nghỉ</span>
+          </div>
+          <button id="btn-save-mass-settings" type="button" class="btn-gold">💾 Lưu Lịch Lễ</button>
+        </div>
+        <div id="mass-current-info" class="mass-info-box">
+          Chưa cử hành Thánh Lễ. Có thể bấm bắt đầu ngay hoặc hẹn giờ tự động bên dưới.
+        </div>
+        <div class="btn-row">
+          <button id="btn-mass-start" type="button" class="btn-gold">✟ Bắt Đầu Thánh Lễ Ngay</button>
+          <button id="btn-mass-next" type="button" class="btn-outline">⏭️ Qua Nghi Thức Tiếp</button>
+          <button id="btn-mass-countdown" type="button" class="btn-outline">🔔 Báo Chuông 60s Nữa Lễ</button>
+          <button id="btn-mass-stop" type="button" class="btn-danger">⏹️ Kết Thúc Lễ</button>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            Tên Thánh Lễ
+            <input id="cfg-mass-title" type="text" />
+          </label>
+          <label>
+            Tên Cha Chủ Tế
+            <input id="cfg-priest-name" type="text" />
+          </label>
+          <label>
+            Giọng Cha Chủ Tế
+            <select id="cfg-priest-voice">
+              <option value="warm_baritone">Cha Nam Minh — Trầm ấm, trang nghiêm</option>
+              <option value="elder_pastor">Cha Chánh Xứ — Trầm sâu, chậm rãi</option>
+              <option value="bright_clear">Cha Trẻ — Vang sáng, dõng dạc</option>
+            </select>
+          </label>
+          <label>
+            Chế Độ Bài Đọc, Đáp Ca &amp; Nhạc Lễ
+            <select id="cfg-mass-liturgy-mode">
+              <option value="random">🎲 Ngẫu nhiên mỗi Thánh Lễ (Bài Đọc I + Đáp Ca + Tin Mừng + Nhạc Lễ)</option>
+            </select>
+          </label>
+          <label class="checkbox-row checkbox-full">
+            <input id="cfg-mass-voice-on" type="checkbox" />
+            Bật giọng đọc Cha Chủ Tế, Người Phục Vụ &amp; Cộng đoàn
+          </label>
+
+          <!-- Smart Mass Schedule Box (Interval / Fixed Times) -->
+          <div class="mass-schedule-box checkbox-full">
+            <div class="mass-sched-top">
+              <label class="checkbox-row mass-sched-enable">
+                <input id="cfg-mass-schedule-on" type="checkbox" />
+                <span>🔔 Bật tự động cử hành Thánh Lễ theo lịch</span>
+              </label>
+              <div class="mass-mode-tabs" role="tablist" aria-label="Chế độ lịch Thánh Lễ">
+                <button type="button" class="mass-mode-tab" data-sched-mode="interval">🔁 Lặp định kỳ (30p, 1h...)</button>
+                <button type="button" class="mass-mode-tab is-active" data-sched-mode="fixed">🕒 Khung giờ cố định</button>
+              </div>
+            </div>
+
+            <!-- Mode 1: Periodic Interval (every 30m, 45m, 1h, 2h...) -->
+            <div id="mass-sched-panel-interval" class="mass-sched-panel is-hidden">
+              <div class="mass-sub-label">Chọn nhanh chu kỳ lặp lại Thánh Lễ (1 Thánh Lễ dài ~17 phút):</div>
+              <div id="mass-interval-presets" class="mass-chip-row">
+                <button type="button" class="mass-preset-chip" data-interval-min="20">20 phút/lần</button>
+                <button type="button" class="mass-preset-chip is-active" data-interval-min="30">30 phút/lần</button>
+                <button type="button" class="mass-preset-chip" data-interval-min="45">45 phút/lần</button>
+                <button type="button" class="mass-preset-chip" data-interval-min="60">1 tiếng/lần</button>
+                <button type="button" class="mass-preset-chip" data-interval-min="90">1 tiếng 30p</button>
+                <button type="button" class="mass-preset-chip" data-interval-min="120">2 tiếng/lần</button>
+                <button type="button" class="mass-preset-chip" data-interval-min="180">3 tiếng/lần</button>
+                <button type="button" class="mass-preset-chip" data-interval-min="240">4 tiếng/lần</button>
+                <button type="button" class="mass-preset-chip" data-interval-min="360">6 tiếng/lần</button>
+              </div>
+
+              <div class="mass-interval-controls">
+                <label class="mass-inline-field">
+                  <span>Hoặc nhập số phút tùy chỉnh (15–720p)</span>
+                  <input id="cfg-mass-interval-min" type="number" min="15" max="720" step="5" value="30" />
+                </label>
+                <label class="checkbox-row mass-allday-check">
+                  <input id="cfg-mass-interval-allday" type="checkbox" checked />
+                  <span>🌙 Hoạt động cả ngày 24/24</span>
+                </label>
+              </div>
+
+              <div id="mass-interval-window" class="mass-window-row is-hidden">
+                <label class="mass-inline-field">
+                  <span>Bắt đầu từ giờ</span>
+                  <input id="cfg-mass-interval-start" type="time" value="05:00" />
+                </label>
+                <label class="mass-inline-field">
+                  <span>Đến giờ kết thúc</span>
+                  <input id="cfg-mass-interval-end" type="time" value="22:30" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Mode 2: Fixed Daily Times (05:30, 17:30, 20:00...) -->
+            <div id="mass-sched-panel-fixed" class="mass-sched-panel">
+              <div class="mass-sub-label">Các khung giờ Lễ cố định trong ngày (bấm ✕ để xóa, hoặc chọn giờ rồi bấm Thêm):</div>
+              <div id="mass-fixed-tags" class="mass-tags-wrap"></div>
+
+              <div class="mass-fixed-adder">
+                <input id="inp-add-mass-time" type="time" value="12:00" step="900" />
+                <button id="btn-add-mass-time" type="button" class="btn-gold btn-sm">➕ Thêm giờ</button>
+                <button type="button" class="mass-preset-chip" data-fixed-preset="05:30, 17:30, 20:00">Mẫu 3 lễ chuẩn</button>
+                <button type="button" class="mass-preset-chip" data-fixed-preset="05:30, 12:00, 17:30, 20:30">Mẫu 4 lễ/ngày</button>
+                <button type="button" class="mass-preset-chip" data-fixed-preset="06:00, 08:00, 10:00, 12:00, 14:00, 16:00, 18:00, 20:00, 22:00">Mỗi 2h (6h–22h)</button>
+              </div>
+
+              <label class="mass-raw-times-label">
+                <span>Hoặc nhập nhanh danh sách giờ (cách nhau dấu phẩy, VD: 05:30, 17:30, 20:00)</span>
+                <input id="cfg-mass-times" type="text" maxlength="600" placeholder="05:30, 17:30, 20:00" />
+              </label>
+            </div>
+
+            <div id="mass-schedule-preview" class="mass-sched-preview"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Column 2: General Settings, Music & SQLite Chat History -->
+    <div class="admin-col">
+      <!-- Church Settings & Music -->
+      <section class="card">
+        <div class="card-header">
+          <h2>⚙️ Cấu Hình Nhà Thờ &amp; Kho Nhạc Thánh Ca</h2>
+          <button id="btn-save-settings" type="button" class="btn-gold">💾 Lưu Cấu Hình</button>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            Tên Nhà Thờ Hiển Thị
+            <input id="cfg-church-title" type="text" />
+          </label>
+          <label>
+            Lời Chào Khi Bước Vào Nhà Thờ
+            <input id="cfg-welcome-notice" type="text" />
+          </label>
+          <label>
+            Chế Độ Nhạc Nền
+            <select id="cfg-music-mode">
+              <option value="mp3">🎵 Phát danh sách Thánh Ca MP3</option>
+              <option value="synth">🎹 Đàn Organ Nhà Thờ êm dịu</option>
+              <option value="off">🔇 Tắt nhạc nền</option>
+            </select>
+          </label>
+          <label>
+            Bài Thánh Ca Đang Phát (Chỉ Admin được đổi)
+            <select id="cfg-current-track"></select>
+            <div class="btn-row" style="margin-top:6px;margin-bottom:0">
+              <button id="btn-admin-prev-track" type="button" class="btn-outline btn-sm">⏮️ Bài trước</button>
+              <button id="btn-admin-next-track" type="button" class="btn-gold btn-sm">⏭️ Đổi bài kế tiếp</button>
+              <button id="btn-admin-rand-track" type="button" class="btn-outline btn-sm">🔀 Ngẫu nhiên</button>
+            </div>
+          </label>
+          <label>
+            Âm lượng Nhạc Thánh Ca (<span id="val-music-vol">42%</span>)
+            <input id="cfg-music-vol" type="range" min="0" max="1" step="0.02" />
+          </label>
+          <label>
+            Âm lượng Chuông &amp; Giọng Đọc Lễ (<span id="val-tts-vol">88%</span>)
+            <input id="cfg-tts-vol" type="range" min="0" max="1" step="0.02" />
+          </label>
+          <label class="checkbox-row">
+            <input id="cfg-ambient-bots" type="checkbox" />
+            Bật Giáo dân AI tự do đi lại, thắp nến, quỳ cầu nguyện &amp; trò chuyện
+          </label>
+          <label>
+            Số lượng Giáo dân AI hoạt động (2–28)
+            <input id="cfg-ambient-count" type="number" min="2" max="28" />
+          </label>
+          <label>
+            Giới hạn người thật tối đa (vượt quá vào Hàng Chờ)
+            <input id="cfg-max-real-players" type="number" min="1" max="500" value="100" />
+          </label>
+        </div>
+
+        <div class="upload-box">
+          <div>
+            <b>📤 Tải thêm nhạc Thánh Ca (.mp3, .m4a, .wav)</b>
+            <input id="inp-upload-music" type="file" accept=".mp3,.ogg,.wav,.m4a,audio/*" />
+          </div>
+          <span id="upload-status" class="muted-note"></span>
+        </div>
+      </section>
+
+      <!-- PostgreSQL Web Chat History -->
+      <section class="card">
+        <div class="card-header">
+          <h2>💬 Lịch Sử Chat &amp; Lời Cầu Nguyện (PostgreSQL + Redis)</h2>
+          <div class="header-btns">
+            <a href="/api/chats/export.csv" class="btn-outline">📥 Xuất CSV</a>
+            <button id="btn-clear-chats" type="button" class="btn-danger">🗑️ Xóa Tất Cả</button>
+          </div>
+        </div>
+
+        <div class="search-row">
+          <input id="inp-chat-search" type="text" placeholder="Tìm theo tên người gửi hoặc nội dung lời cầu nguyện..." />
+          <button id="btn-chat-refresh" type="button" class="btn-outline">🔄 Làm mới</button>
+        </div>
+
+        <div class="table-wrap chat-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Thời Gian</th>
+                <th>Người Gửi</th>
+                <th>Nội Dung</th>
+                <th>Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="chats-tbody">
+              <tr><td colspan="4" class="empty-cell">Chưa có tin nhắn nào</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Full-Width Section: Two-Sided Honor Boards, Bank Transfer / QR & Donation Approval -->
+    <section class="card card-full-span">
+      <div class="card-header">
+        <div>
+          <h2>💛 Quản Lý Bảng Công Ích Ở 2 Bên (3D + 2D) &amp; Chuyển Khoản / Quét Mã QR</h2>
+          <div class="don-header-stats">
+            Đã lên bảng: <b id="don-stat-approved">0</b> lượt • Tổng ghi nhận: <b id="don-stat-amount">0đ</b> • Đang chờ duyệt: <b id="don-stat-pending-inline">0</b>
+          </div>
+        </div>
+        <button id="btn-save-donation-settings" type="button" class="btn-gold">💾 Lưu Cấu Hình Công Ích &amp; QR</button>
+      </div>
+
+      <div class="don-admin-split">
+        <!-- Left Sub-Column: Bank / VietQR / Custom QR & Board Limits -->
+        <div class="don-cfg-pane">
+          <div class="form-grid">
+            <label>
+              Ngân Hàng (Mã VietQR Tự Động)
+              <select id="cfg-don-bank-id">
+                <option value="MB" data-name="MB Bank">MB — MB Bank (Quân Đội)</option>
+                <option value="VCB" data-name="Vietcombank">VCB — Vietcombank</option>
+                <option value="TCB" data-name="Techcombank">TCB — Techcombank</option>
+                <option value="ICB" data-name="VietinBank">ICB — VietinBank</option>
+                <option value="BIDV" data-name="BIDV">BIDV — BIDV</option>
+                <option value="ACB" data-name="ACB">ACB — Ngân hàng Á Châu</option>
+                <option value="VPB" data-name="VPBank">VPB — VPBank</option>
+                <option value="TPB" data-name="TPBank">TPB — TPBank</option>
+                <option value="STB" data-name="Sacombank">STB — Sacombank</option>
+                <option value="VBA" data-name="Agribank">VBA — Agribank</option>
+                <option value="MSB" data-name="MSB">MSB — Hàng Hải MSB</option>
+                <option value="VIB" data-name="VIB">VIB — Quốc Tế VIB</option>
+                <option value="HDB" data-name="HDBank">HDB — HDBank</option>
+                <option value="SHB" data-name="SHB">SHB — Sài Gòn Hà Nội</option>
+                <option value="OCB" data-name="OCB">OCB — Phương Đông OCB</option>
+                <option value="LPB" data-name="LPBank">LPB — Lộc Phát LPBank</option>
+              </select>
+            </label>
+            <label>
+              Tên Ngân Hàng Hiển Thị
+              <input id="cfg-don-bank-name" type="text" maxlength="40" placeholder="VD: MB Bank" />
+            </label>
+            <label>
+              Số Tài Khoản Nhận Công Ích
+              <input id="cfg-don-acc-no" type="text" maxlength="34" placeholder="Nhập STK để tạo QR tự động..." />
+            </label>
+            <label>
+              Tên Chủ Tài Khoản (Không dấu)
+              <input id="cfg-don-acc-name" type="text" maxlength="52" placeholder="VD: NHA THO BINH AN" />
+            </label>
+            <label>
+              Tiền Tố Nội Dung Chuyển Khoản
+              <input id="cfg-don-prefix" type="text" maxlength="14" placeholder="VD: CONGICH" />
+            </label>
+            <label>
+              Giới Hạn Tối Đa Ký Tự Lời Nhắn (30–120)
+              <input id="cfg-don-max-msg" type="number" min="30" max="120" value="80" />
+            </label>
+            <label>
+              Tiêu Đề Bảng Bên Trái (Top Công Ích)
+              <input id="cfg-don-title-left" type="text" maxlength="36" placeholder="BẢNG VÀNG TOP CÔNG ÍCH" />
+            </label>
+            <label>
+              Tiêu Đề Bảng Bên Phải (Công Ích Gần Đây)
+              <input id="cfg-don-title-right" type="text" maxlength="36" placeholder="CÔNG ÍCH GẦN ĐÂY" />
+            </label>
+            <label class="checkbox-row">
+              <input id="cfg-don-enabled" type="checkbox" checked />
+              Hiển thị Bảng Công Ích ở 2 bên (3D + 2D) &amp; nút Công ích QR
+            </label>
+            <label class="checkbox-row">
+              <input id="cfg-don-show-amount" type="checkbox" checked />
+              Hiển thị số tiền VNĐ bên cạnh tên trên Bảng Công Ích
+            </label>
+            <label class="checkbox-row checkbox-full">
+              <input id="cfg-don-auto-approve" type="checkbox" />
+              ⚡ Tự động duyệt lên bảng ngay khi khách bấm xác nhận (tắt = chờ Admin kiểm tra &amp; bấm Duyệt)
+            </label>
+          </div>
+
+          <div class="qr-admin-box">
+            <div class="qr-admin-preview">
+              <img id="admin-qr-preview-img" alt="Xem trước Mã QR" class="is-hidden" />
+              <div id="admin-qr-preview-empty" class="qr-preview-empty">Chưa có STK / QR</div>
+            </div>
+            <div class="qr-admin-controls">
+              <b>📲 Ảnh Mã QR Chuyển Khoản (Tự động VietQR hoặc tải ảnh QR riêng)</b>
+              <p id="admin-qr-mode-note" class="qr-mode-note">
+                Nếu bạn nhập Số tài khoản ở trên, hệ thống tự sinh mã VietQR động kèm số tiền &amp; nội dung. Hoặc tải ảnh QR cố định từ app ngân hàng lên bên dưới:
+              </p>
+              <div class="qr-upload-actions">
+                <input id="inp-upload-qr" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" />
+                <button id="btn-remove-qr" type="button" class="btn-danger btn-sm is-hidden">🗑️ Gỡ ảnh QR riêng (dùng lại VietQR)</button>
+              </div>
+              <span id="qr-upload-status" class="muted-note"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Sub-Column: Manual Entry + Live Donations Approval Table -->
+        <div class="don-list-pane">
+          <div class="manual-don-box">
+            <div class="manual-don-title">➕ Ghi Vinh Danh Thủ Công Lên Bảng Công Ích 2 Bên</div>
+            <div class="manual-don-inputs">
+              <input id="inp-manual-don-name" type="text" maxlength="28" placeholder="Tên ghi danh (VD: Gia đình Phêrô Hùng)..." />
+              <input id="inp-manual-don-amount" type="number" min="1000" max="500000000" step="1000" value="100000" placeholder="Số tiền VNĐ" />
+              <input id="inp-manual-don-msg" type="text" maxlength="80" placeholder="Lời nhắn ngắn cầu nguyện (tối đa 80 ký tự)..." />
+              <button id="btn-add-manual-don" type="button" class="btn-gold">➕ Ghi Lên Bảng</button>
+            </div>
+            <div id="manual-don-feedback" class="muted-note"></div>
+          </div>
+
+          <div class="don-toolbar">
+            <select id="sel-don-filter" class="don-filter-select">
+              <option value="all">📋 Tất cả trạng thái</option>
+              <option value="pending">⏳ Đang chờ duyệt</option>
+              <option value="approved">✅ Đã hiển thị trên bảng</option>
+            </select>
+            <input id="inp-don-search" type="text" placeholder="Tìm theo tên, mã CK hoặc lời nhắn..." />
+            <button id="btn-don-refresh" type="button" class="btn-outline">🔄 Làm mới</button>
+            <a href="/api/donations/export.csv" class="btn-outline">📥 Xuất CSV</a>
+            <button id="btn-clear-pending-don" type="button" class="btn-outline" title="Xóa các yêu cầu chờ duyệt rác">🧹 Xóa chờ duyệt</button>
+            <button id="btn-clear-all-don" type="button" class="btn-danger" title="Xóa toàn bộ bảng công ích">🗑️ Xóa tất cả</button>
+          </div>
+
+          <div class="table-wrap don-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thời Gian</th>
+                  <th>Tên Ghi Danh</th>
+                  <th>Số Tiền &amp; Mã CK</th>
+                  <th>Lời Nhắn Ngắn</th>
+                  <th>Trạng Thái</th>
+                  <th>Thao Tác</th>
+                </tr>
+              </thead>
+              <tbody id="donations-tbody">
+                <tr><td colspan="6" class="empty-cell">Chưa có dữ liệu Bảng Công Ích</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full-Width Section: Confessional Booth Live Monitor & Confession Logs (Admin-Only Visibility) -->
+    <section class="card card-full-span">
+      <div class="card-header">
+        <div>
+          <h2>🔒 Quản Lý Bục Xưng Tội &amp; Nhật Ký Giải Tội (Ẩn Danh Với Cộng Đoàn — Chỉ Admin Xem Được)</h2>
+          <div class="don-header-stats">
+            Tổng lượt xưng tội: <b id="cf-stat-total">0</b> • Đã đọc kinh &amp; xá giải: <b id="cf-stat-absolved">0</b> • Hàng chờ hiện tại: <b id="cf-stat-queue">0</b>
+          </div>
+        </div>
+        <button id="btn-admin-release-booth" type="button" class="btn-outline" title="Giải phóng Bục Xưng Tội nếu người bên trong treo máy">
+          ⏹️ Giải Phóng Bục Hiện Tại
+        </button>
+      </div>
+
+      <div class="cf-live-monitor">
+        <div class="cf-live-box">
+          <span class="cf-live-label">🕯️ TRONG BỤC HIỆN TẠI (1 NGƯỜI / LƯỢT):</span>
+          <div id="cf-live-active" class="cf-live-val">🟢 Đang trống — Sẵn sàng đón hối nhân</div>
+        </div>
+        <div class="cf-live-box">
+          <span class="cf-live-label">⏳ HÀNG CHỜ XẾP HÀNG BÊN NGOÀI (FIFO):</span>
+          <div id="cf-live-queue" class="cf-live-val">Chưa có người xếp hàng</div>
+        </div>
+      </div>
+
+      <div class="don-toolbar">
+        <select id="sel-cf-filter" class="don-filter-select">
+          <option value="all">📋 Tất cả phiên xưng tội</option>
+          <option value="absolved">✨ Đã đọc kinh &amp; xá giải</option>
+          <option value="active">🔴 Đang ở trong bục</option>
+          <option value="left">🚪 Đã rời bục (chưa đọc kinh)</option>
+        </select>
+        <input id="inp-cf-search" type="text" placeholder="Tìm theo tên thật người chơi, Player ID, lời xưng tội hoặc tên Kinh Sám Hối..." />
+        <button id="btn-cf-refresh" type="button" class="btn-outline">🔄 Làm mới</button>
+        <a href="/api/confessions/export.csv" class="btn-outline">📥 Xuất CSV</a>
+        <button id="btn-cf-clear-all" type="button" class="btn-danger">🗑️ Xóa tất cả</button>
+      </div>
+
+      <div class="table-wrap cf-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Thời Gian</th>
+              <th>Người Xưng Tội (Tên Thật)</th>
+              <th>Nội Dung Xưng Tội</th>
+              <th>Lời Khuyên Của Cha &amp; Kinh Sám Hối</th>
+              <th>Trạng Thái</th>
+              <th>Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="confessions-tbody">
+            <tr><td colspan="6" class="empty-cell">Chưa có nhật ký xưng tội nào</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Change Admin Password Modal -->
+  <div id="pwd-modal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2>🔑 Đổi Mật Khẩu Tài Khoản Admin</h2>
+        <button id="btn-close-pwd-modal" type="button" class="btn-outline btn-sm">✕</button>
+      </div>
+      <form id="pwd-form" class="modal-form">
+        <div id="pwd-alert" class="alert-box"></div>
+        <label class="field-label">
+          Tên đăng nhập / Email Admin (3–80 ký tự)
+          <input id="inp-new-username" type="text" autocomplete="username" required />
+        </label>
+        <label class="field-label">
+          Mật khẩu hiện tại
+          <input id="inp-cur-pwd" type="password" autocomplete="current-password" required placeholder="Nhập mật khẩu hiện tại..." />
+        </label>
+        <label class="field-label">
+          Mật khẩu mới (tối thiểu 8 ký tự)
+          <input id="inp-new-pwd" type="password" autocomplete="new-password" minlength="8" required placeholder="Nhập mật khẩu mới..." />
+        </label>
+        <label class="field-label">
+          Xác nhận mật khẩu mới
+          <input id="inp-confirm-pwd" type="password" autocomplete="new-password" minlength="8" required placeholder="Nhập lại mật khẩu mới..." />
+        </label>
+        <div class="modal-actions">
+          <button id="btn-cancel-pwd" type="button" class="btn-outline">Hủy</button>
+          <button id="btn-submit-pwd" type="submit" class="btn-gold">💾 Cập Nhật Bảo Mật</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/admin/admin.js?v=20261101traffic"></script>
+</body>
+</html>

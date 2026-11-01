@@ -1,0 +1,21 @@
+{
+  "name": "nha-tho-online-web-3d",
+  "version": "1.0.0",
+  "description": "Nhà Thờ Online 3D - Phiên Bản Web Tương Tác Nhiều Người Chơi (Nhập Tên, Chọn Giới Tính, Đi Lại Tự Do WASD/Joystick & Chat Trực Tiếp)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings=ExperimentalWarning server.js",
+    "dev": "node --no-warnings=ExperimentalWarning --watch server.js",
+    "deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File ./deploy/deploy-gcp.ps1",
+    "deploy:full": "powershell -NoProfile -ExecutionPolicy Bypass -File ./deploy/deploy-gcp.ps1 -IncludeMusic"
+  },
+  "dependencies": {
+    "@andresaya/edge-tts": "^1.9.1",
+    "express": "^4.22.3",
+    "node-edge-tts": "^1.2.12",
+    "pg": "^8.23.1",
+    "redis": "^6.3.1",
+    "socket.io": "^4.8.4",
+    "three": "^0.170.0"
+  }
+}
