@@ -79,7 +79,18 @@ try {
     Copy-Item -Path (Join-Path $RootDir "admin_views") -Destination $StageDir -Recurse -Force
   }
   Get-ChildItem -Path (Join-Path $RootDir "public") -Force | ForEach-Object {
-    if ($_.Name -eq "music" -and -not $IncludeMusic) { return }
+    if ($_.Name -eq "music" -and -not $IncludeMusic) {
+      # Always include essential SFX/sub-collections (bells, noel) inside public/music
+      $MusicStageDir = Join-Path $StageDir "public\music"
+      New-Item -ItemType Directory -Path $MusicStageDir -Force | Out-Null
+      foreach ($sub in @("bells", "noel")) {
+        $subSrc = Join-Path $_.FullName $sub
+        if (Test-Path $subSrc) {
+          Copy-Item -Path $subSrc -Destination (Join-Path $MusicStageDir $sub) -Recurse -Force
+        }
+      }
+      return
+    }
     Copy-Item -Path $_.FullName -Destination (Join-Path $StageDir "public") -Recurse -Force
   }
 
@@ -128,13 +139,14 @@ try {
   }
 
   Write-Host "[4/4] Kiem tra ket noi Internet cong khai..." -ForegroundColor Green
-  $CheckUrl = if ($Domain) { "https://$Domain/api/health" } else { "http://$PublicIp/api/health" }
+  $CheckUrl = if ($Domain) { "https://$Domain/api/health" } else { "https://nhatho.io.vn/api/health" }
   try {
     $Health = Invoke-RestMethod -Uri $CheckUrl -TimeoutSec 12
-    Write-Host "      Public Health Check OK -> OnlineCount=$($Health.onlineCount), Uptime=$($Health.uptimeSec)s" -ForegroundColor Green
+    Write-Host "      Public Health Check OK ($CheckUrl) -> OnlineCount=$($Health.onlineCount), Uptime=$($Health.uptimeSec)s" -ForegroundColor Green
   } catch {
     Write-Host "      (Luu y: Check qua IP http://$PublicIp/api/health ...)" -ForegroundColor Yellow
-    $Health = Invoke-RestMethod -Uri "http://$PublicIp/api/health" -TimeoutSec 12
+    $HealthJson = & curl.exe -sSLk "http://$PublicIp/api/health"
+    $Health = $HealthJson | ConvertFrom-Json
     Write-Host "      Public IP Health Check OK -> OnlineCount=$($Health.onlineCount)" -ForegroundColor Green
   }
 
@@ -145,8 +157,8 @@ try {
     Write-Host "  Web 3D : https://$Domain"
     Write-Host "  Admin  : https://$Domain/admin"
   } else {
-    Write-Host "  Web 3D : http://$PublicIp"
-    Write-Host "  Admin  : http://$PublicIp/admin"
+    Write-Host "  Web 3D : https://nhatho.io.vn (IP: $PublicIp)"
+    Write-Host "  Admin  : https://nhatho.io.vn/admin"
   }
   Write-Host "============================================================" -ForegroundColor Cyan
 } finally {

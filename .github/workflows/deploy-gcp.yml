@@ -53,6 +53,11 @@ jobs:
           done
           if [ "${INCLUDE_MUSIC_INPUT}" = "true" ] && [ -d public/music ]; then
             cp -a public/music /tmp/stage/public/
+          else
+            mkdir -p /tmp/stage/public/music
+            for sub in bells noel; do
+              [ -d "public/music/$sub" ] && cp -a "public/music/$sub" /tmp/stage/public/music/ || true
+            done
           fi
           cp deploy/docker-compose.prod.yml deploy/Caddyfile.default /tmp/stage/deploy/
           tar -czf /tmp/nha-tho-web-ci.tar.gz -C /tmp/stage .
