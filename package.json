@@ -5,7 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node --no-warnings=ExperimentalWarning server.js",
-    "dev": "node --no-warnings=ExperimentalWarning --watch server.js"
+    "dev": "node --no-warnings=ExperimentalWarning --watch server.js",
+    "deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File ./deploy/deploy-gcp.ps1",
+    "deploy:full": "powershell -NoProfile -ExecutionPolicy Bypass -File ./deploy/deploy-gcp.ps1 -IncludeMusic"
   },
   "dependencies": {
     "@andresaya/edge-tts": "^1.9.1",
