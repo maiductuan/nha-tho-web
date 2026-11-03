@@ -12,7 +12,7 @@ import {
   FEMALE_HAIR_STYLES,
   MALE_HAIR_STYLES,
   CHARACTER_ACCESSORIES
-} from './characters.js?v=20261102mpsync';
+} from './characters.js?v=20261103perf100';
 import { PriestCharacter, LectorCharacter } from './priest.js?v=20261102ambofix';
 import { CathedralAudio } from './audio.js?v=20261102perf2';
 
@@ -4698,11 +4698,30 @@ socket.on('church:playerUpdated', (player) => {
   createOrUpdatePlayerEntity(player);
 });
 
-socket.on('church:playerMoved', (pkt) => {
-  if (!pkt || pkt.playerId === myPlayerId) return;
+function applyRemoteMovePacket(pkt) {
+  if (!pkt || pkt.playerId === myPlayerId) return false;
   const entry = playersMap.get(pkt.playerId);
-  if (entry) {
-    entry.char.syncRemoteState(pkt);
+  if (!entry) return false;
+  const prevKneelSlot = entry.char.kneelSlot;
+  entry.char.syncRemoteState(pkt);
+  return prevKneelSlot !== entry.char.kneelSlot;
+}
+
+socket.on('church:playerMoved', (pkt) => {
+  if (applyRemoteMovePacket(pkt)) {
+    refreshKneelerFloorHalos();
+  }
+});
+
+socket.on('church:playersMovedBatch', (batch) => {
+  if (!Array.isArray(batch)) return;
+  let kneelChanged = false;
+  for (let i = 0; i < batch.length; i++) {
+    if (applyRemoteMovePacket(batch[i])) {
+      kneelChanged = true;
+    }
+  }
+  if (kneelChanged) {
     refreshKneelerFloorHalos();
   }
 });
@@ -5323,6 +5342,12 @@ const tmpWorldPos = new THREE.Vector3();
 function updateProjectedOverlays(nowPerf) {
   const w = cachedViewW;
   const h = cachedViewH;
+  const totalEntities = playersMap.size;
+  const camX = camera.position.x;
+  const camZ = camera.position.z;
+  // Adaptive distance culling for 2D DOM nameplates so 100 players never cause DOM layout thrashing
+  const maxNameplateDistSq =
+    totalEntities > 55 ? 132 : totalEntities > 24 ? 240 : 950;
 
   for (const entry of playersMap.values()) {
     const char = entry.char;
@@ -5343,6 +5368,18 @@ function updateProjectedOverlays(nowPerf) {
     }
 
     char.group.visible = true;
+    const dxCam = char.group.position.x - camX;
+    const dzCam = char.group.position.z - camZ;
+    const camDistSq = dxCam * dxCam + dzCam * dzCam;
+    const hasActiveBubble =
+      !isRemoteQueuingConfession && Boolean(char.activeComment && nowPerf < char.commentExpiresAt);
+
+    if (!char.isLocal && !hasActiveBubble && camDistSq > maxNameplateDistSq) {
+      setOverlayVisibleAndTransform(entry.nameplateEl, entry, '_npHidden', '_npTx', false, '');
+      setOverlayVisibleAndTransform(entry.bubbleEl, entry, '_bbHidden', '_bbTx', false, '');
+      continue;
+    }
+
     if (isRemoteQueuingConfession) {
       const anonLabel = '🔒 Xếp hàng xưng tội (Ẩn danh)';
       if (entry.pillEl.textContent !== anonLabel) {
@@ -5359,8 +5396,14 @@ function updateProjectedOverlays(nowPerf) {
     char.getNameplateWorldPosition(tmpWorldPos);
     const npScreen = projectToScreen(tmpWorldPos, w, h);
     if (npScreen) {
-      const qx = (Math.round(npScreen.x * 2) * 0.5).toFixed(1);
-      const qy = (Math.round((npScreen.y + 4) * 2) * 0.5).toFixed(1);
+      const qx =
+        camDistSq > 64
+          ? String(Math.round(npScreen.x))
+          : (Math.round(npScreen.x * 2) * 0.5).toFixed(1);
+      const qy =
+        camDistSq > 64
+          ? String(Math.round(npScreen.y + 4))
+          : (Math.round((npScreen.y + 4) * 2) * 0.5).toFixed(1);
       const tx = `translate3d(${qx}px, ${qy}px, 0) translate(-50%, 0)`;
       setOverlayVisibleAndTransform(entry.nameplateEl, entry, '_npHidden', '_npTx', true, tx);
     } else {
@@ -5368,7 +5411,7 @@ function updateProjectedOverlays(nowPerf) {
     }
 
     // 2. Overhead 3D Chat Speech Bubble (suppressed while queuing for confession for privacy)
-    if (!isRemoteQueuingConfession && char.activeComment && nowPerf < char.commentExpiresAt) {
+    if (hasActiveBubble) {
       char.getHeadWorldPosition(tmpWorldPos);
       const bScreen = projectToScreen(tmpWorldPos, w, h);
       if (bScreen) {
@@ -5803,19 +5846,52 @@ window.addEventListener('pageshow', (e) => {
   }
 });
 
+let frameTickCounter = 0;
+
 function animate() {
   requestAnimationFrame(animate);
   if (document.hidden) return;
   const dt = Math.min(0.05, clock.getDelta());
   const elapsed = clock.elapsedTime;
+  frameTickCounter = (frameTickCounter + 1) % 60000;
 
   updateLocalFreeRoam(dt);
   cathedral.update(elapsed, dt);
   priest.update(elapsed, dt);
   lector.update(elapsed, dt);
 
+  const totalEntities = playersMap.size;
+  const camX = camera.position.x;
+  const camZ = camera.position.z;
+  const limitShadows = totalEntities > 20;
+  let activeShadowCasters = 0;
+  let idx = 0;
+
+  // Automatically disable expensive Bloom post-processing on mobile or very large crowds (>= 60 players)
+  const wantBloom = !(totalEntities >= 60 || (totalEntities >= 32 && isMobileLayout()));
+  if (bloomPass.enabled !== wantBloom) {
+    bloomPass.enabled = wantBloom;
+  }
+
   for (const entry of playersMap.values()) {
-    entry.char.update(elapsed, dt);
+    const char = entry.char;
+    const dx = char.group.position.x - camX;
+    const dz = char.group.position.z - camZ;
+    const distSq = dx * dx + dz * dz;
+    const isDistant = !char.isLocal && distSq > 169; // > 13m from camera
+
+    if (limitShadows) {
+      const canCast =
+        char.isLocal || (distSq <= 156 && activeShadowCasters < 18);
+      char.setShadowsEnabled(canCast);
+      if (canCast) activeShadowCasters++;
+    } else if (!char.shadowsEnabled) {
+      char.setShadowsEnabled(true);
+    }
+
+    const skipPoseTick = isDistant && (frameTickCounter + idx) % 3 !== 0;
+    char.update(elapsed, dt, { isDistant, skipPoseTick });
+    idx++;
   }
 
   updateCamera(elapsed, dt);

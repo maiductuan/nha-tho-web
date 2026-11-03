@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const PLACEHOLDER_RE = /^<CHANGE_ME/i;
+const PLACEHOLDER_RE = /<CHANGE_ME|YOUR_.*_HERE/i;
 
 function parseEnvKeys(rawContent) {
   const map = new Map();
@@ -32,6 +32,37 @@ function parseEnvKeys(rawContent) {
     map.set(key, val);
   }
   return map;
+}
+
+function upsertEnvKeysInRaw(rawContent, updatesMap) {
+  const lines = String(rawContent || '').split(/\r?\n/);
+  const seen = new Set();
+  const updatedLines = lines.map((line) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) return line;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx <= 0) return line;
+    const key = trimmed.slice(0, eqIdx).trim();
+    if (updatesMap.has(key)) {
+      seen.add(key);
+      return `${key}=${updatesMap.get(key)}`;
+    }
+    return line;
+  });
+
+  const additions = [];
+  for (const [k, v] of updatesMap.entries()) {
+    if (!seen.has(k)) {
+      additions.push(`${k}=${v}`);
+    }
+  }
+
+  let result = updatedLines.join('\n');
+  if (additions.length > 0) {
+    const prefixNewline = result.endsWith('\n') ? '' : '\n';
+    result = `${result}${prefixNewline}\n# Added automatically by ensure_env.js\n${additions.join('\n')}\n`;
+  }
+  return result;
 }
 
 function ensureEnvFile(targetPath = path.join(__dirname, '.env')) {
@@ -62,6 +93,9 @@ function ensureEnvFile(targetPath = path.join(__dirname, '.env')) {
       '',
       `BROWSER_TOKEN_SECRET=${browserSecret}`,
       '',
+      'ADMIN_USERNAME=admin@gmail.com',
+      'ADMIN_PASSWORD=123456789',
+      '',
     ].join('\n');
 
     fs.writeFileSync(resolvedPath, initialContent, { encoding: 'utf8', mode: 0o600 });
@@ -73,7 +107,7 @@ function ensureEnvFile(targetPath = path.join(__dirname, '.env')) {
 
   const existingRaw = fs.readFileSync(resolvedPath, 'utf8');
   const existingMap = parseEnvKeys(existingRaw);
-  const additions = [];
+  const updatesMap = new Map();
   const updatedKeys = [];
 
   const hasValidValue = (key, minLen = 8) => {
@@ -83,33 +117,37 @@ function ensureEnvFile(targetPath = path.join(__dirname, '.env')) {
 
   if (!hasValidValue('POSTGRES_PASSWORD', 8)) {
     const pgPass = crypto.randomBytes(24).toString('hex');
-    additions.push(`POSTGRES_PASSWORD=${pgPass}`);
+    updatesMap.set('POSTGRES_PASSWORD', pgPass);
     updatedKeys.push('POSTGRES_PASSWORD');
     if (!hasValidValue('DATABASE_URL', 12)) {
       const pgUser = existingMap.get('POSTGRES_USER') || 'nhatho';
       const pgPort = existingMap.get('PG_HOST_PORT') || '5438';
       const pgDb = existingMap.get('POSTGRES_DB') || 'nha_tho_web';
-      additions.push(`DATABASE_URL=postgresql://${pgUser}:${pgPass}@127.0.0.1:${pgPort}/${pgDb}`);
+      updatesMap.set('DATABASE_URL', `postgresql://${pgUser}:${pgPass}@127.0.0.1:${pgPort}/${pgDb}`);
       updatedKeys.push('DATABASE_URL');
     }
   }
 
   if (!hasValidValue('REDIS_PASSWORD', 12)) {
     const redisPass = crypto.randomBytes(24).toString('hex');
-    additions.push(`REDIS_PASSWORD=${redisPass}`);
+    updatesMap.set('REDIS_PASSWORD', redisPass);
     updatedKeys.push('REDIS_PASSWORD');
+    if (!hasValidValue('REDIS_URL', 10)) {
+      const redisPort = existingMap.get('REDIS_HOST_PORT') || '6388';
+      updatesMap.set('REDIS_URL', `redis://:${redisPass}@127.0.0.1:${redisPort}`);
+      updatedKeys.push('REDIS_URL');
+    }
   }
 
   if (!hasValidValue('BROWSER_TOKEN_SECRET', 32)) {
     const browserSecret = crypto.randomBytes(32).toString('hex');
-    additions.push(`BROWSER_TOKEN_SECRET=${browserSecret}`);
+    updatesMap.set('BROWSER_TOKEN_SECRET', browserSecret);
     updatedKeys.push('BROWSER_TOKEN_SECRET');
   }
 
-  if (additions.length > 0) {
-    const prefixNewline = existingRaw.endsWith('\n') ? '' : '\n';
-    const block = `${prefixNewline}\n# Added automatically by ensure_env.js\n${additions.join('\n')}\n`;
-    fs.appendFileSync(resolvedPath, block, { encoding: 'utf8' });
+  if (updatesMap.size > 0) {
+    const nextContent = upsertEnvKeysInRaw(existingRaw, updatesMap);
+    fs.writeFileSync(resolvedPath, nextContent, { encoding: 'utf8', mode: 0o600 });
     try {
       fs.chmodSync(resolvedPath, 0o600);
     } catch (_) {}

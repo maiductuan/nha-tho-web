@@ -1465,6 +1465,42 @@ function broadcastOnlineStats({ adminOnly = false, immediate = false } = {}) {
 }
 
 // ============================================================================
+// BATCHED WORLD-STATE MOVEMENT TICK (80ms / 12.5Hz) FOR 100-PLAYER SCALABILITY
+// ============================================================================
+const MOVE_BATCH_INTERVAL_MS = 80;
+const pendingPublicMoveBatch = new Map();
+let moveBatchTimer = null;
+
+function flushPublicMoveBatchNow() {
+  if (moveBatchTimer) {
+    clearTimeout(moveBatchTimer);
+    moveBatchTimer = null;
+  }
+  if (pendingPublicMoveBatch.size === 0) return;
+  const list = Array.from(pendingPublicMoveBatch.values());
+  pendingPublicMoveBatch.clear();
+  if (list.length === 1) {
+    io.to('cathedral_viewers').emit('church:playerMoved', list[0]);
+  } else {
+    io.to('cathedral_viewers').emit('church:playersMovedBatch', list);
+  }
+}
+
+function queuePublicMoveBroadcast(movePayload, { immediate = false } = {}) {
+  if (!movePayload || !movePayload.playerId) return;
+  if (immediate) {
+    pendingPublicMoveBatch.delete(movePayload.playerId);
+    io.to('cathedral_viewers').emit('church:playerMoved', movePayload);
+    return;
+  }
+  pendingPublicMoveBatch.set(movePayload.playerId, movePayload);
+  if (!moveBatchTimer) {
+    moveBatchTimer = setTimeout(flushPublicMoveBatchNow, MOVE_BATCH_INTERVAL_MS);
+    if (typeof moveBatchTimer.unref === 'function') moveBatchTimer.unref();
+  }
+}
+
+// ============================================================================
 // AUTONOMOUS 3D AI PARISHIONERS (WALKING, CANDLES, KNEELING, PRAYER & CHAT)
 // ============================================================================
 const aiDirector = createAiParishionerDirector({
@@ -1474,7 +1510,8 @@ const aiDirector = createAiParishionerDirector({
   serializePlayer,
   broadcastOnlineStats,
   pushRecentEvent,
-  saveWebChatMessage
+  saveWebChatMessage,
+  queuePublicMoveBroadcast
 });
 
 function syncAmbientBots() {
@@ -2981,6 +3018,7 @@ function removePlayerImmediate(playerId, { walkOut = true, reason = 'left' } = {
   }
 
   state.players.delete(playerId);
+  pendingPublicMoveBatch.delete(playerId);
   Promise.resolve(confessionalManager.onPlayerRemoved(playerId)).catch(() => {});
   io.emit('church:playerLeft', {
     playerId,
@@ -3575,7 +3613,7 @@ io.on('connection', (socket) => {
     if (typeof ack === 'function') ack({ ok: true, player: serialized });
   });
 
-  function flushPlayerMoveBroadcast(player) {
+  function flushPlayerMoveBroadcast(player, { immediate = false } = {}) {
     clearPendingMoveBroadcast();
     if (!player || player.isBot || !state.players.has(player.playerId)) return;
     if (player.inConfessional) return;
@@ -3595,19 +3633,7 @@ io.on('connection', (socket) => {
     };
     lastMoveBroadcastAt = Date.now();
     lastBroadcastMove = { ...payload };
-    socket.to('cathedral_viewers').emit('church:playerMoved', payload);
-    if (hasAdminSockets()) {
-      io.to('admins').emit('church:playerMoved', {
-        playerId: player.playerId,
-        x: Number(player.x.toFixed(3)),
-        y: Number(player.y.toFixed(3)),
-        z: Number(player.z.toFixed(3)),
-        rotY: Number(player.rotY.toFixed(3)),
-        pose: player.pose,
-        pewSeat: player.pewSeat,
-        kneelSlot: player.kneelSlot
-      });
-    }
+    queuePublicMoveBroadcast(payload, { immediate });
     if (payload.pewSeat !== null || payload.kneelSlot !== null) {
       aiDirector.onRealPlayerMoved(player);
     }
@@ -3770,7 +3796,7 @@ io.on('connection', (socket) => {
       return;
     }
 
-    flushPlayerMoveBroadcast(player);
+    flushPlayerMoveBroadcast(player, { immediate: stateTransitioned });
   });
 
   // 4. Real-time Chat inside the Cathedral (3D overhead bubble + 2D chat feed + PostgreSQL persistence)

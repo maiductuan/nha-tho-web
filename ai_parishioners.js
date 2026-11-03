@@ -207,7 +207,8 @@ function createAiParishionerDirector({
   serializePlayer,
   broadcastOnlineStats,
   pushRecentEvent,
-  saveWebChatMessage
+  saveWebChatMessage,
+  queuePublicMoveBroadcast
 }) {
   const botControllers = new Map(); // playerId -> internal AI controller state
   const recentPhrases = new Set();
@@ -312,7 +313,7 @@ function createAiParishionerDirector({
 
   function emitBotMove(bot) {
     if (!hasConnectedViewers()) return;
-    io.to('cathedral_viewers').emit('church:playerMoved', {
+    const pkt = {
       playerId: bot.playerId,
       x: Number(bot.x.toFixed(3)),
       y: Number(bot.y.toFixed(3)),
@@ -321,7 +322,12 @@ function createAiParishionerDirector({
       pose: bot.pose,
       pewSeat: bot.pewSeat,
       kneelSlot: bot.kneelSlot
-    });
+    };
+    if (typeof queuePublicMoveBroadcast === 'function') {
+      queuePublicMoveBroadcast(pkt, { immediate: false });
+    } else {
+      io.to('cathedral_viewers').emit('church:playerMoved', pkt);
+    }
   }
 
   async function emitBotChat(bot, rawMessage, { force = false } = {}) {

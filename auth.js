@@ -328,12 +328,13 @@ setInterval(() => {
   }
 }, 60 * 1000).unref();
 
-const DEFAULT_ADMIN_USERNAME = 'admin';
+const DEFAULT_ADMIN_USERNAME = 'admin@gmail.com';
+const DEFAULT_ADMIN_PASSWORD = '123456789';
 
 function isStrongConfiguredAdminPassword(pw) {
   if (typeof pw !== 'string') return false;
   const trimmed = pw.trim();
-  if (trimmed.length < 10) return false;
+  if (trimmed.length < 8) return false;
   if (trimmed === 'change_me_strong_password' || /^<CHANGE_ME/i.test(trimmed)) return false;
   return true;
 }
@@ -347,7 +348,7 @@ function persistGeneratedInitialCredentials(username, generatedPassword) {
       fs.chmodSync(SECRETS_DIR, 0o700);
     } catch (_e) {}
     const content = [
-      '# TÀI KHOẢN QUẢN TRỊ VIÊN KHỞI TẠO TỰ ĐỘNG (CSPRNG)',
+      '# TÀI KHOẢN QUẢN TRỊ VIÊN KHỞI TẠO MẶC ĐỊNH',
       '# Vui lòng đăng nhập /admin và đổi mật khẩu ngay (tệp này sẽ tự động bị xóa sau khi đổi mật khẩu).',
       `USERNAME=${username}`,
       `PASSWORD=${generatedPassword}`,
@@ -369,14 +370,12 @@ async function ensureInitialAdminAccount() {
 
   const envUser =
     String(process.env.ADMIN_USERNAME || DEFAULT_ADMIN_USERNAME).trim() || DEFAULT_ADMIN_USERNAME;
-  const envPass = String(process.env.ADMIN_PASSWORD || '');
+  const envPass = String(process.env.ADMIN_PASSWORD || '').trim();
   const totalAdmins = await countAdminUsers();
 
   if (totalAdmins === 0) {
     const useEnvPass = isStrongConfiguredAdminPassword(envPass);
-    const initialPassword = useEnvPass
-      ? envPass
-      : crypto.randomBytes(18).toString('base64url');
+    const initialPassword = useEnvPass ? envPass : DEFAULT_ADMIN_PASSWORD;
     const salt = crypto.randomBytes(16).toString('hex');
     const hash = await hashPassword(initialPassword, salt);
     await createAdminUser({
@@ -386,14 +385,12 @@ async function ensureInitialAdminAccount() {
       role: 'admin'
     });
 
-    const credentialsFile = useEnvPass
-      ? null
-      : persistGeneratedInitialCredentials(envUser, initialPassword);
+    const credentialsFile = persistGeneratedInitialCredentials(envUser, initialPassword);
 
     return {
       created: true,
       username: envUser,
-      generatedPassword: useEnvPass ? null : initialPassword,
+      generatedPassword: initialPassword,
       credentialsFile
     };
   }
@@ -401,7 +398,7 @@ async function ensureInitialAdminAccount() {
   if (process.env.ADMIN_FORCE_RESET === '1') {
     if (!isStrongConfiguredAdminPassword(envPass)) {
       console.warn(
-        ' ⚠️ [Admin Security] Bỏ qua ADMIN_FORCE_RESET=1 vì ADMIN_PASSWORD chưa đủ độ mạnh (yêu cầu >= 10 ký tự).'
+        ' ⚠️ [Admin Security] Bỏ qua ADMIN_FORCE_RESET=1 vì ADMIN_PASSWORD chưa hợp lệ (yêu cầu >= 8 ký tự).'
       );
       return { created: false, reset: false, username: envUser };
     }

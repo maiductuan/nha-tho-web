@@ -855,6 +855,25 @@ export class ParishionerCharacter {
       this.selfRing.position.y = 0.028;
       this.group.add(this.selfRing);
     }
+
+    this.shadowMeshes = [];
+    this.hips.traverse((child) => {
+      if (child.isMesh && child.castShadow) {
+        this.shadowMeshes.push(child);
+      }
+    });
+    this.shadowsEnabled = true;
+  }
+
+  setShadowsEnabled(enabled) {
+    const flag = Boolean(enabled);
+    if (this.shadowsEnabled === flag) return;
+    this.shadowsEnabled = flag;
+    if (this.shadowMeshes) {
+      for (let i = 0; i < this.shadowMeshes.length; i++) {
+        this.shadowMeshes[i].castShadow = flag;
+      }
+    }
   }
 
   buildGarmentDetails(outfit, isFemale, { topMat, skirtMat, accentMat, goldMat }) {
@@ -1643,9 +1662,9 @@ export class ParishionerCharacter {
   }
 
   // ==========================================================================
-  // 60 FPS SKELETAL POSE, BLINKING & MOVEMENT UPDATE
+  // 60 FPS SKELETAL POSE, BLINKING & MOVEMENT UPDATE (WITH CROWD LOD SUPPORT)
   // ==========================================================================
-  update(elapsedSec, dt) {
+  update(elapsedSec, dt, { isDistant = false, skipPoseTick = false } = {}) {
     if (this.chatHighlightTimer > 0) {
       this.chatHighlightTimer = Math.max(0, this.chatHighlightTimer - dt);
     }
@@ -1656,15 +1675,17 @@ export class ParishionerCharacter {
       }
     }
 
-    // Periodic natural eye blink every ~4.6s
-    if (this.leftEyeMesh && this.rightEyeMesh) {
+    // Periodic natural eye blink every ~4.6s (skip on distant characters to save matrix updates)
+    if (!isDistant && this.leftEyeMesh && this.rightEyeMesh) {
       const blinkCycle = (elapsedSec + this.animPhase * 1.7) % 4.6;
       const blinkScaleY = blinkCycle < 0.13 ? Math.max(0.12, Math.abs(blinkCycle - 0.065) * 14) : 1.0;
       this.leftEyeMesh.scale.y = blinkScaleY;
       this.rightEyeMesh.scale.y = blinkScaleY;
     }
 
+    let isActivelyMoving = false;
     if (this.waypoints.length > 0) {
+      isActivelyMoving = true;
       const target = this.waypoints[0];
       const pos = this.group.position;
       const dx = target.x - pos.x;
@@ -1707,13 +1728,16 @@ export class ParishionerCharacter {
         this.netPose !== 'kneeling_vip' &&
         this.netPose !== 'confessing'
       ) {
+        isActivelyMoving = true;
         const lerpAmt = Math.min(1, dt * 11.5);
         pos.x += dx * lerpAmt;
         pos.y += dy * lerpAmt;
         pos.z += dz * lerpAmt;
         this.poseState = 'walking';
       } else {
-        pos.lerp(this.netTargetPos, Math.min(1, dt * 14));
+        if (planarDist > 0.001 || Math.abs(dy) > 0.001) {
+          pos.lerp(this.netTargetPos, Math.min(1, dt * 14));
+        }
         this.poseState = this.netPose;
       }
     }
@@ -1721,9 +1745,13 @@ export class ParishionerCharacter {
     let angleDiff = this.targetRotationY - this.group.rotation.y;
     while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
     while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
-    this.group.rotation.y += angleDiff * Math.min(1, dt * 12);
+    if (Math.abs(angleDiff) > 0.001) {
+      this.group.rotation.y += angleDiff * Math.min(1, dt * 12);
+    }
 
-    this.applyPoseSmooth(this.poseState, elapsedSec, dt);
+    if (isActivelyMoving || !skipPoseTick) {
+      this.applyPoseSmooth(this.poseState, elapsedSec, skipPoseTick ? dt * 3 : dt);
+    }
 
     if (this.groundGlow) {
       const targetOpacity = (this.chatHighlightTimer > 0 || this.poseState === 'praying') ? 0.62 : 0;

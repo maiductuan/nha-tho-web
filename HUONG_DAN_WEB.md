@@ -26,7 +26,7 @@ Phiên bản Web độc lập hoàn toàn với bản TikTok LIVE (`3888`), ch�
 
 ## 🔐 Bảo mật Quản Trị (Admin Auth)
 - Toàn bộ giao diện `/admin`, REST API quản trị (`/api/settings`, `/api/chats`, `/api/donations`, `/api/music`, `/api/admin/*`) và kênh Socket.IO `admin:*` đều bắt buộc xác thực quyền Admin + CSRF token.
-- Trong lần khởi chạy đầu tiên nếu chưa cấu hình `ADMIN_PASSWORD` (tối thiểu 10 ký tự), hệ thống tự sinh mật khẩu ngẫu nhiên an toàn (CSPRNG) và lưu tại `data/.secrets/initial_admin_password.txt` (`chmod 600`).
+- Tài khoản Quản trị viên khởi tạo mặc định: **`admin@gmail.com`** / mật khẩu: **`123456789`** (có thể đổi trực tiếp trong trang `/admin` hoặc cấu hình qua `.env`).
 - Hỗ trợ cấu hình qua biến môi trường: `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_FORCE_RESET=1`, `DOMAIN_NAME`, `REQUIRE_HTTPS_ADMIN=1`, `ALLOW_HTTP_ADMIN=1`, và `ADMIN_API_KEY` (tối thiểu 16 ký tự cho gọi API tự động qua header `Authorization: Bearer <token>` hoặc `X-Admin-Token`).
 
 ## 🎮 Điều khiển trong Nhà Thờ 3D
