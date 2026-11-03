@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
-import { CathedralEnvironment } from './cathedral.js?v=20261103grotto';
+import { CathedralEnvironment } from './cathedral.js?v=20261103grotto2';
 import {
   ParishionerCharacter,
   FEMALE_OUTFITS,
@@ -2133,15 +2133,15 @@ function handleVisitOrLeaveGrotto() {
     updateCameraModeLabel();
     showCenterToast('⛪ Bạn đã bước vào trong Đại Thánh Đường');
   } else {
-    // Step out into the Courtyard in front of Hang Đá Bêlem facing Baby Jesus (+z)
-    const spot = cathedral.findNearestGrottoKneelSpot(char.group.position.x, 40.5);
-    const gx = spot ? spot.x : 0;
-    const gz = 40.35;
+    // Step out into the Courtyard in front of the right-side Hang Đá Bêlem facing Baby Jesus (+x)
+    const spot = cathedral.findNearestGrottoKneelSpot(7.65, 41.2 + (Math.random() - 0.5) * 2.8);
+    const gx = 7.65;
+    const gz = spot ? spot.z : 41.2;
     char.group.position.set(gx, 0, gz);
     char.targetPosition.set(gx, 0, gz);
-    char.targetRotationY = 0;
-    char.group.rotation.y = 0;
-    camYaw = Math.PI; // Look toward +z into the Hang Đá Bêlem
+    char.targetRotationY = Math.PI / 2;
+    char.group.rotation.y = Math.PI / 2;
+    camYaw = -Math.PI / 2; // Camera stands at -x behind player, looking toward +x into the Hang Đá Bêlem
     cameraMode = 'follow';
     updateCameraModeLabel();
     showCenterToast('🌟 Bạn đang đứng trước Hang Đá Bêlem — Nhấn [E] để Quỳ cầu nguyện trước Chúa Hài Đồng');
@@ -2287,9 +2287,9 @@ function triggerProximityOrSitAction() {
           local.char.targetPosition.set(spot.x, 0, spot.z);
         }
         local.char.kneelInPlace();
-        local.char.targetRotationY = 0; // Face +z into the Hang Đá Bêlem
-        local.char.group.rotation.y = 0;
-        camYaw = Math.PI;
+        local.char.targetRotationY = Math.PI / 2; // Face +x into the right-side Hang Đá Bêlem
+        local.char.group.rotation.y = Math.PI / 2;
+        camYaw = -Math.PI / 2;
         audio.playAltarBell();
         emitLocalMoveImmediate();
         updateActionBarButtons();

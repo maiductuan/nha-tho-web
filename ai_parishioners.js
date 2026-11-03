@@ -501,8 +501,8 @@ function createAiParishionerDirector({
     if (bot.z > 32.2) {
       const sideSign = bot.x < 0 ? -1 : 1;
       const portalX = sideSign * (0.58 + laneJitter);
-      wps.push({ x: portalX, z: Math.min(40.2, bot.z) });
-      wps.push({ x: portalX, z: 34.0 });
+      wps.push({ x: portalX, z: 41.2 });
+      wps.push({ x: portalX, z: 34.2 });
       wps.push({ x: portalX, z: 30.8 });
       return wps;
     }
@@ -789,17 +789,18 @@ function createAiParishionerDirector({
     if (task.type === 'visit_grotto') {
       const sideSign = Math.random() < 0.5 ? -1 : 1;
       const portalX = sideSign * (0.58 + laneJitter);
-      const grottoSpotX = randBetween(-2.25, 2.25);
-      const grottoSpotZ = randBetween(40.1, 41.25);
+      const grottoSpotX = randBetween(7.45, 8.45);
+      const grottoSpotZ = randBetween(38.9, 43.5);
       wps.push({ x: portalX, z: 30.8 });
-      wps.push({ x: portalX, z: 34.2 });
+      wps.push({ x: portalX, z: 34.5 });
+      wps.push({ x: portalX, z: 41.2 });
       wps.push({ x: grottoSpotX, z: grottoSpotZ });
       ctrl.waypoints = wps;
       ctrl.activity = 'walking_to_grotto';
       ctrl.pendingArrivalAction = () => {
         bot.pewSeat = null;
         bot.kneelSlot = null;
-        bot.rotY = Math.atan2(0 - bot.x, 44.35 - bot.z); // Face Baby Jesus in the Hang Đá Bêlem (+z)
+        bot.rotY = Math.atan2(11.75 - bot.x, 41.2 - bot.z); // Face Baby Jesus in the right-side Hang Đá Bêlem (+x)
         bot.pose = Math.random() < 0.75 ? 'praying' : 'standing';
         ctrl.activity = 'praying_at_grotto';
         ctrl.nextDecisionAt = Date.now() + randBetween(11000, 19000);

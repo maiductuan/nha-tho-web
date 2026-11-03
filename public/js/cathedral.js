@@ -1412,25 +1412,38 @@ export class CathedralEnvironment {
     plazaFloor.receiveShadow = true;
     this.root.add(plazaFloor);
 
-    // Outdoor Red Carpet Runner leading from Central Portal (z=31.8) to Hang Đá Bêlem (z=41.2)
+    // Outdoor Red Carpet Runner leading from Central Portal (z=31.8) to Courtyard Junction (z=42.6)
     const extCarpetMat = new THREE.MeshStandardMaterial({
       map: this.textures.redCarpet,
       roughness: 0.76,
       metalness: 0.05
     });
-    const extCarpet = new THREE.Mesh(new THREE.PlaneGeometry(2.86, 9.6), extCarpetMat);
+    const extCarpet = new THREE.Mesh(new THREE.PlaneGeometry(2.86, 10.8), extCarpetMat);
     extCarpet.rotation.x = -Math.PI / 2;
-    extCarpet.position.set(0, 0.014, 36.6);
+    extCarpet.position.set(0, 0.014, 37.2);
     extCarpet.receiveShadow = true;
     this.root.add(extCarpet);
 
     for (const side of [-1.44, 1.44]) {
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.022, 9.6), this.mats.gold);
-      trim.position.set(side, 0.016, 36.6);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.022, 10.8), this.mats.gold);
+      trim.position.set(side, 0.016, 37.2);
       courtyardGroup.add(trim);
     }
 
-    // Inlaid Compass Medallion in Courtyard Center (z = 37.8)
+    // Transverse Red Carpet Branch turning right (+X) toward Hang Đá Bêlem (x = 0..8.5, z = 41.2)
+    const grottoCarpetBranch = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 2.68), extCarpetMat);
+    grottoCarpetBranch.rotation.x = -Math.PI / 2;
+    grottoCarpetBranch.position.set(4.25, 0.015, 41.2);
+    grottoCarpetBranch.receiveShadow = true;
+    this.root.add(grottoCarpetBranch);
+
+    for (const zSide of [-1.35, 1.35]) {
+      const bTrim = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.022, 0.05), this.mats.gold);
+      bTrim.position.set(4.95, 0.017, 41.2 + zSide);
+      courtyardGroup.add(bTrim);
+    }
+
+    // Inlaid Compass Medallion at the Courtyard Carpet Junction (x = 0, z = 41.2)
     const extMedallion = new THREE.Mesh(
       new THREE.PlaneGeometry(4.4, 4.4),
       new THREE.MeshStandardMaterial({
@@ -1441,7 +1454,7 @@ export class CathedralEnvironment {
       })
     );
     extMedallion.rotation.x = -Math.PI / 2;
-    extMedallion.position.set(0, 0.016, 37.8);
+    extMedallion.position.set(0, 0.018, 41.2);
     this.root.add(extMedallion);
 
     // 2. Courtyard Ornamental Stone & Gold Perimeter Fence (x = ±16.6, z = 33.2..49.2 & back z = 49.2)
@@ -1475,7 +1488,7 @@ export class CathedralEnvironment {
     backRail.position.set(0, 1.45, 49.2);
     courtyardGroup.add(backRail);
 
-    // 3. 6 Warm Vintage Courtyard Streetlamps flanking the path to the Grotto
+    // 3. 6 Warm Vintage Courtyard Streetlamps flanking the courtyard & path to Hang Đá Bêlem
     const lampGlassMat = new THREE.MeshStandardMaterial({
       color: 0xfff2c2,
       emissive: 0xffb84d,
@@ -1485,10 +1498,10 @@ export class CathedralEnvironment {
     const lampPositions = [
       { x: -4.8, z: 35.6 },
       { x: 4.8, z: 35.6 },
-      { x: -6.8, z: 39.6 },
-      { x: 6.8, z: 39.6 },
-      { x: -11.8, z: 42.4 },
-      { x: 11.8, z: 42.4 }
+      { x: -4.8, z: 41.2 },
+      { x: 4.8, z: 38.2 },
+      { x: 4.8, z: 44.2 },
+      { x: -8.8, z: 45.6 }
     ];
     for (const lp of lampPositions) {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 3.8, 10), ironMat);
@@ -1524,9 +1537,23 @@ export class CathedralEnvironment {
     }
 
     // ========================================================================
-    // 4. MONUMENTAL HANG ĐÁ BÊLEM (BETHLEHEM NATIVITY GROTTO) AT (x=0, z=45.0)
+    // 4. MONUMENTAL HANG ĐÁ BÊLEM ON THE RIGHT COURTYARD (x=12.2, z=41.2, FACING -X INTO PLAZA)
     // ========================================================================
-    const grottoZ = 45.0;
+    // Local Grotto space (lx, ly, lz) with rotation.y = -Math.PI / 2:
+    //   lz > 0 = Open Front Arch facing -X (into the courtyard plaza)
+    //   lz < 0 = Solid Back Cave Wall at +X (along the right side of the courtyard)
+    //   lx < 0 = Left side when viewing the Grotto (world z < 41.2)
+    //   lx > 0 = Right side when viewing the Grotto (world z > 41.2)
+    //   World transform: wx = grottoCX - lz, wy = ly, wz = grottoCZ + lx
+    const grottoCX = 12.2;
+    const grottoCZ = 41.2;
+    const grottoRotY = -Math.PI / 2;
+    const toWorldGrotto = (lx, ly, lz) => ({
+      x: grottoCX - lz,
+      y: ly,
+      z: grottoCZ + lx
+    });
+
     const rockDarkMat = new THREE.MeshStandardMaterial({
       color: 0x433d38,
       emissive: 0x17120e,
@@ -1558,41 +1585,43 @@ export class CathedralEnvironment {
       roughness: 0.82
     });
 
-    // Raised stone platform & golden straw floor inside the grotto
-    const grottoBase = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.28, 5.2), rockDarkMat);
-    grottoBase.position.set(0, 0.14, grottoZ);
+    // Raised stone platform & golden straw floor inside the Grotto (rotated -90 deg around Y)
+    const grottoBase = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.28, 10.8), rockDarkMat);
+    grottoBase.position.set(grottoCX, 0.14, grottoCZ);
     courtyardGroup.add(grottoBase);
 
     const strawBed = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.9, 0.14, 18), strawMat);
-    strawBed.scale.set(1.18, 1, 0.68);
-    strawBed.position.set(0, 0.31, grottoZ - 0.25);
+    strawBed.scale.set(0.68, 1, 1.18);
+    const strawPos = toWorldGrotto(0, 0.31, 0.25);
+    strawBed.position.set(strawPos.x, strawPos.y, strawPos.z);
     courtyardGroup.add(strawBed);
 
     // Sculpted Multi-Layered Jagged Cave Arch & Back Wall (~82 boulders + snow-frosted peaks)
     const boulderGeo = new THREE.DodecahedronGeometry(1.0, 1);
     boulderGeo.userData.shared = true;
 
-    const addRock = (rx, ry, rz, sx, sy, sz, rotX, rotY, rotZ, mat) => {
+    const addRockLocal = (lx, ly, lz, sx, sy, sz, rotX, rotY, rotZ, mat) => {
       const m = new THREE.Mesh(boulderGeo, mat);
-      m.position.set(rx, ry, rz);
-      m.scale.set(sx, sy, sz);
-      m.rotation.set(rotX, rotY, rotZ);
+      const wp = toWorldGrotto(lx, ly, lz);
+      m.position.set(wp.x, wp.y, wp.z);
+      m.scale.set(sz, sy, sx);
+      m.rotation.set(rotX, rotY + grottoRotY, rotZ);
       m.castShadow = true;
       m.receiveShadow = true;
       courtyardGroup.add(m);
     };
 
-    // Cave side walls & grand arch rib (u from -1 to +1)
+    // Cave side walls & grand arch rib (u from -1 to +1 along lx)
     for (let i = 0; i <= 26; i++) {
       const u = (i / 26) * 2 - 1; // -1 .. +1
-      const archX = u * 4.85;
-      const archY = Math.max(0.6, (1 - u * u * 0.88) * 5.85);
-      const archZ = grottoZ - 1.55 + Math.abs(u) * 0.55;
+      const archLX = u * 4.85;
+      const archLY = Math.max(0.6, (1 - u * u * 0.88) * 5.85);
+      const archLZ = 1.55 - Math.abs(u) * 0.55;
       const s = 0.82 + ((i * 7) % 5) * 0.11;
-      addRock(
-        archX,
-        archY,
-        archZ,
+      addRockLocal(
+        archLX,
+        archLY,
+        archLZ,
         s * 1.15,
         s * 0.95,
         s * 1.05,
@@ -1602,10 +1631,10 @@ export class CathedralEnvironment {
         i % 3 === 0 ? rockWarmMat : rockDarkMat
       );
       // Deeper inner ring
-      addRock(
-        archX * 0.92,
-        archY * 0.94,
-        archZ + 1.25,
+      addRockLocal(
+        archLX * 0.92,
+        archLY * 0.94,
+        archLZ - 1.25,
         s * 1.25,
         s * 1.05,
         s * 1.15,
@@ -1615,11 +1644,11 @@ export class CathedralEnvironment {
         i % 2 === 0 ? rockDarkMat : rockWarmMat
       );
       // Snow-frosted silver crag caps on the upper arch (giấy bạc / tuyết phủ đỉnh hang đá)
-      if (archY > 2.8 && i % 2 === 0) {
-        addRock(
-          archX * 0.98,
-          archY + 0.56,
-          archZ - 0.08,
+      if (archLY > 2.8 && i % 2 === 0) {
+        addRockLocal(
+          archLX * 0.98,
+          archLY + 0.56,
+          archLZ + 0.08,
           s * 0.88,
           s * 0.42,
           s * 0.82,
@@ -1631,16 +1660,16 @@ export class CathedralEnvironment {
       }
     }
 
-    // Solid cave back wall boulders (z = grottoZ + 1.45..2.35)
+    // Solid cave back wall boulders (lz = -1.72 .. -1.24)
     for (let row = 0; row < 5; row++) {
       const ry = 0.75 + row * 1.12;
       const maxSpan = 4.4 - row * 0.68;
       for (let bx = -maxSpan; bx <= maxSpan; bx += 1.15) {
         const idx = Math.round((bx + 5) * 3 + row * 7);
-        addRock(
+        addRockLocal(
           bx,
           ry,
-          grottoZ + 1.72 - row * 0.12,
+          -1.72 + row * 0.12,
           0.95,
           0.86,
           0.92,
@@ -1661,7 +1690,8 @@ export class CathedralEnvironment {
       const sy = (1 - u * u * 0.82) * 5.25 - 0.15;
       if (sy < 2.4) continue;
       const stal = new THREE.Mesh(stalGeo, i % 2 === 0 ? snowFrostMat : rockWarmMat);
-      stal.position.set(sx, sy, grottoZ - 1.65 + Math.abs(u) * 0.4);
+      const wp = toWorldGrotto(sx, sy, 1.65 - Math.abs(u) * 0.4);
+      stal.position.set(wp.x, wp.y, wp.z);
       stal.rotation.x = Math.PI;
       courtyardGroup.add(stal);
     }
@@ -1669,107 +1699,71 @@ export class CathedralEnvironment {
     // Rustic Wooden Bethlehem Stable Posts & Roof Beams inside the cave
     for (const side of [-1, 1]) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 3.55, 8), this.mats.darkWalnut);
-      post.position.set(side * 2.85, 1.95, grottoZ - 1.05);
+      const pPos = toWorldGrotto(side * 2.85, 1.95, 1.05);
+      post.position.set(pPos.x, pPos.y, pPos.z);
       courtyardGroup.add(post);
 
-      const rafter = new THREE.Mesh(new THREE.BoxGeometry(3.35, 0.14, 1.85), this.mats.wood);
-      rafter.position.set(side * 1.48, 3.92, grottoZ - 0.55);
-      rafter.rotation.z = -side * 0.28;
+      const rafter = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.14, 3.35), this.mats.wood);
+      const rPos = toWorldGrotto(side * 1.48, 3.92, 0.55);
+      rafter.position.set(rPos.x, rPos.y, rPos.z);
+      rafter.rotation.x = side * 0.28;
       courtyardGroup.add(rafter);
     }
-    const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.16, 0.18), this.mats.darkWalnut);
-    crossBeam.position.set(0, 3.62, grottoZ - 1.05);
+    const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 6.1), this.mats.darkWalnut);
+    const cbPos = toWorldGrotto(0, 3.62, 1.05);
+    crossBeam.position.set(cbPos.x, cbPos.y, cbPos.z);
     courtyardGroup.add(crossBeam);
 
     // ========================================================================
-    // 5. SACRED NATIVITY FIGURES INSIDE THE GROTTO (CHÚA HÀI ĐỒNG, MẸ MARIA, THÁNH GIUSE, BA VUA, MỤC ĐỒNG, CHIÊN LỪA)
+    // 5. HIGH-RES 3D-STATUE CUTOUT NATIVITY SCENE INSIDE HANG ĐÁ BÊLEM
+    //    (Chúa Hài Đồng, Đức Mẹ Maria, Thánh Giuse, Ba Vua, Mục Đồng & Đàn Cừu)
     // ========================================================================
-    const skinMat = new THREE.MeshStandardMaterial({
-      color: 0xffdfc4,
-      emissive: 0x3b2210,
-      emissiveIntensity: 0.22,
-      roughness: 0.42
+    const texLoader = new THREE.TextureLoader();
+    const loadGrottoCutoutMat = (url, { emissiveBoost = 0.42, alphaTest = 0.28 } = {}) => {
+      const tex = texLoader.load(url);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return new THREE.MeshStandardMaterial({
+        map: tex,
+        emissive: 0xfff5e4,
+        emissiveMap: tex,
+        emissiveIntensity: emissiveBoost,
+        transparent: true,
+        alphaTest,
+        side: THREE.DoubleSide,
+        roughness: 0.45,
+        metalness: 0.04
+      });
+    };
+
+    const grottoSceneGroup = new THREE.Group();
+    grottoSceneGroup.position.set(grottoCX, 0, grottoCZ);
+    grottoSceneGroup.rotation.y = grottoRotY; // Local +Z faces -X (into the courtyard!)
+    this.root.add(grottoSceneGroup);
+
+    const holyFamilyMat = loadGrottoCutoutMat('/img/grotto/holy_family.png?v=20261103grotto2', {
+      emissiveBoost: 0.46
     });
-    const whiteClothMat = new THREE.MeshStandardMaterial({
-      color: 0xfffbf2,
-      emissive: 0x4a381c,
-      emissiveIntensity: 0.28,
-      roughness: 0.35
+    const threeKingsMat = loadGrottoCutoutMat('/img/grotto/three_kings.png?v=20261103grotto2', {
+      emissiveBoost: 0.42
     });
-    const josephCloakMat = new THREE.MeshStandardMaterial({
-      color: 0xb87632,
-      emissive: 0x381f07,
-      emissiveIntensity: 0.25,
-      roughness: 0.55
+    const shepherdsMat = loadGrottoCutoutMat('/img/grotto/shepherds_sheep.png?v=20261103grotto2', {
+      emissiveBoost: 0.42
     });
-    const josephTunicMat = new THREE.MeshStandardMaterial({
-      color: 0x5c3c22,
-      roughness: 0.62
+    const sheepFlockMat = loadGrottoCutoutMat('/img/grotto/sheep_flock.png?v=20261103grotto2', {
+      emissiveBoost: 0.40
     });
-    const kingEmeraldMat = new THREE.MeshStandardMaterial({
-      color: 0x1c7c54,
-      emissive: 0x072b1b,
-      emissiveIntensity: 0.25,
-      roughness: 0.42
-    });
-    const kingPurpleMat = new THREE.MeshStandardMaterial({
-      color: 0x5b2c82,
-      emissive: 0x1f0b30,
-      emissiveIntensity: 0.25,
-      roughness: 0.42
+    const christmasTreeMat = loadGrottoCutoutMat('/img/grotto/christmas_tree.png?v=20261103grotto2', {
+      emissiveBoost: 0.48,
+      alphaTest: 0.25
     });
 
-    // 5A. Manger Crib & Baby Jesus (Chúa Hài Đồng Giêsu) at (x=0, y=0.35, z=44.25)
-    const mangerZ = grottoZ - 0.65;
-    for (const sx of [-0.42, 0.42]) {
-      const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.08), this.mats.darkWalnut);
-      leg1.position.set(sx, 0.54, mangerZ);
-      leg1.rotation.x = 0.48;
-      courtyardGroup.add(leg1);
+    // 5A. Center Layer: Holy Family (Chúa Hài Đồng trong máng cỏ, Đức Mẹ Maria, Thánh Giuse, Bò & Lừa)
+    const holyFamilyMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.95, 2.57), holyFamilyMat);
+    holyFamilyMesh.position.set(0, 1.50, 0.45);
+    grottoSceneGroup.add(holyFamilyMesh);
 
-      const leg2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.08), this.mats.darkWalnut);
-      leg2.position.set(sx, 0.54, mangerZ);
-      leg2.rotation.x = -0.48;
-      courtyardGroup.add(leg2);
-    }
-    const cribBox = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.26, 0.66), this.mats.wood);
-    cribBox.position.set(0, 0.76, mangerZ);
-    courtyardGroup.add(cribBox);
-
-    const cribStraw = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 8), strawMat);
-    cribStraw.scale.set(1.05, 0.36, 0.68);
-    cribStraw.position.set(0, 0.90, mangerZ);
-    courtyardGroup.add(cribStraw);
-
-    // Baby Jesus figure (tilted slightly toward viewers at -z so clearly visible!)
-    const babyGroup = new THREE.Group();
-    babyGroup.position.set(0, 0.98, mangerZ - 0.04);
-    babyGroup.rotation.x = -0.28;
-
-    const swaddle = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.26, 8, 12), whiteClothMat);
-    swaddle.rotation.z = Math.PI / 2;
-    babyGroup.add(swaddle);
-
-    const babyHead = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 10), skinMat);
-    babyHead.position.set(-0.22, 0.05, 0);
-    babyGroup.add(babyHead);
-
-    const babyCrownHalo = new THREE.Mesh(
-      new THREE.RingGeometry(0.15, 0.22, 20),
-      this.mats.brightGold
-    );
-    babyCrownHalo.position.set(-0.24, 0.08, -0.02);
-    babyGroup.add(babyCrownHalo);
-
-    for (const s of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.14, 6, 8), skinMat);
-      arm.position.set(-0.08, 0.08, s * 0.14);
-      arm.rotation.x = s * 0.65;
-      babyGroup.add(arm);
-    }
-    this.root.add(babyGroup);
-
-    // Radiant Divine Halo Sprite around Baby Jesus
+    // Radiant Divine Halo Sprite around Baby Jesus in the Manger
     this.babyJesusHalo = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: this.textures.softGlow,
@@ -1781,224 +1775,40 @@ export class CathedralEnvironment {
       })
     );
     this.babyJesusHalo.scale.set(2.35, 2.35, 1);
-    this.babyJesusHalo.position.set(0, 1.15, mangerZ - 0.12);
+    const babyHaloWorld = toWorldGrotto(0, 0.96, 0.56);
+    this.babyJesusHalo.position.set(babyHaloWorld.x, babyHaloWorld.y, babyHaloWorld.z);
     this.root.add(this.babyJesusHalo);
 
-    // Helper to build sculpted Nativity statues inside the grotto
-    const buildNativityFigure = ({
-      x,
-      y = 0.28,
-      z,
-      rotY = Math.PI,
-      height = 1.65,
-      robeMat,
-      mantleMat,
-      hasCrown = false,
-      hasStaff = false,
-      hasGift = false,
-      kneeling = false
-    }) => {
-      const fg = new THREE.Group();
-      fg.position.set(x, y, z);
-      fg.rotation.y = rotY;
-      const sc = height / 1.65;
-      fg.scale.setScalar(sc);
+    // 5B. Left Wing Layer: Ba Vua (Three Wise Men offering gold, frankincense & myrrh)
+    const threeKingsMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.76, 2.04), threeKingsMat);
+    threeKingsMesh.position.set(-2.45, 1.25, 0.86);
+    threeKingsMesh.rotation.y = 0.26; // Angled inward toward Baby Jesus & viewer
+    grottoSceneGroup.add(threeKingsMesh);
 
-      const bodyH = kneeling ? 0.88 : 1.18;
-      const robe = new THREE.Mesh(new THREE.ConeGeometry(0.32, bodyH, 12), robeMat);
-      robe.position.y = bodyH / 2;
-      fg.add(robe);
+    // 5C. Right Wing Layer: Mục Đồng & Đàn Chiên (Shepherds & Sheep adoring the Savior)
+    const shepherdsMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.74, 2.05), shepherdsMat);
+    shepherdsMesh.position.set(2.45, 1.25, 0.86);
+    shepherdsMesh.rotation.y = -0.26; // Angled inward toward Baby Jesus & viewer
+    grottoSceneGroup.add(shepherdsMesh);
 
-      if (mantleMat) {
-        const mantle = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.22, 0.35, bodyH * 0.92, 12, 1, false, 0, Math.PI * 1.35),
-          mantleMat
-        );
-        mantle.rotation.y = -Math.PI * 0.67;
-        mantle.position.y = bodyH * 0.52;
-        fg.add(mantle);
-      }
+    // 5D. Foreground 2.5D Depth Layers: Đàn Cừu Trắng (Flocks of White Woolly Sheep on Golden Straw)
+    const sheepFrontLeft = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 1.20), sheepFlockMat);
+    sheepFrontLeft.position.set(-1.42, 0.80, 1.52);
+    sheepFrontLeft.rotation.y = 0.16;
+    grottoSceneGroup.add(sheepFrontLeft);
 
-      const headY = bodyH + 0.16;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.155, 12, 10), skinMat);
-      head.position.y = headY;
-      fg.add(head);
+    const sheepFrontRight = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 1.14), sheepFlockMat);
+    sheepFrontRight.position.set(1.52, 0.77, 1.56);
+    sheepFrontRight.rotation.y = -0.16;
+    sheepFrontRight.scale.x = -1; // Mirror horizontally so they face center
+    grottoSceneGroup.add(sheepFrontRight);
 
-      // Prayer hands clasped in front
-      const hands = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), skinMat);
-      hands.scale.set(0.8, 1.2, 1.3);
-      hands.position.set(0, bodyH * 0.72, 0.24);
-      fg.add(hands);
+    const sheepOuterLawn = new THREE.Mesh(new THREE.PlaneGeometry(1.50, 1.15), sheepFlockMat);
+    sheepOuterLawn.position.set(-3.55, 0.56, 2.15);
+    sheepOuterLawn.rotation.y = 0.34;
+    grottoSceneGroup.add(sheepOuterLawn);
 
-      if (hasCrown) {
-        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.12, 10), this.mats.brightGold);
-        crown.position.y = headY + 0.14;
-        fg.add(crown);
-      } else {
-        const halo = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.022, 8, 18), this.mats.brightGold);
-        halo.position.set(0, headY + 0.04, -0.08);
-        fg.add(halo);
-      }
-
-      if (hasStaff) {
-        const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 1.75, 8), this.mats.gold);
-        staff.position.set(0.28, 0.88, 0.14);
-        fg.add(staff);
-        const lily = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), whiteClothMat);
-        lily.position.set(0.28, 1.78, 0.14);
-        fg.add(lily);
-      }
-
-      if (hasGift) {
-        const chest = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.22), this.mats.brightGold);
-        chest.position.set(0, bodyH * 0.70, 0.30);
-        fg.add(chest);
-      }
-
-      courtyardGroup.add(fg);
-    };
-
-    // 5B. Đức Mẹ Maria (left of manger, kneeling in prayer) & Thánh Cả Giuse (right of manger with staff)
-    buildNativityFigure({
-      x: -1.18,
-      y: 0.28,
-      z: mangerZ + 0.12,
-      rotY: Math.PI - 0.38,
-      height: 1.62,
-      robeMat: whiteClothMat,
-      mantleMat: this.mats.marianBlue,
-      kneeling: true
-    });
-    buildNativityFigure({
-      x: 1.18,
-      y: 0.28,
-      z: mangerZ + 0.12,
-      rotY: Math.PI + 0.38,
-      height: 1.72,
-      robeMat: josephTunicMat,
-      mantleMat: josephCloakMat,
-      hasStaff: true,
-      kneeling: false
-    });
-
-    // 5C. Ba Vua (Three Wise Men / Magi) on left side bearing gifts
-    buildNativityFigure({
-      x: -2.35,
-      y: 0.28,
-      z: mangerZ - 0.35,
-      rotY: Math.PI - 0.65,
-      height: 1.64,
-      robeMat: this.mats.crimsonVelvet,
-      mantleMat: this.mats.gold,
-      hasCrown: true,
-      hasGift: true,
-      kneeling: true
-    });
-    buildNativityFigure({
-      x: -3.05,
-      y: 0.28,
-      z: mangerZ + 0.15,
-      rotY: Math.PI - 0.52,
-      height: 1.70,
-      robeMat: kingEmeraldMat,
-      mantleMat: this.mats.gold,
-      hasCrown: true,
-      hasGift: true
-    });
-    buildNativityFigure({
-      x: -2.05,
-      y: 0.28,
-      z: mangerZ + 0.68,
-      rotY: Math.PI - 0.35,
-      height: 1.68,
-      robeMat: kingPurpleMat,
-      mantleMat: this.mats.gold,
-      hasCrown: true,
-      hasGift: true
-    });
-
-    // 5D. Mục Đồng (Shepherds) on right side adoring the Savior
-    buildNativityFigure({
-      x: 2.32,
-      y: 0.28,
-      z: mangerZ - 0.32,
-      rotY: Math.PI + 0.65,
-      height: 1.58,
-      robeMat: this.mats.stoneLight,
-      mantleMat: josephTunicMat,
-      kneeling: true
-    });
-    buildNativityFigure({
-      x: 3.02,
-      y: 0.28,
-      z: mangerZ + 0.22,
-      rotY: Math.PI + 0.48,
-      height: 1.66,
-      robeMat: josephCloakMat,
-      mantleMat: josephTunicMat,
-      hasStaff: true
-    });
-
-    // 5E. Đàn Chiên Trắng (Sheep) + Bò & Lừa (Ox & Donkey)
-    const buildAnimal = (ax, ay, az, rotY, bodyColor, scale = 1.0, isSheep = true) => {
-      const ag = new THREE.Group();
-      ag.position.set(ax, ay, az);
-      ag.rotation.y = rotY;
-      ag.scale.setScalar(scale);
-      const aMat = new THREE.MeshStandardMaterial({
-        color: bodyColor,
-        roughness: isSheep ? 0.85 : 0.65
-      });
-      const torso = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), aMat);
-      torso.scale.set(0.95, 0.82, 1.35);
-      torso.position.y = 0.34;
-      ag.add(torso);
-
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.16, 10, 8),
-        isSheep ? josephTunicMat : aMat
-      );
-      head.scale.set(0.85, 0.9, 1.25);
-      head.position.set(0, 0.50, 0.36);
-      ag.add(head);
-
-      for (const lx of [-0.14, 0.14]) {
-        for (const lz of [-0.20, 0.20]) {
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.28, 6), josephTunicMat);
-          leg.position.set(lx, 0.14, lz);
-          ag.add(leg);
-        }
-      }
-      courtyardGroup.add(ag);
-    };
-
-    // 4 White Sheep near the shepherds & manger front
-    buildAnimal(1.45, 0.28, mangerZ - 0.68, Math.PI + 0.4, 0xfffdf7, 0.92, true);
-    buildAnimal(2.15, 0.28, mangerZ - 0.95, Math.PI + 0.7, 0xfffdf7, 0.78, true);
-    buildAnimal(-1.52, 0.28, mangerZ - 0.72, Math.PI - 0.4, 0xfffdf7, 0.85, true);
-    buildAnimal(2.75, 0.28, mangerZ - 0.55, Math.PI + 0.5, 0xfffdf7, 0.88, true);
-    // Ox (Bò) & Donkey (Lừa) behind the crib
-    buildAnimal(-0.78, 0.28, mangerZ + 0.72, Math.PI - 0.2, 0x7a4928, 1.28, false);
-    buildAnimal(0.78, 0.28, mangerZ + 0.72, Math.PI + 0.2, 0x7d828a, 1.18, false);
-
-    // 5F. Herald Angel & Arched Gloria Banner ("VINH DANH THIÊN CHÚA TRÊN TRỜI") + Plaque
-    buildNativityFigure({
-      x: 0,
-      y: 4.55,
-      z: grottoZ - 1.95,
-      rotY: Math.PI,
-      height: 1.48,
-      robeMat: whiteClothMat,
-      mantleMat: this.mats.brightGold
-    });
-    for (const s of [-1, 1]) {
-      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.25, 6), this.mats.brightGold);
-      wing.position.set(s * 0.46, 5.45, grottoZ - 1.85);
-      wing.rotation.z = s * 0.68;
-      wing.scale.set(0.35, 1, 0.85);
-      courtyardGroup.add(wing);
-    }
-
+    // 5E. Arched Gloria Banner ("VINH DANH THIÊN CHÚA TRÊN TRỜI") + Plaque on Front Cave Arch
     const gloriaBannerMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(4.8, 1.18),
       new THREE.MeshBasicMaterial({
@@ -2007,9 +1817,8 @@ export class CathedralEnvironment {
         side: THREE.DoubleSide
       })
     );
-    gloriaBannerMesh.position.set(0, 4.18, grottoZ - 2.15);
-    gloriaBannerMesh.rotation.y = Math.PI;
-    this.root.add(gloriaBannerMesh);
+    gloriaBannerMesh.position.set(0, 4.25, 2.12);
+    grottoSceneGroup.add(gloriaBannerMesh);
 
     const grottoPlaqueMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(2.6, 0.78),
@@ -2019,13 +1828,14 @@ export class CathedralEnvironment {
         side: THREE.DoubleSide
       })
     );
-    grottoPlaqueMesh.position.set(0, 5.85, grottoZ - 1.85);
-    grottoPlaqueMesh.rotation.y = Math.PI;
-    this.root.add(grottoPlaqueMesh);
+    grottoPlaqueMesh.position.set(0, 5.85, 1.85);
+    grottoSceneGroup.add(grottoPlaqueMesh);
 
-    // 5G. Blazing 8-Pointed Star of Bethlehem & Comet Tail at the Grotto Apex (y = 7.65m)
+    // 5F. Blazing 8-Pointed Star of Bethlehem & Comet Tail at the Grotto Apex (y = 7.65m)
     this.bethlehemStarGroup = new THREE.Group();
-    this.bethlehemStarGroup.position.set(0, 7.65, grottoZ - 1.55);
+    const starWorld = toWorldGrotto(0, 7.65, 1.55);
+    this.bethlehemStarGroup.position.set(starWorld.x, starWorld.y, starWorld.z);
+    this.bethlehemStarGroup.rotation.y = grottoRotY;
 
     for (let i = 0; i < 8; i++) {
       const isMajor = i % 2 === 0;
@@ -2039,7 +1849,6 @@ export class CathedralEnvironment {
       ray.rotation.z = angle - Math.PI / 2;
       this.bethlehemStarGroup.add(ray);
     }
-    // Sweeping Comet Tail (Đuôi sao chổi Bêlem)
     const cometTail = new THREE.Mesh(
       new THREE.ConeGeometry(0.45, 2.8, 10),
       new THREE.MeshBasicMaterial({
@@ -2064,7 +1873,8 @@ export class CathedralEnvironment {
       })
     );
     this.bethlehemStarHalo.scale.set(5.4, 5.4, 1);
-    this.bethlehemStarHalo.position.set(0, 7.65, grottoZ - 1.65);
+    const starHaloWorld = toWorldGrotto(0, 7.65, 1.65);
+    this.bethlehemStarHalo.position.set(starHaloWorld.x, starHaloWorld.y, starHaloWorld.z);
     this.root.add(this.bethlehemStarHalo);
 
     // Heavenly Light Beam shining from Star of Bethlehem down into the Manger
@@ -2080,104 +1890,80 @@ export class CathedralEnvironment {
         side: THREE.DoubleSide
       })
     );
-    starBeam.position.set(0, 4.15, mangerZ - 0.25);
+    const beamWorld = toWorldGrotto(0, 4.15, 0.85);
+    starBeam.position.set(beamWorld.x, beamWorld.y, beamWorld.z);
+    starBeam.rotation.y = grottoRotY;
     this.root.add(starBeam);
     this.godRays.push({ mesh: starBeam, baseOpacity: 0.34, phase: 0.5 });
 
     // Dedicated Grotto Warm Illumination (2 PointLights: Manger Core + Courtyard Arch)
     const mangerLight = new THREE.PointLight(0xffcf6e, 6.8, 22, 1.15);
-    mangerLight.position.set(0, 2.65, mangerZ - 0.45);
+    const mlWorld = toWorldGrotto(0, 2.65, 1.10);
+    mangerLight.position.set(mlWorld.x, mlWorld.y, mlWorld.z);
     this.root.add(mangerLight);
     this.grottoPointLights.push({ light: mangerLight, base: 6.8, phase: 0.4 });
 
     const grottoPlazaLight = new THREE.PointLight(0xffdf96, 4.8, 26, 1.2);
-    grottoPlazaLight.position.set(0, 6.2, grottoZ - 3.6);
+    const plWorld = toWorldGrotto(0, 6.2, 3.6);
+    grottoPlazaLight.position.set(plWorld.x, plWorld.y, plWorld.z);
     this.root.add(grottoPlazaLight);
     this.grottoPointLights.push({ light: grottoPlazaLight, base: 4.8, phase: 1.9 });
 
     // ========================================================================
-    // 6. 6 DECORATED CHRISTMAS PINE TREES, SNOWMEN, GIFT BOXES & PRAYER RAIL
+    // 6. 6 HIGH-RES 3D CROSSED-PLANE CHRISTMAS PINE TREES & GROTTO PRAYER RAIL
     // ========================================================================
-    const pineGreenMat = new THREE.MeshStandardMaterial({
-      color: 0x165b33,
-      emissive: 0x072613,
-      emissiveIntensity: 0.25,
-      roughness: 0.68
-    });
     const treeConfigs = [
-      { x: -6.15, z: 43.4, h: 4.8 },
-      { x: 6.15, z: 43.4, h: 4.8 },
-      { x: -8.35, z: 44.8, h: 5.6 },
-      { x: 8.35, z: 44.8, h: 5.6 },
-      { x: -10.5, z: 46.2, h: 4.4 },
-      { x: 10.5, z: 46.2, h: 4.4 }
+      // 4 Christmas Pine Trees flanking the right-side Hang Đá Bêlem
+      { x: 10.65, z: 35.55, h: 4.9, faceY: -Math.PI / 2 },
+      { x: 10.65, z: 46.85, h: 4.9, faceY: -Math.PI / 2 },
+      { x: 11.85, z: 34.05, h: 5.5, faceY: -Math.PI / 2 },
+      { x: 11.85, z: 48.15, h: 5.5, faceY: -Math.PI / 2 },
+      // 2 Festive Christmas Pine Trees framing the left side of the courtyard
+      { x: -11.8, z: 36.6, h: 5.1, faceY: Math.PI / 2 },
+      { x: -11.8, z: 45.4, h: 5.1, faceY: Math.PI / 2 }
     ];
     for (const tc of treeConfigs) {
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.95, 8), this.mats.darkWalnut);
-      trunk.position.set(tc.x, 0.47, tc.z);
-      courtyardGroup.add(trunk);
+      const treeW = tc.h * 0.64;
+      const treeGroup = new THREE.Group();
+      treeGroup.position.set(tc.x, tc.h * 0.49, tc.z);
+      treeGroup.rotation.y = tc.faceY;
 
-      for (let tier = 0; tier < 4; tier++) {
-        const tierR = (1.55 - tier * 0.28) * (tc.h / 4.8);
-        const tierH = (1.55 - tier * 0.16) * (tc.h / 4.8);
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(tierR, tierH, 12), pineGreenMat);
-        cone.position.set(tc.x, 1.25 + tier * (tc.h * 0.19), tc.z);
-        cone.castShadow = true;
-        courtyardGroup.add(cone);
-
-        const snowRim = new THREE.Mesh(
-          new THREE.TorusGeometry(tierR * 0.92, 0.06, 6, 14),
-          snowFrostMat
-        );
-        snowRim.rotation.x = Math.PI / 2;
-        snowRim.position.set(tc.x, 1.25 + tier * (tc.h * 0.19) - tierH * 0.46, tc.z);
-        courtyardGroup.add(snowRim);
+      // 3 intersecting vertical planes (0°, +48°, -48°) for full 3D volume from any viewing angle
+      for (const ang of [0, 0.84, -0.84]) {
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(treeW, tc.h), christmasTreeMat);
+        p.rotation.y = ang;
+        treeGroup.add(p);
       }
-
-      const topStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), this.mats.brightGold);
-      topStar.position.set(tc.x, 0.95 + tc.h * 0.86, tc.z);
-      courtyardGroup.add(topStar);
-
-      // Festive Gift Boxes around each pine tree base
-      for (let g = 0; g < 3; g++) {
-        const ga = (g * Math.PI * 2) / 3 + (tc.x > 0 ? 0.4 : 0);
-        const gx = tc.x + Math.cos(ga) * 0.82;
-        const gz = tc.z + Math.sin(ga) * 0.82;
-        const giftMat =
-          g === 0 ? this.mats.crimsonVelvet : g === 1 ? this.mats.marianBlue : kingEmeraldMat;
-        const box = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.34, 0.38), giftMat);
-        box.position.set(gx, 0.17, gz);
-        courtyardGroup.add(box);
-        const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.36, 0.08), this.mats.brightGold);
-        ribbon.position.set(gx, 0.17, gz);
-        courtyardGroup.add(ribbon);
-      }
+      this.root.add(treeGroup);
     }
 
-    // Grotto Front Low Wooden Fence & 4 Velvet Kneeling Cushions (z = 41.35)
-    const railZ = 42.05;
+    // Grotto Front Low Wooden Fence (wx = 9.25) & 4 Velvet Kneeling Cushions (wx = 8.55, facing +X into Grotto)
+    const railLZ = 2.95;
     for (const side of [-1, 1]) {
-      const fBar = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.10, 0.10), this.mats.gold);
-      fBar.position.set(side * 3.25, 0.72, railZ);
+      const fBar = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 4.2), this.mats.gold);
+      const fbPos = toWorldGrotto(side * 3.25, 0.72, railLZ);
+      fBar.position.set(fbPos.x, fbPos.y, fbPos.z);
       courtyardGroup.add(fBar);
       for (let fx = 1.2; fx <= 5.2; fx += 1.0) {
         const fp = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.76, 8), this.mats.darkWalnut);
-        fp.position.set(side * fx, 0.38, railZ);
+        const fpPos = toWorldGrotto(side * fx, 0.38, railLZ);
+        fp.position.set(fpPos.x, fpPos.y, fpPos.z);
         courtyardGroup.add(fp);
       }
     }
 
-    const grottoKneelX = [-2.25, -0.75, 0.75, 2.25];
-    grottoKneelX.forEach((kx) => {
-      const kFrame = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.07, 0.48), this.mats.gold);
-      kFrame.position.set(kx, 0.035, 41.35);
+    const grottoKneelLX = [-2.25, -0.75, 0.75, 2.25];
+    grottoKneelLX.forEach((klx) => {
+      const kp = toWorldGrotto(klx, 0, 3.65); // wx = 8.55, wz = 41.2 + klx
+      const kFrame = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.07, 0.76), this.mats.gold);
+      kFrame.position.set(kp.x, 0.035, kp.z);
       courtyardGroup.add(kFrame);
 
-      const kPad = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.09, 0.40), this.mats.crimsonVelvet);
-      kPad.position.set(kx, 0.09, 41.35);
+      const kPad = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.09, 0.68), this.mats.crimsonVelvet);
+      kPad.position.set(kp.x, 0.09, kp.z);
       courtyardGroup.add(kPad);
 
-      this.grottoKneelPositions.push({ x: kx, y: 0, z: 41.35 });
+      this.grottoKneelPositions.push({ x: kp.x, y: 0, z: kp.z });
     });
 
     this.batchStaticGroup(courtyardGroup);
@@ -2214,33 +2000,38 @@ export class CathedralEnvironment {
       channelGeoBuckets[ch].push(g);
     };
 
-    // 7A. Cave Arch Rim, Inner Stable Roof & Crag Fairy Lights (220 bulbs)
+    const addFairyBulbLocal = (lx, ly, lz, scale = 1.0) => {
+      const wp = toWorldGrotto(lx, ly, lz);
+      addFairyBulb(wp.x, wp.y, wp.z, scale);
+    };
+
+    // 7A. Cave Arch Rim, Inner Stable Roof & Crag Fairy Lights (220 bulbs on right-side Grotto)
     for (let i = 0; i <= 72; i++) {
       const u = (i / 72) * 2 - 1;
       const ax = u * 4.95;
       const ay = Math.max(0.55, (1 - u * u * 0.86) * 6.05) + Math.sin(i * 1.7) * 0.12;
-      const az = grottoZ - 1.92 + Math.abs(u) * 0.52;
-      addFairyBulb(ax, ay, az, 1.15);
+      const az = 1.92 - Math.abs(u) * 0.52;
+      addFairyBulbLocal(ax, ay, az, 1.15);
     }
     for (let i = 0; i <= 54; i++) {
       const u = (i / 54) * 2 - 1;
       const ax = u * 4.25;
       const ay = Math.max(0.75, (1 - u * u * 0.82) * 5.25);
-      const az = grottoZ - 1.35 + Math.abs(u) * 0.42;
-      addFairyBulb(ax, ay, az, 1.0);
+      const az = 1.35 - Math.abs(u) * 0.42;
+      addFairyBulbLocal(ax, ay, az, 1.0);
     }
     // Stable roof eaves & Gloria banner outline bulbs
     for (let i = 0; i <= 32; i++) {
       const u = (i / 32) * 2 - 1;
-      addFairyBulb(u * 2.85, 3.65 + (1 - Math.abs(u)) * 0.55, grottoZ - 1.12, 0.95);
-      addFairyBulb(u * 2.45, 4.78, grottoZ - 2.18, 0.92);
-      addFairyBulb(u * 2.45, 3.58, grottoZ - 2.18, 0.92);
+      addFairyBulbLocal(u * 2.85, 3.65 + (1 - Math.abs(u)) * 0.55, 1.12, 0.95);
+      addFairyBulbLocal(u * 2.45, 4.82, 2.16, 0.92);
+      addFairyBulbLocal(u * 2.45, 3.64, 2.16, 0.92);
     }
     // Star of Bethlehem chasing ring bulbs
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
       const r = i % 2 === 0 ? 1.18 : 0.68;
-      addFairyBulb(Math.cos(a) * r, 7.65 + Math.sin(a) * r, grottoZ - 1.62, 1.22);
+      addFairyBulbLocal(Math.cos(a) * r, 7.65 + Math.sin(a) * r, 1.62, 1.22);
     }
 
     // 7B. Spiral Fairy Light Strings wrapped around all 6 Christmas Pine Trees (6 × 42 = 252 bulbs)
@@ -2250,20 +2041,20 @@ export class CathedralEnvironment {
       for (let b = 0; b < bulbsPerTree; b++) {
         const t = b / (bulbsPerTree - 1);
         const angle = t * Math.PI * 2 * turns + (tc.x > 0 ? 1.2 : 0);
-        const r = (1.52 * (1 - t * 0.82)) * (tc.h / 4.8);
-        const y = 0.85 + t * (tc.h * 0.80);
+        const r = (1.36 * (1 - t * 0.82)) * (tc.h / 4.9);
+        const y = 0.72 + t * (tc.h * 0.82);
         addFairyBulb(tc.x + Math.cos(angle) * r, y, tc.z + Math.sin(angle) * r, 1.05);
       }
     }
 
-    // 7C. 6 Overhead Courtyard Festoon Fairy Garlands stretching from Cathedral Facade (z=33.2) to Grotto & Trees (z=43.2)
+    // 7C. 6 Overhead Courtyard Festoon Fairy Garlands stretching from Cathedral Facade to Grotto & Trees
     const garlandSpans = [
-      { x0: -1.8, y0: 6.4, z0: 33.2, x1: -4.6, y1: 5.2, z1: 42.8 },
-      { x0: 1.8,  y0: 6.4, z0: 33.2, x1: 4.6,  y1: 5.2, z1: 42.8 },
-      { x0: -5.8, y0: 5.8, z0: 33.2, x1: -6.15, y1: 4.8, z1: 43.2 },
-      { x0: 5.8,  y0: 5.8, z0: 33.2, x1: 6.15,  y1: 4.8, z1: 43.2 },
-      { x0: -9.5, y0: 5.4, z0: 33.2, x1: -8.35, y1: 5.2, z1: 44.5 },
-      { x0: 9.5,  y0: 5.4, z0: 33.2, x1: 8.35,  y1: 5.2, z1: 44.5 }
+      { x0: 1.8,  y0: 6.4, z0: 33.2, x1: 10.2, y1: 5.4, z1: 38.6 },
+      { x0: 5.8,  y0: 6.0, z0: 33.2, x1: 10.2, y1: 5.4, z1: 43.8 },
+      { x0: 9.5,  y0: 5.6, z0: 33.2, x1: 10.65, y1: 4.8, z1: 35.55 },
+      { x0: -1.8, y0: 6.4, z0: 33.2, x1: 10.2, y1: 5.8, z1: 41.2 },
+      { x0: -5.8, y0: 5.8, z0: 33.2, x1: -11.8, y1: 4.9, z1: 36.6 },
+      { x0: -9.5, y0: 5.4, z0: 33.2, x1: -11.8, y1: 4.9, z1: 45.4 }
     ];
     for (const gs of garlandSpans) {
       const steps = 28;
@@ -2280,9 +2071,9 @@ export class CathedralEnvironment {
     // 7D. Grotto Front Fence & Pathway Border Lights
     for (const side of [-1, 1]) {
       for (let i = 0; i <= 16; i++) {
-        const fx = side * (1.15 + (i / 16) * 4.2);
+        const flx = side * (1.15 + (i / 16) * 4.2);
         const sag = Math.sin(((i % 4) / 4) * Math.PI) * 0.14;
-        addFairyBulb(fx, 0.74 - sag, railZ - 0.06, 0.9);
+        addFairyBulbLocal(flx, 0.74 - sag, railLZ + 0.06, 0.9);
       }
     }
 
@@ -3915,16 +3706,15 @@ export class CathedralEnvironment {
     obs.push([-10.62, -8.68, 26.18, 27.52]);
     obs.push([8.25, 11.05, 25.45, 28.25]);
 
-    // 9. Exterior Hang Đá Bêlem Cave & Prayer Fence (x ∈ [-5.45, +5.45], z ∈ [42.0, 48.5])
-    obs.push([-5.45, 5.45, 42.0, 48.5]);
+    // 9. Exterior Hang Đá Bêlem Cave & Prayer Fence on Right Courtyard (x ∈ [9.20, 16.0], z ∈ [35.75, 46.65])
+    obs.push([9.20, 16.0, 35.75, 46.65]);
 
     // 10. Exterior Christmas Pine Trees & Courtyard Streetlamps
-    obs.push([-6.85, -5.45, 42.7, 44.1]);
-    obs.push([5.45, 6.85, 42.7, 44.1]);
-    obs.push([-9.10, -7.60, 44.0, 45.6]);
-    obs.push([7.60, 9.10, 44.0, 45.6]);
-    obs.push([-11.2, -9.80, 45.5, 46.9]);
-    obs.push([9.80, 11.2, 45.5, 46.9]);
+    obs.push([10.0, 11.3, 34.9, 36.2]);
+    obs.push([10.0, 11.3, 46.2, 47.5]);
+    obs.push([11.2, 12.5, 33.5, 34.7]);
+    obs.push([-12.5, -11.1, 35.9, 37.3]);
+    obs.push([-12.5, -11.1, 44.7, 46.1]);
 
     this.staticObstacles = obs;
     this.staticObstaclesWithBoards = [
@@ -4051,16 +3841,16 @@ export class CathedralEnvironment {
     return Math.min(dFront, dCenter) <= maxDist;
   }
 
-  isNearNativityGrotto(x, z, maxDist = 2.85) {
-    if (z < 38.2 || z > 43.2 || Math.abs(x) > 4.6) return false;
-    const dz = Math.abs(z - 41.35);
-    const dx = Math.max(0, Math.abs(x) - 2.4);
+  isNearNativityGrotto(x, z, maxDist = 2.95) {
+    if (x < 5.2 || x > 9.6 || z < 37.2 || z > 45.2) return false;
+    const dx = Math.abs(x - 8.55);
+    const dz = Math.max(0, Math.abs(z - 41.2) - 2.4);
     return Math.hypot(dx, dz) <= maxDist;
   }
 
   findNearestGrottoKneelSpot(x, z) {
     if (!this.grottoKneelPositions.length) {
-      return { x: 0, y: 0, z: 41.35 };
+      return { x: 8.55, y: 0, z: 41.2 };
     }
     let best = this.grottoKneelPositions[0];
     let bestDist = Infinity;
