@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/admin/admin.css?v=20261101traffic" />
+  <link rel="stylesheet" href="/admin/admin.css?v=20261103wallfix" />
 </head>
 <body>
   <header class="admin-topbar">
@@ -19,9 +19,10 @@
       </div>
     </div>
     <div class="topbar-actions">
-      <div class="stat-chip">👥 Trực tuyến: <b id="stat-real-online">0</b>/<span id="stat-max-online">100</span> người (<span id="stat-total-online">0</span> nhân vật) • ⏳ Chờ: <b id="stat-queue-online">0</b></div>
-      <div class="stat-chip">🕯️ Nến đã thắp: <b id="stat-candles">4</b></div>
+      <div class="stat-chip">👥 Người thật: <b id="stat-real-online">0</b>/<span id="stat-max-online">100</span> • ⏳ Chờ: <b id="stat-queue-online">0</b> • 🤖 AI nền: <span id="stat-total-online">0</span></div>
+      <div class="stat-chip">🕯️ Nến người thật thắp: <b id="stat-candles">0</b></div>
       <div id="stat-pending-chip" class="stat-chip">💛 Chờ duyệt Công Ích: <b id="stat-pending-donations">0</b></div>
+      <div id="stat-pending-deeds-chip" class="stat-chip">🌱 Chờ duyệt Việc Tốt: <b id="stat-pending-deeds">0</b></div>
       <div id="stat-infra-chip" class="stat-chip" title="Trạng thái kết nối PostgreSQL &amp; Redis Cache">🐘 PG • ⚡ Redis: <b id="stat-infra-text">Đang kiểm tra...</b></div>
       <div class="admin-user-chip" title="Tài khoản Quản trị viên đang đăng nhập">
         🛡️ <span id="admin-username">Admin</span>
@@ -32,9 +33,19 @@
     </div>
   </header>
 
+  <nav class="admin-workspace-tabs" role="tablist" aria-label="Chế độ Quản trị">
+    <button type="button" class="admin-workspace-tab is-active" data-admin-tab="settings" role="tab" aria-selected="true">
+      ⚙️ Điều Hành &amp; Cài Đặt Nhà Thờ
+    </button>
+    <button type="button" class="admin-workspace-tab" data-admin-tab="monitoring" role="tab" aria-selected="false">
+      🛡️ Giám Sát Lưu Lượng &amp; Bất Thường
+      <span id="tab-anomaly-badge" class="admin-tab-badge is-hidden">0</span>
+    </button>
+  </nav>
+
   <main class="admin-grid">
-    <!-- Full-Width Hero Card: Concurrent Users / Traffic Over Time Chart -->
-    <section class="card card-full-span traffic-chart-card">
+    <!-- Full-Width Hero Card: Concurrent Users / Traffic Over Time Chart (Monitoring Tab) -->
+    <section class="card card-full-span traffic-chart-card is-tab-hidden" data-tab-pane="monitoring">
       <div class="card-header traffic-card-header">
         <div class="traffic-title-group">
           <div class="traffic-title-row">
@@ -108,11 +119,24 @@
     </section>
 
     <!-- Column 1: Online Players & Broadcast + Holy Mass -->
-    <div class="admin-col">
+    <div class="admin-col" data-tab-pane="settings">
       <!-- Live Online Players -->
       <section class="card">
         <div class="card-header">
-          <h2>👥 Người Dùng Đang Ở Trong Nhà Thờ</h2>
+          <div>
+            <h2>👥 Người Dùng Đang Ở Trong Nhà Thờ</h2>
+            <div class="don-header-stats" style="margin-top:3px">
+              Mặc định chỉ hiển thị <b>Người thật</b> để theo dõi chính xác — tách biệt hoàn toàn với Giáo dân AI
+            </div>
+          </div>
+          <div class="header-btns" role="tablist" aria-label="Lọc danh sách trong nhà thờ">
+            <button id="btn-players-filter-real" type="button" class="btn-gold btn-sm" data-players-filter="real">
+              👤 Người thật (<span id="players-tab-real-count">0</span>)
+            </button>
+            <button id="btn-players-filter-bots" type="button" class="btn-outline btn-sm" data-players-filter="bots" title="Xem riêng danh sách Giáo dân AI nền">
+              🤖 Giáo dân AI (<span id="players-tab-bot-count">0</span>)
+            </button>
+          </div>
         </div>
         <div class="broadcast-box">
           <input id="inp-broadcast" type="text" maxlength="200" placeholder="Nhập thông báo phát tới toàn bộ nhà thờ (kèm tiếng chuông)..." />
@@ -152,6 +176,7 @@
           <button id="btn-mass-start" type="button" class="btn-gold">✟ Bắt Đầu Thánh Lễ Ngay</button>
           <button id="btn-mass-next" type="button" class="btn-outline">⏭️ Qua Nghi Thức Tiếp</button>
           <button id="btn-mass-countdown" type="button" class="btn-outline">🔔 Báo Chuông 60s Nữa Lễ</button>
+          <button id="btn-ring-tower-bell" type="button" class="btn-gold">🔔 Rung Chuông Lớn</button>
           <button id="btn-mass-stop" type="button" class="btn-danger">⏹️ Kết Thúc Lễ</button>
         </div>
 
@@ -260,7 +285,7 @@
     </div>
 
     <!-- Column 2: General Settings, Music & SQLite Chat History -->
-    <div class="admin-col">
+    <div class="admin-col" data-tab-pane="settings">
       <!-- Church Settings & Music -->
       <section class="card">
         <div class="card-header">
@@ -276,6 +301,21 @@
           <label>
             Lời Chào Khi Bước Vào Nhà Thờ
             <input id="cfg-welcome-notice" type="text" />
+          </label>
+          <label class="checkbox-full">
+            Chế Độ Ngày &amp; Đêm Toàn Nhà Thờ (Chỉ Admin được đổi)
+            <select id="cfg-time-override-mode">
+              <option value="auto">🔄 Chu kỳ Tự động (1 giờ ngoài đời = 1 ngày đêm • Ngày dài, Đêm ngắn)</option>
+              <option value="day">☀️ Luôn Ban Ngày (Nắng sáng rực rỡ)</option>
+              <option value="sunset">🌇 Luôn Hoàng Hôn (Chiều tà ấm áp)</option>
+              <option value="night">🌙 Luôn Đêm Bêlem (Bầu trời sao &amp; đèn nháy lung linh)</option>
+            </select>
+            <div class="btn-row" style="margin-top:6px;margin-bottom:0">
+              <button type="button" class="btn-outline btn-sm" data-admin-time-mode="auto">🔄 Tự động</button>
+              <button type="button" class="btn-outline btn-sm" data-admin-time-mode="day">☀️ Ban Ngày</button>
+              <button type="button" class="btn-outline btn-sm" data-admin-time-mode="sunset">🌇 Hoàng Hôn</button>
+              <button type="button" class="btn-outline btn-sm" data-admin-time-mode="night">🌙 Đêm Bêlem</button>
+            </div>
           </label>
           <label>
             Chế Độ Nhạc Nền
@@ -328,7 +368,12 @@
       <!-- PostgreSQL Web Chat History -->
       <section class="card">
         <div class="card-header">
-          <h2>💬 Lịch Sử Chat &amp; Lời Cầu Nguyện (PostgreSQL + Redis)</h2>
+          <div>
+            <h2>💬 Lịch Sử Chat &amp; Lời Cầu Nguyện (PostgreSQL + Redis)</h2>
+            <div class="don-header-stats" style="margin-top:3px">
+              👤 Chỉ lưu &amp; hiển thị <b>Người thật</b> (đã lọc bỏ AI) • Hiển thị <b id="chat-shown-count">0</b> tin mới nhất / Tổng <b id="chat-total-count">0</b> tin trong DB <small style="color:#a89272">(tự dọn khi &gt; 50.000 tin)</small>
+            </div>
+          </div>
           <div class="header-btns">
             <a href="/api/chats/export.csv" class="btn-outline">📥 Xuất CSV</a>
             <button id="btn-clear-chats" type="button" class="btn-danger">🗑️ Xóa Tất Cả</button>
@@ -359,7 +404,7 @@
     </div>
 
     <!-- Full-Width Section: Two-Sided Honor Boards, Bank Transfer / QR & Donation Approval -->
-    <section class="card card-full-span">
+    <section class="card card-full-span" data-tab-pane="settings">
       <div class="card-header">
         <div>
           <h2>💛 Quản Lý Bảng Công Ích Ở 2 Bên (3D + 2D) &amp; Chuyển Khoản / Quét Mã QR</h2>
@@ -503,8 +548,51 @@
       </div>
     </section>
 
+    <!-- Full-Width Section: Parish Community Hall Good Deeds Photo & Story Moderation -->
+    <section class="card card-full-span" data-tab-pane="settings">
+      <div class="card-header">
+        <div>
+          <h2>🏠 Quản Lý Nhà Sinh Hoạt Giáo Xứ (Bên Trái Sân) — Duyệt Ảnh &amp; Câu Chuyện Việc Tốt</h2>
+          <div class="don-header-stats">
+            Đã treo lên tường 3D: <b id="gd-stat-approved">0</b> bài • Đang chờ duyệt: <b id="gd-stat-pending-inline">0</b> bài • Quy định: <b>Mỗi IP chỉ được tải lên 1 lần (tối đa 200 ký tự)</b>
+          </div>
+        </div>
+      </div>
+
+      <div class="don-toolbar">
+        <select id="sel-gd-filter" class="don-filter-select">
+          <option value="all">📋 Tất cả bài Việc Tốt</option>
+          <option value="pending">⏳ Đang chờ Admin duyệt</option>
+          <option value="approved">✅ Đã duyệt &amp; hiển thị trên Tường 3D</option>
+        </select>
+        <input id="inp-gd-search" type="text" placeholder="Tìm theo tên người đăng, câu chuyện hoặc mã IP..." />
+        <button id="btn-gd-refresh" type="button" class="btn-outline">🔄 Làm mới</button>
+        <a href="/api/good-deeds/export.csv" class="btn-outline">📥 Xuất CSV</a>
+        <button id="btn-clear-pending-gd" type="button" class="btn-outline" title="Xóa các bài chờ duyệt rác">🧹 Xóa chờ duyệt</button>
+        <button id="btn-clear-all-gd" type="button" class="btn-danger" title="Xóa toàn bộ bài Việc Tốt">🗑️ Xóa tất cả</button>
+      </div>
+
+      <div class="table-wrap gd-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Thời Gian</th>
+              <th>Ảnh Việc Tốt</th>
+              <th>Người Đăng &amp; IP</th>
+              <th>Câu Chuyện Ngắn (≤ 200 ký tự)</th>
+              <th>Trạng Thái</th>
+              <th>Thao Tác</th>
+            </tr>
+          </thead>
+          <tbody id="good-deeds-tbody">
+            <tr><td colspan="6" class="empty-cell">Chưa có bài đăng Việc Tốt nào</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- Full-Width Section: Confessional Booth Live Monitor & Confession Logs (Admin-Only Visibility) -->
-    <section class="card card-full-span">
+    <section class="card card-full-span" data-tab-pane="settings">
       <div class="card-header">
         <div>
           <h2>🔒 Quản Lý Bục Xưng Tội &amp; Nhật Ký Giải Tội (Ẩn Danh Với Cộng Đoàn — Chỉ Admin Xem Được)</h2>
@@ -559,6 +647,59 @@
         </table>
       </div>
     </section>
+
+    <!-- Full-Width Section: Real-Time Server Security Logs & Anomaly Detection Monitor -->
+    <section class="card card-full-span is-tab-hidden" data-tab-pane="monitoring">
+      <div class="card-header">
+        <div>
+          <h2>🛡️ Giám Sát Bất Thường &amp; Nhật Ký Máy Chủ (Real-Time Anomaly &amp; Server Logs)</h2>
+          <div class="don-header-stats">
+            Cảnh báo 24h: <b id="sec-stat-anomalies">0</b> (Nghiêm trọng: <b id="sec-stat-critical" style="color:#ff8a8a">0</b>) • Chặn dò Admin/Auth: <b id="sec-stat-auth">0</b> • Chặn Spam/Rate-limit: <b id="sec-stat-ratelimit">0</b> • RAM Server: <b id="sec-stat-ram">-- MB</b> (Lag: <b id="sec-stat-lag">0 ms</b>)
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button id="btn-sec-test-alert" type="button" class="btn-outline" title="Gửi thử 1 cảnh báo bất thường (kiểm tra cả Webhook/Telegram nếu đã cấu hình)">
+            🔔 Gửi Thử Cảnh Báo
+          </button>
+        </div>
+      </div>
+
+      <div class="don-toolbar">
+        <select id="sel-sec-mode" class="don-filter-select">
+          <option value="all">📜 Toàn bộ Nhật ký Bảo mật &amp; Hệ thống (server.jsonl)</option>
+          <option value="anomalies">🚨 Chỉ hiện Cảnh báo Bất thường (anomalies.jsonl)</option>
+        </select>
+        <select id="sel-sec-level" class="don-filter-select">
+          <option value="all">Tất cả mức độ</option>
+          <option value="WARN_PLUS">⚠️ Từ Cảnh báo (WARN / CRITICAL) trở lên</option>
+          <option value="CRITICAL">🚨 Chỉ Nghiêm trọng (CRITICAL)</option>
+          <option value="WARN">⚠️ Cảnh báo (WARN)</option>
+          <option value="INFO">📝 Thông tin (INFO)</option>
+        </select>
+        <input id="inp-sec-search" type="text" placeholder="Tìm theo IP, mã quy tắc (BRUTE_FORCE, SCANNER, TTS_ABUSE...), người chơi hoặc nội dung..." />
+        <button id="btn-sec-refresh" type="button" class="btn-outline">🔄 Làm mới</button>
+        <a id="btn-sec-export" href="/api/admin/security-logs/export.csv?mode=all" class="btn-outline">📥 Xuất CSV</a>
+        <button id="btn-sec-clear-anomalies" type="button" class="btn-outline">🧹 Xóa Cảnh báo</button>
+        <button id="btn-sec-clear-all" type="button" class="btn-danger">🗑️ Xóa Toàn bộ Log</button>
+      </div>
+
+      <div class="table-wrap cf-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Thời Gian</th>
+              <th>Mức Độ</th>
+              <th>Phân Loại / Mã Quy Tắc</th>
+              <th>IP / Đối Tượng</th>
+              <th>Chi Tiết Sự Kiện / Hành Vi Bất Thường</th>
+            </tr>
+          </thead>
+          <tbody id="security-logs-tbody">
+            <tr><td colspan="5" class="empty-cell">Đang tải dữ liệu giám sát máy chủ...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <!-- Change Admin Password Modal -->
@@ -595,6 +736,6 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/admin/admin.js?v=20261101traffic"></script>
+  <script src="/admin/admin.js?v=20261103noel"></script>
 </body>
 </html>

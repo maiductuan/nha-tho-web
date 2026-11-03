@@ -18,45 +18,172 @@ import {
   createRoseWindowTexture,
   createCrossingMedallionTexture,
   createNativityGloriaBannerTexture,
-  createGrottoPlaqueTexture
-} from './textures.js?v=20261103grotto';
+  createGrottoPlaqueTexture,
+  createGrottoDonationBoxTexture,
+  createGrottoDonationSignTexture,
+  createCathedralBrickWallTexture,
+  createStoneAshlarTexture,
+  createBellTowerClockTexture,
+  createCommunityHallSignTexture,
+  createCommunityWallBannerTexture,
+  createCommunityWallShareCtaTexture,
+  createGoodDeedWallFrameTexture,
+  renderGoodDeedWallFrameCanvas
+} from './textures.js?v=20261103bellaudio1';
 
 // ============================================================================
 // MONUMENTAL 3D GRAND GOTHIC BASILICA & SANCTUARY BUILDER
 // (~37.2m Transept Width × 51.5m Length × 26.8m Crossing Dome Height)
 // ============================================================================
 
+const DAY_NIGHT_KEYFRAMES = [
+  {
+    h: 0.0,
+    zenith: 0x060d1f,
+    horizon: 0x13254a,
+    ground: 0x090b12,
+    sunGlow: 0x6ea4ff,
+    glowStr: 0.18,
+    hemiSky: 0x9abfff,
+    hemiGnd: 0x3d2717,
+    hemiInt: 0.96,
+    dirCol: 0xa6c8ff,
+    dirInt: 0.88,
+    night: 1.0
+  },
+  {
+    h: 5.0,
+    zenith: 0x09142e,
+    horizon: 0x1f3258,
+    ground: 0x0d1018,
+    sunGlow: 0x8cb4ff,
+    glowStr: 0.22,
+    hemiSky: 0xa3c4ff,
+    hemiGnd: 0x422a18,
+    hemiInt: 0.98,
+    dirCol: 0xb2d0ff,
+    dirInt: 0.92,
+    night: 0.86
+  },
+  {
+    h: 6.2,
+    zenith: 0x2c4e8a,
+    horizon: 0xff9a6c,
+    ground: 0x291912,
+    sunGlow: 0xffb36b,
+    glowStr: 0.78,
+    hemiSky: 0xffd2b3,
+    hemiGnd: 0x5c361c,
+    hemiInt: 1.20,
+    dirCol: 0xffb978,
+    dirInt: 1.40,
+    night: 0.16
+  },
+  {
+    h: 8.8,
+    zenith: 0x266ec7,
+    horizon: 0x9cd2ff,
+    ground: 0x282118,
+    sunGlow: 0xfff0b8,
+    glowStr: 0.56,
+    hemiSky: 0xfff0d4,
+    hemiGnd: 0x633a1e,
+    hemiInt: 1.35,
+    dirCol: 0xffe2a8,
+    dirInt: 1.68,
+    night: 0.0
+  },
+  {
+    h: 12.5,
+    zenith: 0x1d62c0,
+    horizon: 0xb2e0ff,
+    ground: 0x2d241a,
+    sunGlow: 0xfff8db,
+    glowStr: 0.64,
+    hemiSky: 0xfff6e0,
+    hemiGnd: 0x693f21,
+    hemiInt: 1.44,
+    dirCol: 0xffebb8,
+    dirInt: 1.82,
+    night: 0.0
+  },
+  {
+    h: 16.0,
+    zenith: 0x2a5fa8,
+    horizon: 0xffd194,
+    ground: 0x2a1e14,
+    sunGlow: 0xffcf7d,
+    glowStr: 0.68,
+    hemiSky: 0xffe5b8,
+    hemiGnd: 0x61371b,
+    hemiInt: 1.32,
+    dirCol: 0xffd285,
+    dirInt: 1.62,
+    night: 0.05
+  },
+  {
+    h: 17.8,
+    zenith: 0x2f295e,
+    horizon: 0xff7042,
+    ground: 0x21120e,
+    sunGlow: 0xff8547,
+    glowStr: 0.88,
+    hemiSky: 0xffb88c,
+    hemiGnd: 0x4f2915,
+    hemiInt: 1.15,
+    dirCol: 0xff9454,
+    dirInt: 1.36,
+    night: 0.36
+  },
+  {
+    h: 19.3,
+    zenith: 0x0b1533,
+    horizon: 0x35274f,
+    ground: 0x100d14,
+    sunGlow: 0x9675c9,
+    glowStr: 0.30,
+    hemiSky: 0x9cb8f5,
+    hemiGnd: 0x3f2616,
+    hemiInt: 0.98,
+    dirCol: 0xa6c4ff,
+    dirInt: 0.92,
+    night: 0.90
+  },
+  {
+    h: 24.0,
+    zenith: 0x060d1f,
+    horizon: 0x13254a,
+    ground: 0x090b12,
+    sunGlow: 0x6ea4ff,
+    glowStr: 0.18,
+    hemiSky: 0x9abfff,
+    hemiGnd: 0x3d2717,
+    hemiInt: 0.96,
+    dirCol: 0xa6c8ff,
+    dirInt: 0.88,
+    night: 1.0
+  }
+];
+
 export class CathedralEnvironment {
-  constructor(scene) {
+  constructor(scene, { deferBuild = false } = {}) {
     this.scene = scene;
     this.root = new THREE.Group();
     this.scene.add(this.root);
+    this.isBuilt = false;
 
+    // Only softGlow is needed immediately by PriestCharacter / LectorCharacter;
+    // the remaining 26 procedural CanvasTextures can be built incrementally in buildAsync()
     this.textures = {
-      redCarpet: createRedCarpetTexture(),
-      marble: createMarbleFloorTexture(),
-      wood: createWoodTexture(),
-      altarCloth: createAltarClothTexture(),
-      glassAmber: createStainedGlassTexture('amber'),
-      glassRose: createStainedGlassTexture('rose'),
-      glassRoyal: createStainedGlassTexture('royal'),
-      glassMarian: createStainedGlassTexture('marian'),
-      glassEmerald: createStainedGlassTexture('emerald'),
-      roseRoyal: createRoseWindowTexture('royal'),
-      roseMarian: createRoseWindowTexture('marian'),
-      roseJoseph: createRoseWindowTexture('joseph'),
-      crossingMedallion: createCrossingMedallionTexture(),
-      softGlow: createSoftGlowTexture(),
-      haloRing: createHaloRingTexture(),
-      lightBeam: createLightBeamTexture(),
-      confessionalGrille: createConfessionalGrilleTexture(),
-      gloriaBanner: createNativityGloriaBannerTexture(),
-      grottoPlaque: createGrottoPlaqueTexture()
+      softGlow: createSoftGlowTexture()
     };
 
     this.pewSeatPositions = [];     // 336 entries: { x, y, z, aisleZ, side }
     this.kneelSlotPositions = [];   // 15 entries:  { x, y, z, tier, haloMesh, beamMesh }
     this.grottoKneelPositions = []; // 4 outdoor kneeling spots in front of Hang Đá Bêlem
+    this.marianKneelPositions = []; // 2 kneeling spots in front of Đền Đức Mẹ Maria
+    this.josephKneelPositions = []; // 2 kneeling spots in front of Đền Thánh Cả Giuse
+    this.shrineHitMeshes = [];      // Clickable hitboxes for Marian & St. Joseph shrines
     this.votiveCandles = [];        // 72 entries:  { waxMesh, flameSprite, baseY, lit, worldPos, phase }
     this.altarFlames = [];          // Permanent sanctuary & chandelier candle flames
     this.godRays = [];
@@ -72,6 +199,14 @@ export class CathedralEnvironment {
     this.vesselBaseY = 2.45;
     this.donationBoards = { left: null, right: null };
     this.donationBoardHitMeshes = [];
+    this.grottoDonationBox = null;
+    this.grottoDonationBoxHitMeshes = [];
+    this.communityHall = null;
+    this.communityHallFrames = [];
+    this.communityHallHitMeshes = [];
+    this._goodDeedImageCache = new Map();
+    this.courtyardBenchSeats = [];
+    this.courtyardBenchHitMeshes = [];
     this.confessionalBooth = null;
     this.confessionalHitMeshes = [];
     this.staticObstacles = [];
@@ -97,16 +232,40 @@ export class CathedralEnvironment {
     this.bethlehemStarGroup = null;
     this.bethlehemStarHalo = null;
     this.babyJesusHalo = null;
+    this.towerBells = [];
+    this.belfryGlows = [];
+    this.clockHandSets = [];
+    this._lastBellGameHour = null;
+    this.onHourlyBellTrigger = null;
+    this.onBellStrike = null;
+    this.bellRingState = {
+      active: false,
+      mode: 'hourly',
+      hour: 9,
+      strikeCount: 9,
+      isAngelus: false,
+      startedAtElapsed: -999,
+      lastStrikeRelTime: 0,
+      totalDuration: 0,
+      strikeEvents: [],
+      lastTriggeredEventIdx: -1,
+      lastTriggeredStrikeAt: -999
+    };
     this.timeOverrideMode = 'auto'; // 'auto' | 'day' | 'sunset' | 'night'
     this.clockSkewMs = 0;
     this.dayNightState = {
       solarHour: 9.5,
+      clockSolarHour: 9.5,
       phaseKey: 'morning',
       phaseLabel: 'Ban sáng',
       icon: '☀️',
       clockText: '09:30',
       nightFactor: 0,
-      mode: 'auto'
+      mode: 'auto',
+      bellRinging: false,
+      bellMode: 'hourly',
+      bellHour: 9,
+      santaFlying: false
     };
     this._tmpZenithCol = new THREE.Color();
     this._tmpHorizonCol = new THREE.Color();
@@ -115,7 +274,57 @@ export class CathedralEnvironment {
     this._tmpHemiSkyCol = new THREE.Color();
     this._tmpHemiGndCol = new THREE.Color();
     this._tmpFogCol = new THREE.Color();
+    this.santaSleighGroup = null;
+    this.santaReindeers = [];
+    this.santaArmPivot = null;
+    this.santaRudolphHalo = null;
+    this.santaSparkles = [];
+    this.onSantaAppear = null;
+    this.onSantaDepart = null;
+    this.santaFlyState = {
+      active: false,
+      cycleSec: 180, // Appears once every 3 minutes (100% synchronized across all players via server clock)
+      visitDurationSec: 65, // Flies across the courtyard sky for 65 seconds per visit
+      manualStartElapsed: -999,
+      manualDurationSec: 65
+    };
+    this._lastClockMinuteKey = -1;
 
+    if (!deferBuild) {
+      this.buildImmediate();
+    }
+  }
+
+  buildImmediate() {
+    if (this.isBuilt) return;
+    Object.assign(this.textures, {
+      redCarpet: createRedCarpetTexture(),
+      marble: createMarbleFloorTexture(),
+      wood: createWoodTexture(),
+      altarCloth: createAltarClothTexture(),
+      brickWall: createCathedralBrickWallTexture(6, 5),
+      stoneAshlar: createStoneAshlarTexture(4, 4),
+      bellClock: createBellTowerClockTexture(),
+      glassAmber: createStainedGlassTexture('amber'),
+      glassRose: createStainedGlassTexture('rose'),
+      glassRoyal: createStainedGlassTexture('royal'),
+      glassMarian: createStainedGlassTexture('marian'),
+      glassEmerald: createStainedGlassTexture('emerald'),
+      roseRoyal: createRoseWindowTexture('royal'),
+      roseMarian: createRoseWindowTexture('marian'),
+      roseJoseph: createRoseWindowTexture('joseph'),
+      crossingMedallion: createCrossingMedallionTexture(),
+      haloRing: createHaloRingTexture(),
+      lightBeam: createLightBeamTexture(),
+      confessionalGrille: createConfessionalGrilleTexture(),
+      gloriaBanner: createNativityGloriaBannerTexture(),
+      grottoPlaque: createGrottoPlaqueTexture(),
+      grottoDonationBox: createGrottoDonationBoxTexture(),
+      grottoDonationSign: createGrottoDonationSignTexture(),
+      communityHallSign: createCommunityHallSignTexture(),
+      communityWallBanner: createCommunityWallBannerTexture(),
+      communityWallShareCta: createCommunityWallShareCtaTexture()
+    });
     this.buildSharedMaterials();
     this.buildLighting();
     this.buildSkyDomeAndCelestialBodies();
@@ -124,6 +333,7 @@ export class CathedralEnvironment {
     this.buildCrossingDomeAndTranseptChapels();
     this.buildRearNarthexChoirLoftAndOrgan();
     this.buildExteriorCourtyardAndNativityGrotto();
+    this.buildFlyingSantaSleigh();
     this.buildSanctuaryBaldachinAndHighAltar();
     this.buildLiturgicalAmboAndAltarVessels();
     this.buildKneelers();
@@ -136,6 +346,139 @@ export class CathedralEnvironment {
     this.flushStaticBatches();
     this.buildGodRaysAndParticles();
     this.buildStaticCollisionObstacles();
+    this.isBuilt = true;
+  }
+
+  async buildAsync(onProgress = null) {
+    if (this.isBuilt) return;
+    const yieldFrame = () => new Promise((r) => requestAnimationFrame(r));
+    let sliceStart = performance.now();
+    const maybeYield = async () => {
+      if (performance.now() - sliceStart >= 8.5) {
+        await yieldFrame();
+        sliceStart = performance.now();
+      }
+    };
+
+    const steps = [
+      {
+        pct: 12,
+        sub: 'Đang dệt thảm đỏ, lát đá cẩm thạch & tường gạch Gothic...',
+        fn: () => {
+          this.textures.redCarpet = createRedCarpetTexture();
+          this.textures.marble = createMarbleFloorTexture();
+          this.textures.wood = createWoodTexture();
+          this.textures.altarCloth = createAltarClothTexture();
+          this.textures.brickWall = createCathedralBrickWallTexture(6, 5);
+          this.textures.stoneAshlar = createStoneAshlarTexture(4, 4);
+        }
+      },
+      {
+        pct: 20,
+        sub: 'Đang chế tác kính màu Hoa Hồng & đồng hồ tháp chuông...',
+        fn: () => {
+          this.textures.bellClock = createBellTowerClockTexture();
+          this.textures.glassAmber = createStainedGlassTexture('amber');
+          this.textures.glassRose = createStainedGlassTexture('rose');
+          this.textures.glassRoyal = createStainedGlassTexture('royal');
+          this.textures.glassMarian = createStainedGlassTexture('marian');
+          this.textures.glassEmerald = createStainedGlassTexture('emerald');
+          this.textures.roseRoyal = createRoseWindowTexture('royal');
+          this.textures.roseMarian = createRoseWindowTexture('marian');
+          this.textures.roseJoseph = createRoseWindowTexture('joseph');
+        }
+      },
+      {
+        pct: 28,
+        sub: 'Đang chạm khắc phù điêu Cung Thánh & biển hiệu Giáo Xứ...',
+        fn: () => {
+          this.textures.crossingMedallion = createCrossingMedallionTexture();
+          this.textures.haloRing = createHaloRingTexture();
+          this.textures.lightBeam = createLightBeamTexture();
+          this.textures.confessionalGrille = createConfessionalGrilleTexture();
+          this.textures.gloriaBanner = createNativityGloriaBannerTexture();
+          this.textures.grottoPlaque = createGrottoPlaqueTexture();
+          this.textures.grottoDonationBox = createGrottoDonationBoxTexture();
+          this.textures.grottoDonationSign = createGrottoDonationSignTexture();
+          this.textures.communityHallSign = createCommunityHallSignTexture();
+          this.textures.communityWallBanner = createCommunityWallBannerTexture();
+          this.textures.communityWallShareCta = createCommunityWallShareCtaTexture();
+        }
+      },
+      {
+        pct: 36,
+        sub: 'Đang thắp ánh sáng vòm trời & trải thảm Gian Chính...',
+        fn: () => {
+          this.buildSharedMaterials();
+          this.buildLighting();
+          this.buildSkyDomeAndCelestialBodies();
+          this.buildNaveFloorAndCarpets();
+        }
+      },
+      {
+        pct: 45,
+        sub: 'Đang dựng hàng cột đá & mái vòm đại giáo đường...',
+        fn: () => {
+          this.buildDoubleAisleGothicArcadeAndVaults();
+        }
+      },
+      {
+        pct: 53,
+        sub: 'Đang dựng vòm Giao Tâm, Đền Đức Mẹ, Đền Thánh Giuse & Đàn Đại Quản Cầm...',
+        fn: () => {
+          this.buildCrossingDomeAndTranseptChapels();
+          this.buildRearNarthexChoirLoftAndOrgan();
+        }
+      },
+      {
+        pct: 62,
+        sub: 'Đang dựng Hang Đá Bêlem, Nhà Sinh Hoạt & Ông Già Noel cưỡi tuần lộc...',
+        fn: () => {
+          this.buildExteriorCourtyardAndNativityGrotto();
+          this.buildFlyingSantaSleigh();
+        }
+      },
+      {
+        pct: 70,
+        sub: 'Đang trang hoàng Bàn Thờ Đại Lễ, Giảng Đài & giá nến khấn...',
+        fn: () => {
+          this.buildSanctuaryBaldachinAndHighAltar();
+          this.buildLiturgicalAmboAndAltarVessels();
+          this.buildKneelers();
+          this.buildVotiveCandleRacks();
+        }
+      },
+      {
+        pct: 76,
+        sub: 'Đang dựng Tòa Giải Tội, Bảng Vàng Công Đức & hàng ghế giáo dân...',
+        fn: () => {
+          this.buildHonorDonationBoards();
+          this.buildConfessionalBooth();
+          this.buildBaptisteryFont();
+          this.buildPews();
+          this.buildChandeliers();
+        }
+      },
+      {
+        pct: 82,
+        sub: 'Đang hợp nhất hình học 3D & tia nắng Cung Thánh...',
+        fn: () => {
+          this.flushStaticBatches();
+          this.buildGodRaysAndParticles();
+          this.buildStaticCollisionObstacles();
+        }
+      }
+    ];
+
+    for (const step of steps) {
+      if (typeof onProgress === 'function') {
+        onProgress(step.pct, step.sub);
+      }
+      await maybeYield();
+      step.fn();
+      await maybeYield();
+    }
+    this.isBuilt = true;
   }
 
   batchStaticGroup(group) {
@@ -183,15 +526,38 @@ export class CathedralEnvironment {
     if (!this._staticBatches) return;
     for (const [, bucket] of this._staticBatches) {
       if (!bucket.geos.length) continue;
-      const merged = mergeGeometries(bucket.geos, false);
-      for (const g of bucket.geos) g.dispose();
+      const hasIndexed = bucket.geos.some((g) => g.index !== null);
+      const hasNonIndexed = bucket.geos.some((g) => g.index === null);
+      const geosToMerge =
+        hasIndexed && hasNonIndexed
+          ? bucket.geos.map((g) => {
+              if (g.index !== null) {
+                const nonIdx = g.toNonIndexed();
+                g.dispose();
+                return nonIdx;
+              }
+              return g;
+            })
+          : bucket.geos;
+
+      const merged = mergeGeometries(geosToMerge, false);
       if (merged) {
+        for (const g of geosToMerge) g.dispose();
         const mesh = new THREE.Mesh(merged, bucket.material);
         mesh.castShadow = bucket.castShadow;
         mesh.receiveShadow = bucket.receiveShadow;
         mesh.matrixAutoUpdate = false;
         mesh.updateMatrix();
         this.root.add(mesh);
+      } else {
+        for (const g of geosToMerge) {
+          const fallbackMesh = new THREE.Mesh(g, bucket.material);
+          fallbackMesh.castShadow = bucket.castShadow;
+          fallbackMesh.receiveShadow = bucket.receiveShadow;
+          fallbackMesh.matrixAutoUpdate = false;
+          fallbackMesh.updateMatrix();
+          this.root.add(fallbackMesh);
+        }
       }
     }
     this._staticBatches.clear();
@@ -217,24 +583,36 @@ export class CathedralEnvironment {
   buildSharedMaterials() {
     this.mats = {
       stoneLight: new THREE.MeshStandardMaterial({
-        color: 0xd9be96,
+        map: this.textures.stoneAshlar,
+        color: 0xf5e5cc,
         emissive: 0x2c1809,
-        emissiveIntensity: 0.24,
-        roughness: 0.56,
+        emissiveIntensity: 0.22,
+        roughness: 0.52,
         metalness: 0.08
       }),
       stoneWarm: new THREE.MeshStandardMaterial({
-        color: 0xb98d5c,
+        map: this.textures.stoneAshlar,
+        color: 0xe2c399,
         emissive: 0x2d1708,
-        emissiveIntensity: 0.28,
-        roughness: 0.62,
+        emissiveIntensity: 0.24,
+        roughness: 0.58,
         metalness: 0.1
       }),
       wallRich: new THREE.MeshStandardMaterial({
-        color: 0x8c5c36,
-        emissive: 0x281306,
-        emissiveIntensity: 0.3,
-        roughness: 0.72
+        map: this.textures.brickWall,
+        color: 0xedd7c4,
+        emissive: 0x2a1206,
+        emissiveIntensity: 0.24,
+        roughness: 0.68,
+        metalness: 0.06
+      }),
+      roofSlate: new THREE.MeshStandardMaterial({
+        color: 0x24344d,
+        emissive: 0x0d1626,
+        emissiveIntensity: 0.32,
+        roughness: 0.42,
+        metalness: 0.36,
+        side: THREE.DoubleSide
       }),
       vaultAzure: new THREE.MeshStandardMaterial({
         color: 0x293b63,
@@ -545,6 +923,7 @@ export class CathedralEnvironment {
       this.textures.glassMarian,
       this.textures.glassEmerald
     ];
+    const stationTexLoader = new THREE.TextureLoader();
 
     // 1. Outer Basilica Side Walls at x = ±13.6m (split around Transept opening z ∈ [-6.8, +1.4])
     for (const side of [-1, 1]) {
@@ -561,16 +940,26 @@ export class CathedralEnvironment {
       choirWall.position.set(wallX, 7.2, -11.15);
       this.root.add(choirWall);
 
-      // Engaged outer wall pilasters, 7 Stained-Glass Lancet Windows & 7 Stations of the Cross per side!
+      // Engaged outer wall pilasters, exterior buttresses, 7 Stained-Glass Lancet Windows & 7 Stations of the Cross per side!
       const bayZ = [3.6, 7.8, 12.0, 16.2, 20.4, 24.6, 28.8];
       bayZ.forEach((bz, idx) => {
-        // Engaged pilaster between bays
+        // Interior engaged pilaster between bays
         const pilZ = bz - 2.1;
         const pil = new THREE.Mesh(new THREE.BoxGeometry(0.45, 14.0, 0.55), this.mats.stoneWarm);
         pil.position.set(wallX - side * 0.32, 7.0, pilZ);
         this.root.add(pil);
 
-        // Tall Glowing Lancet Stained-Glass Window
+        // Exterior stepped stone Gothic Buttress + Pinnacle (visible from outside courtyard & park)
+        const extButtress = new THREE.Mesh(new THREE.BoxGeometry(0.85, 14.6, 0.72), this.mats.stoneLight);
+        extButtress.position.set(wallX + side * 0.52, 7.3, pilZ);
+        this.root.add(extButtress);
+
+        const extButtressCap = new THREE.Mesh(new THREE.ConeGeometry(0.56, 1.85, 4), this.mats.gold);
+        extButtressCap.rotation.y = Math.PI / 4;
+        extButtressCap.position.set(wallX + side * 0.52, 15.5, pilZ);
+        this.root.add(extButtressCap);
+
+        // Tall Glowing Lancet Stained-Glass Window (Interior + Exterior faces)
         const tex = glassList[(idx + (side === 1 ? 2 : 0)) % glassList.length];
         this.buildStainedLancetWindow(
           wallX - side * 0.28,
@@ -581,125 +970,216 @@ export class CathedralEnvironment {
           5.2,
           tex
         );
+        this.buildStainedLancetWindow(
+          wallX + side * 0.28,
+          7.6,
+          bz,
+          side === -1 ? -Math.PI / 2 : Math.PI / 2,
+          1.72,
+          5.2,
+          tex
+        );
 
-        // Sculpted Station of the Cross Plaque (14 Chặng Đàng Thánh Giá) below window
+        // Framed Station of the Cross Painting (14 Chặng Đàng Thánh Giá) below window
+        // Left aisle (side = -1, front to back): Chặng I -> VII
+        // Right aisle (side = +1, back to front): Chặng VIII -> XIV
+        const stationNum = side === -1 ? (idx + 1) : (8 + (6 - idx));
+        const stationCode = String(stationNum).padStart(2, '0');
+        const stTex = stationTexLoader.load(`/img/stations/station_${stationCode}.jpg?v=20261103stations`);
+        stTex.colorSpace = THREE.SRGBColorSpace;
+        stTex.anisotropy = 4;
+
+        const stArtMat = new THREE.MeshStandardMaterial({
+          map: stTex,
+          roughness: 0.36,
+          metalness: 0.06,
+          emissive: 0xfff3dc,
+          emissiveMap: stTex,
+          emissiveIntensity: 0.38
+        });
+
         const stGroup = new THREE.Group();
-        stGroup.position.set(wallX - side * 0.30, 2.75, bz);
+        stGroup.position.set(wallX - side * 0.30, 2.82, bz);
         stGroup.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
 
-        const stFrame = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.18, 0.10), this.mats.gold);
+        const stFrame = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.80, 0.10), this.mats.gold);
         stGroup.add(stFrame);
-        const stPanel = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.0, 0.12), this.mats.darkWalnut);
+        const stPanel = new THREE.Mesh(new THREE.BoxGeometry(1.26, 1.68, 0.12), this.mats.darkWalnut);
         stGroup.add(stPanel);
-        const stCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.14), this.mats.brightGold);
-        stCrossV.position.y = 0.08;
+
+        // Top golden Latin cross finial crowning the frame
+        const stCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.11), this.mats.brightGold);
+        stCrossV.position.y = 1.04;
         stGroup.add(stCrossV);
-        const stCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.14), this.mats.brightGold);
-        stCrossH.position.y = 0.16;
+        const stCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.06, 0.11), this.mats.brightGold);
+        stCrossH.position.y = 1.09;
         stGroup.add(stCrossH);
+
+        // Station of the Cross artwork canvas facing the aisle
+        const stCanvas = new THREE.Mesh(new THREE.PlaneGeometry(1.20, 1.60), stArtMat);
+        stCanvas.position.set(0, 0, 0.068);
+        stGroup.add(stCanvas);
+
         this.batchStaticGroup(stGroup);
       });
 
-      // Side Aisle Flat-Vaulted Ceiling over outer aisles (|x| = 7.05..13.6, y = 14.2m)
-      const sideCeiling = new THREE.Mesh(new THREE.BoxGeometry(6.7, 0.35, 31.6), this.mats.vaultCream);
+      // Exterior Horizontal Stone Cornice & Pitched Slate Side-Aisle Roof (y = 14.3..16.2m)
+      const extEaveCornice = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 31.8), this.mats.stoneLight);
+      extEaveCornice.position.set(wallX + side * 0.36, 14.42, 17.1);
+      this.root.add(extEaveCornice);
+
+      const sideRoofSlope = new THREE.Mesh(new THREE.BoxGeometry(7.1, 0.22, 31.8), this.mats.roofSlate);
+      sideRoofSlope.position.set(side * 10.45, 15.25, 17.1);
+      sideRoofSlope.rotation.z = -side * 0.24;
+      this.root.add(sideRoofSlope);
+
+      // Side Aisle Flat-Vaulted Ceiling over outer aisles (|x| = 7.05..13.6, y = 14.25m, z = +1.3..+32.9)
+      const sideCeiling = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.35, 31.8), this.mats.vaultCream);
       sideCeiling.position.set(side * 10.35, 14.25, 17.1);
       this.root.add(sideCeiling);
 
+      // Sanctuary / Choir Side-Aisle Ceiling & Roof (|x| = 7.05..13.6, z = -15.7..-6.7)
+      const choirSideCeiling = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.35, 9.2), this.mats.vaultCream);
+      choirSideCeiling.position.set(side * 10.35, 14.25, -11.2);
+      this.root.add(choirSideCeiling);
+
+      const choirSideRoof = new THREE.Mesh(new THREE.BoxGeometry(7.1, 0.22, 9.2), this.mats.roofSlate);
+      choirSideRoof.position.set(side * 10.45, 15.25, -11.2);
+      choirSideRoof.rotation.z = -side * 0.24;
+      this.root.add(choirSideRoof);
+
+      // Sanctuary Side-Aisle Rear End Wall at z = -15.5 (sealing |x| = 6.9..13.8, y = 0..15.8m so no sky leaks behind the side aisles!)
+      const choirEndWall = new THREE.Mesh(new THREE.BoxGeometry(7.0, 15.8, 0.58), this.mats.wallRich);
+      choirEndWall.position.set(side * 10.35, 7.9, -15.5);
+      this.root.add(choirEndWall);
+
+      this.buildStainedLancetWindow(
+        side * 10.35,
+        7.8,
+        -15.18,
+        0,
+        1.55,
+        5.0,
+        side === -1 ? this.textures.glassMarian : this.textures.glassAmber
+      );
+
       // Golden transverse ribs across Side Aisle ceiling
-      for (const rz of [1.5, 5.7, 9.9, 14.1, 18.3, 22.5, 26.7, 30.9]) {
+      for (const rz of [-15.3, -11.4, -6.9, 1.5, 5.7, 9.9, 14.1, 18.3, 22.5, 26.7, 30.9, 32.7]) {
         const sRib = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.22, 0.24), this.mats.gold);
         sRib.position.set(side * 10.35, 14.08, rz);
         this.root.add(sRib);
       }
     }
 
-    // 2. Main Nave Gothic Arcade Pillars (x = ±7.05m), Upper Triforium, Clerestory & 19.8m Ribbed Vault
-    const navePillarZ = [1.5, 5.7, 9.9, 14.1, 18.3, 22.5, 26.7, 30.9];
+    // 2. Main Nave & Sanctuary Gothic Arcade Pillars (x = ±7.05m), Upper Triforium, Clerestory & 19.9m Ribbed Vault
+    const navePillarZ = [1.5, 5.7, 9.9, 14.1, 18.3, 22.5, 26.7, 30.9, 32.8];
+    const buildArcadeBay = (px, side, z1, z2, cTex) => {
+      const midZ = (z1 + z2) * 0.5;
+      const span = Math.abs(z2 - z1) + 0.08;
+
+      // Arcade arch spandrel beam at y = 10.2m
+      const archBeam = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.90, span), this.mats.stoneWarm);
+      archBeam.position.set(px, 10.2, midZ);
+      this.root.add(archBeam);
+
+      // Pointed arch diagonal moldings beneath beam
+      for (const dir of [-1, 1]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, span * 0.52), this.mats.gold);
+        leg.position.set(px, 9.35, midZ + dir * span * 0.22);
+        leg.rotation.x = dir * 0.44;
+        this.root.add(leg);
+      }
+
+      // Solid Triforium Backing Wall behind balustrade (y = 10.6..12.5m) so no sky is ever visible through the gallery!
+      const triforiumWall = new THREE.Mesh(new THREE.BoxGeometry(0.36, 2.0, span), this.mats.wallRich);
+      triforiumWall.position.set(px + side * 0.12, 11.5, midZ);
+      this.root.add(triforiumWall);
+
+      // Triforium Gallery Balustrade (y = 10.8..12.2m)
+      const triforiumTop = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, span), this.mats.gold);
+      triforiumTop.position.set(px, 12.25, midZ);
+      this.root.add(triforiumTop);
+
+      const balCount = Math.max(2, Math.round(span / 0.8));
+      for (let k = 0; k < balCount; k++) {
+        const bz = midZ + ((k / (balCount - 1)) - 0.5) * (span - 0.7);
+        const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.35, 8), this.mats.marbleCream);
+        bal.position.set(px - side * 0.08, 11.45, bz);
+        this.root.add(bal);
+      }
+
+      // Upper Clerestory Wall & High Stained-Glass Clerestory Window (y = 12.3..17.75m)
+      const clerestoryWall = new THREE.Mesh(new THREE.BoxGeometry(0.54, 5.45, span), this.mats.wallRich);
+      clerestoryWall.position.set(px, 15.02, midZ);
+      this.root.add(clerestoryWall);
+
+      if (span >= 2.8) {
+        this.buildStainedLancetWindow(
+          px - side * 0.29,
+          14.8,
+          midZ,
+          side === -1 ? Math.PI / 2 : -Math.PI / 2,
+          1.45,
+          2.95,
+          cTex
+        );
+      }
+    };
+
     for (const side of [-1, 1]) {
       const px = side * 7.05;
       navePillarZ.forEach((pz, idx) => {
-        const isCrossingPier = idx === 0;
-        this.buildClusteredGothicPillar(px, pz, 17.6, isCrossingPier ? 0.56 : 0.43);
-
-        // Pointed Gothic Arcade Arch & Triforium + Clerestory bay between consecutive pillars
         if (idx < navePillarZ.length - 1) {
-          const midZ = (pz + navePillarZ[idx + 1]) * 0.5;
-          const span = navePillarZ[idx + 1] - pz;
-
-          // Arcade arch spandrel beam at y = 10.2m
-          const archBeam = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.85, span), this.mats.stoneWarm);
-          archBeam.position.set(px, 10.2, midZ);
-          this.root.add(archBeam);
-
-          // Pointed arch diagonal moldings beneath beam
-          for (const dir of [-1, 1]) {
-            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, span * 0.52), this.mats.gold);
-            leg.position.set(px, 9.35, midZ + dir * span * 0.22);
-            leg.rotation.x = dir * 0.44;
-            this.root.add(leg);
-          }
-
-          // Triforium Gallery Balustrade (y = 10.8..12.2m)
-          const triforiumTop = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, span), this.mats.gold);
-          triforiumTop.position.set(px, 12.25, midZ);
-          this.root.add(triforiumTop);
-
-          for (let k = -2; k <= 2; k++) {
-            const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.35, 8), this.mats.marbleCream);
-            bal.position.set(px, 11.45, midZ + k * 0.72);
-            this.root.add(bal);
-          }
-
-          // Upper Clerestory Wall & High Stained-Glass Clerestory Window (y = 12.4..17.6m)
-          const clerestoryWall = new THREE.Mesh(new THREE.BoxGeometry(0.48, 5.2, span), this.mats.stoneWarm);
-          clerestoryWall.position.set(px, 15.0, midZ);
-          this.root.add(clerestoryWall);
-
+          const isCrossingPier = idx === 0;
+          this.buildClusteredGothicPillar(px, pz, 17.6, isCrossingPier ? 0.56 : 0.43);
           const cTex = glassList[(idx + 1) % glassList.length];
-          this.buildStainedLancetWindow(
-            px - side * 0.26,
-            14.8,
-            midZ,
-            side === -1 ? Math.PI / 2 : -Math.PI / 2,
-            1.45,
-            2.95,
-            cTex
-          );
+          buildArcadeBay(px, side, pz, navePillarZ[idx + 1], cTex);
         }
       });
 
-      // Sanctuary Arcade Pillars (z = -6.9 and z = -11.4)
+      // Sanctuary Arcade Pillars & Full Enclosed Arcade/Triforium/Clerestory Bays (z = -15.5 .. -6.9)
       this.buildClusteredGothicPillar(px, -6.9, 17.6, 0.58);
       this.buildClusteredGothicPillar(px, -11.4, 17.6, 0.46);
-
-      const choirUpper = new THREE.Mesh(new THREE.BoxGeometry(0.52, 7.6, 8.8), this.mats.stoneWarm);
-      choirUpper.position.set(px, 13.8, -11.2);
-      this.root.add(choirUpper);
+      this.buildClusteredGothicPillar(px, -15.4, 17.6, 0.46);
+      buildArcadeBay(px, side, -11.4, -6.9, this.textures.glassAmber);
+      buildArcadeBay(px, side, -15.5, -11.4, this.textures.glassRoyal);
     }
 
-    // 3. Soaring Pointed Gothic Ribbed Vault Ceiling over Main Nave (z = +1.4 to +32.8, apex y = 19.9m)
+    // 3. Soaring Pointed Gothic Ribbed Vault Ceiling over Main Nave (z = +1.45 to +33.0, apex y = 19.9m)
+    //    Using solid 3D BoxGeometry slabs with rotation.z = -side * pitchAngle so outer edges sit flush on y=17.6m clerestory walls and meet at y=19.9m apex!
     const naveLen = 31.6;
-    const naveMidZ = 17.1;
-    const slopeWidth = 7.45;
+    const naveMidZ = 17.2;
+    const slopeWidth = 7.65;
     const pitchAngle = 0.31; // rises from y=17.6 at x=±7.05 to y=19.9 at x=0
 
     for (const side of [-1, 1]) {
-      const vaultSlope = new THREE.Mesh(new THREE.PlaneGeometry(slopeWidth, naveLen), this.mats.vaultAzure);
-      vaultSlope.rotation.x = Math.PI / 2;
-      vaultSlope.rotation.y = side * pitchAngle;
+      const vaultSlope = new THREE.Mesh(
+        new THREE.BoxGeometry(slopeWidth, 0.28, naveLen),
+        this.mats.vaultAzure
+      );
       vaultSlope.position.set(side * 3.52, 18.75, naveMidZ);
+      vaultSlope.rotation.z = -side * pitchAngle;
       this.root.add(vaultSlope);
+
+      // Exterior Pitched Slate Main Roof above Nave Vault
+      const extMainRoof = new THREE.Mesh(
+        new THREE.BoxGeometry(slopeWidth + 0.5, 0.24, naveLen + 0.4),
+        this.mats.roofSlate
+      );
+      extMainRoof.position.set(side * 3.60, 19.05, naveMidZ);
+      extMainRoof.rotation.z = -side * pitchAngle;
+      this.root.add(extMainRoof);
     }
 
     // Golden Central Ridge Rib along entire Nave apex (y = 19.88m)
-    const ridgeRib = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, naveLen), this.mats.gold);
+    const ridgeRib = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, naveLen), this.mats.gold);
     ridgeRib.position.set(0, 19.86, naveMidZ);
     this.root.add(ridgeRib);
 
     // Pointed Transverse & Diagonal Vault Ribs + Gilded Keystone Bosses per Nave bay
     navePillarZ.forEach((pz, idx) => {
       for (const side of [-1, 1]) {
-        const rib = new THREE.Mesh(new THREE.BoxGeometry(7.45, 0.28, 0.28), this.mats.gold);
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(7.55, 0.30, 0.28), this.mats.gold);
         rib.position.set(side * 3.52, 18.72, pz);
         rib.rotation.z = -side * pitchAngle;
         this.root.add(rib);
@@ -716,53 +1196,115 @@ export class CathedralEnvironment {
       }
     });
 
-    // Sanctuary Vault Ceiling (z = -15.6 to -6.9)
+    // Sanctuary Vault Ceiling (z = -15.6 to -6.8, cleanly meeting the Crossing at z = -6.8 and Apse at z = -15.6)
+    const sanctVaultLen = 8.9;
+    const sanctVaultMidZ = -11.25;
     for (const side of [-1, 1]) {
-      const sVault = new THREE.Mesh(new THREE.PlaneGeometry(slopeWidth, 9.2), this.mats.vaultAzure);
-      sVault.rotation.x = Math.PI / 2;
-      sVault.rotation.y = side * pitchAngle;
-      sVault.position.set(side * 3.52, 18.75, -11.4);
+      const sVault = new THREE.Mesh(
+        new THREE.BoxGeometry(slopeWidth, 0.28, sanctVaultLen),
+        this.mats.vaultAzure
+      );
+      sVault.position.set(side * 3.52, 18.75, sanctVaultMidZ);
+      sVault.rotation.z = -side * pitchAngle;
       this.root.add(sVault);
+
+      const extSanctRoof = new THREE.Mesh(
+        new THREE.BoxGeometry(slopeWidth + 0.5, 0.24, sanctVaultLen + 0.4),
+        this.mats.roofSlate
+      );
+      extSanctRoof.position.set(side * 3.60, 19.05, sanctVaultMidZ);
+      extSanctRoof.rotation.z = -side * pitchAngle;
+      this.root.add(extSanctRoof);
     }
-    const sRidge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 9.2), this.mats.gold);
-    sRidge.position.set(0, 19.86, -11.4);
+    const sRidge = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, sanctVaultLen), this.mats.gold);
+    sRidge.position.set(0, 19.86, sanctVaultMidZ);
     this.root.add(sRidge);
+
+    for (const sz of [-6.9, -11.4, -15.5]) {
+      for (const side of [-1, 1]) {
+        const sRib = new THREE.Mesh(new THREE.BoxGeometry(7.55, 0.30, 0.28), this.mats.gold);
+        sRib.position.set(side * 3.52, 18.72, sz);
+        sRib.rotation.z = -side * pitchAngle;
+        this.root.add(sRib);
+      }
+    }
   }
 
   // ==========================================================================
   // 4. 26.8m OCTAGONAL CROSSING DOME & GRAND TRANSEPT CHAPELS (ĐỨC MẸ & THÁNH GIUSE)
   // ==========================================================================
   buildCrossingDomeAndTranseptChapels() {
-    const domeZ = -2.8;
+    const domeZ = -2.7;
+    const drumRadius = 4.05;
 
-    // 1. Soaring 26.8m Octagonal Crossing Dome overhead at (0, domeZ)
+    // 1. Solid Crossing Pendentive Roof Deck & Gable Tympanum Walls at y = 17.5..20.0m
+    //    Seals the 4 rectangular corners of the Crossing (x ∈ [-7.4, +7.4], z ∈ [-7.1, +1.7]) around the circular drum!
+    const pendentiveRing = new THREE.Mesh(
+      new THREE.RingGeometry(drumRadius - 0.12, 9.2, 32),
+      this.mats.vaultAzure
+    );
+    pendentiveRing.rotation.x = Math.PI / 2;
+    pendentiveRing.position.set(0, 17.55, domeZ);
+    this.root.add(pendentiveRing);
+
+    // Exterior flat roof deck over the Crossing square (hidden from inside by pendentiveRing, seals exterior)
+    for (const side of [-1, 1]) {
+      const crossingSideDeck = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 0.32, 9.0),
+        this.mats.roofSlate
+      );
+      crossingSideDeck.position.set(side * 5.9, 17.65, domeZ);
+      this.root.add(crossingSideDeck);
+    }
+
+    // Crossing North & South Gable Arch Walls at z = +1.45 and z = -6.85 (sealing the triangular vault profile y = 17.5..19.95m)
+    for (const gz of [1.45, -6.85]) {
+      for (const side of [-1, 1]) {
+        const gableSlopeBeam = new THREE.Mesh(
+          new THREE.BoxGeometry(7.65, 1.45, 0.42),
+          this.mats.stoneWarm
+        );
+        gableSlopeBeam.position.set(side * 3.52, 18.25, gz);
+        gableSlopeBeam.rotation.z = -side * 0.31;
+        this.root.add(gableSlopeBeam);
+      }
+      const gableApexFill = new THREE.Mesh(
+        new THREE.BoxGeometry(4.8, 1.9, 0.44),
+        this.mats.stoneWarm
+      );
+      gableApexFill.position.set(0, 18.65, gz);
+      this.root.add(gableApexFill);
+    }
+
+    // Soaring 26.8m Octagonal Crossing Dome overhead at (0, 17.5, domeZ)
     const domeGroup = new THREE.Group();
     domeGroup.position.set(0, 17.5, domeZ);
 
     // Lower golden pendentive cornice ring
-    const baseRing = new THREE.Mesh(new THREE.TorusGeometry(7.1, 0.34, 12, 24), this.mats.gold);
+    const baseRing = new THREE.Mesh(new THREE.TorusGeometry(drumRadius + 0.15, 0.34, 12, 28), this.mats.gold);
     baseRing.rotation.x = Math.PI / 2;
     domeGroup.add(baseRing);
 
-    // Octagonal Clerestory Drum (y = 0..3.8 -> world y = 17.5..21.3)
+    // Octagonal Clerestory Drum (y = 0..3.8 -> world y = 17.5..21.3, DoubleSide so enclosed from both inside & outside!)
     const drum = new THREE.Mesh(
-      new THREE.CylinderGeometry(6.8, 7.1, 3.8, 8, 1, true),
+      new THREE.CylinderGeometry(drumRadius, drumRadius + 0.2, 3.9, 8, 1, true),
       new THREE.MeshStandardMaterial({
-        color: 0x9c7144,
+        map: this.textures.brickWall,
+        color: 0xd9b38c,
         emissive: 0x2e1808,
-        emissiveIntensity: 0.38,
+        emissiveIntensity: 0.36,
         roughness: 0.58,
-        side: THREE.BackSide
+        side: THREE.DoubleSide
       })
     );
-    drum.position.y = 1.9;
+    drum.position.y = 1.92;
     domeGroup.add(drum);
 
     // 8 Glowing Stained-Glass Drum Windows + Golden Corner Ribs around the Octagon
     for (let i = 0; i < 8; i++) {
       const ang = (i * Math.PI) / 4;
-      const wx = Math.sin(ang) * 6.55;
-      const wz = Math.cos(ang) * 6.55;
+      const wx = Math.sin(ang) * (drumRadius - 0.22);
+      const wz = Math.cos(ang) * (drumRadius - 0.22);
 
       const wTex = i % 2 === 0 ? this.textures.glassRoyal : this.textures.glassAmber;
       const wMat = new THREE.MeshStandardMaterial({
@@ -772,79 +1314,111 @@ export class CathedralEnvironment {
         emissiveIntensity: 1.35,
         roughness: 0.2
       });
-      const win = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 2.55), wMat);
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 2.45), wMat);
       win.position.set(wx, 1.95, wz);
       win.rotation.y = ang + Math.PI;
       domeGroup.add(win);
 
       // Golden vertical rib rising up the drum into the cupola
       const ribAng = ang + Math.PI / 8;
-      const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 3.9, 8), this.mats.gold);
-      rib.position.set(Math.sin(ribAng) * 6.75, 1.95, Math.cos(ribAng) * 6.75);
+      const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 3.95, 8), this.mats.gold);
+      rib.position.set(
+        Math.sin(ribAng) * (drumRadius - 0.05),
+        1.95,
+        Math.cos(ribAng) * (drumRadius - 0.05)
+      );
       domeGroup.add(rib);
     }
 
     // Upper drum golden gallery ring
-    const upperRing = new THREE.Mesh(new THREE.TorusGeometry(6.75, 0.28, 10, 24), this.mats.brightGold);
+    const upperRing = new THREE.Mesh(new THREE.TorusGeometry(drumRadius, 0.28, 10, 28), this.mats.brightGold);
     upperRing.rotation.x = Math.PI / 2;
     upperRing.position.y = 3.8;
     domeGroup.add(upperRing);
 
-    // Hemispherical Starry Azure & Gold Cupola Vault (world y = 21.3..26.0)
+    // Hemispherical Starry Azure & Gold Cupola Vault (full 0..PI/2 hemisphere sitting flush on y = 3.72 so ZERO gap above drum!)
     const cupola = new THREE.Mesh(
-      new THREE.SphereGeometry(6.75, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.46),
+      new THREE.SphereGeometry(drumRadius + 0.08, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
       this.mats.vaultAzure
     );
-    cupola.position.y = 3.75;
+    cupola.position.y = 3.72;
     domeGroup.add(cupola);
 
     // 8 Curved Golden Dome Meridians
     for (let i = 0; i < 4; i++) {
       const archRib = new THREE.Mesh(
-        new THREE.TorusGeometry(6.62, 0.12, 8, 24, Math.PI),
+        new THREE.TorusGeometry(drumRadius - 0.04, 0.12, 8, 24, Math.PI),
         this.mats.brightGold
       );
-      archRib.position.y = 3.75;
+      archRib.position.y = 3.72;
       archRib.rotation.y = (i * Math.PI) / 4;
       domeGroup.add(archRib);
     }
 
-    // Zenith Golden Oculus Ring & Radiant Lantern Cross (world y = 26.8m)
-    const oculusRing = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.22, 10, 20), this.mats.brightGold);
+    // Zenith Golden Oculus Ring & Radiant Lantern Cross (world y = 26.5m)
+    const oculusRing = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.22, 10, 20), this.mats.brightGold);
     oculusRing.rotation.x = Math.PI / 2;
-    oculusRing.position.y = 8.95;
+    oculusRing.position.y = 3.72 + drumRadius * 0.96;
     domeGroup.add(oculusRing);
 
     const oculusGlow = new THREE.Mesh(
-      new THREE.CircleGeometry(1.42, 20),
+      new THREE.CircleGeometry(1.32, 20),
       new THREE.MeshBasicMaterial({ color: 0xfff3c4, side: THREE.DoubleSide })
     );
     oculusGlow.rotation.x = Math.PI / 2;
-    oculusGlow.position.y = 9.05;
+    oculusGlow.position.y = 3.78 + drumRadius * 0.96;
     domeGroup.add(oculusGlow);
 
     this.root.add(domeGroup);
 
-    // 2. Left & Right Transept Arms (x = ±13.6 to ±18.6, z ∈ [-6.8, +1.4])
+    // 2. Left & Right Transept Arms (x = ±7.05 to ±18.6, z ∈ [-6.9, +1.5])
     for (const side of [-1, 1]) {
       const endX = side * 18.6;
 
-      // Transept end gable wall
-      const endWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 17.5, 8.6), this.mats.wallRich);
-      endWall.position.set(endX, 8.75, domeZ);
+      // Transept end gable wall (full height up to y = 17.8m)
+      const endWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 17.8, 8.8), this.mats.wallRich);
+      endWall.position.set(endX, 8.9, domeZ);
       this.root.add(endWall);
 
-      // Transept north & south side walls (x = ±13.6..±18.6 at z = -6.85 and z = +1.35)
-      for (const wz of [-6.85, 1.35]) {
-        const wingWall = new THREE.Mesh(new THREE.BoxGeometry(5.2, 16.5, 0.55), this.mats.wallRich);
-        wingWall.position.set(side * 16.1, 8.25, wz);
+      // Transept north & south outer walls (x = ±13.5..±18.7 at z = -6.85 and z = +1.45, full height 17.6m)
+      // PLUS upper spandrel wall across x = ±7.05..±13.6 (y = 14.1..17.6m above the side-aisle arches!)
+      for (const wz of [-6.85, 1.45]) {
+        const wingWall = new THREE.Mesh(new THREE.BoxGeometry(5.4, 17.6, 0.58), this.mats.wallRich);
+        wingWall.position.set(side * 16.1, 8.8, wz);
         this.root.add(wingWall);
+
+        const aisleArchSpandrel = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.6, 0.58), this.mats.wallRich);
+        aisleArchSpandrel.position.set(side * 10.35, 15.85, wz);
+        this.root.add(aisleArchSpandrel);
+
+        const aisleArchBeam = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.36, 0.66), this.mats.gold);
+        aisleArchBeam.position.set(side * 10.35, 14.12, wz);
+        this.root.add(aisleArchBeam);
       }
 
-      // Transept barrel ceiling at y = 16.6m
-      const wingCeil = new THREE.Mesh(new THREE.BoxGeometry(11.8, 0.4, 8.6), this.mats.vaultAzure);
-      wingCeil.position.set(side * 12.8, 16.6, domeZ);
+      // Crossing-to-Transept Arch Spandrel Beam along x = ±7.05 (y = 16.2..17.8m, z = -6.9..+1.5)
+      const crossingSideSpandrel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.58, 1.65, 8.6),
+        this.mats.stoneWarm
+      );
+      crossingSideSpandrel.position.set(side * 7.05, 16.95, domeZ);
+      this.root.add(crossingSideSpandrel);
+
+      const crossingSideGold = new THREE.Mesh(
+        new THREE.BoxGeometry(0.64, 0.24, 8.6),
+        this.mats.gold
+      );
+      crossingSideGold.position.set(side * 7.05, 16.18, domeZ);
+      this.root.add(crossingSideGold);
+
+      // Transept barrel ceiling at y = 16.8m (spanning x = ±6.9..±18.7, z = -7.0..+1.6)
+      const wingCeil = new THREE.Mesh(new THREE.BoxGeometry(12.0, 0.45, 8.8), this.mats.vaultAzure);
+      wingCeil.position.set(side * 12.8, 16.8, domeZ);
       this.root.add(wingCeil);
+
+      const wingExtRoof = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.28, 9.0), this.mats.roofSlate);
+      wingExtRoof.position.set(side * 12.85, 17.55, domeZ);
+      this.root.add(wingExtRoof);
 
       // Grand 4.4m Transept Rose Window high on the gable wall (y = 11.4m)
       const roseTex = side === -1 ? this.textures.roseMarian : this.textures.roseJoseph;
@@ -991,7 +1565,61 @@ export class CathedralEnvironment {
     statue.add(glow);
 
     sg.add(statue);
+
+    // Clickable hitbox for Shrine veneration (Lạy Đức Mẹ / Lạy Ông Giuse)
+    const shrineHitBox = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 4.2, 1.4),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    shrineHitBox.position.set(0, 2.2, 0.1);
+    shrineHitBox.userData.shrineType = side === -1 ? 'mary' : 'joseph';
+    sg.add(shrineHitBox);
+    this.shrineHitMeshes.push(shrineHitBox);
+
     this.root.add(sg);
+
+    // 2 Plush Velvet Kneeling Cushions & Soft Floor Halos in front of each Transept Shrine
+    const kneelWX = side * 15.35;
+    for (const dz of [-0.58, 0.58]) {
+      const kz = centerZ + dz;
+      const kFrame = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.07, 0.72), this.mats.gold);
+      kFrame.position.set(kneelWX, 0.035, kz);
+      this.root.add(kFrame);
+
+      const kPad = new THREE.Mesh(
+        new THREE.BoxGeometry(0.40, 0.09, 0.64),
+        side === -1 ? this.mats.marianBlue : this.mats.crimsonVelvet
+      );
+      kPad.position.set(kneelWX, 0.09, kz);
+      this.root.add(kPad);
+
+      const kHalo = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.15, 1.15),
+        new THREE.MeshBasicMaterial({
+          map: this.textures.softGlow,
+          color: side === -1 ? 0x8ecaff : 0xffd27a,
+          transparent: true,
+          opacity: 0.22,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      kHalo.rotation.x = -Math.PI / 2;
+      kHalo.position.set(kneelWX, 0.018, kz);
+      this.root.add(kHalo);
+
+      const spot = {
+        x: kneelWX,
+        y: 0,
+        z: kz,
+        rotY: side === -1 ? -Math.PI / 2 : Math.PI / 2
+      };
+      if (side === -1) {
+        this.marianKneelPositions.push(spot);
+      } else {
+        this.josephKneelPositions.push(spot);
+      }
+    }
 
     // Floral bouquets flanking each Transept Shrine
     this.buildFlowerBouquet(side * 16.9, 0.24, centerZ - 1.35, 0.92);
@@ -1005,76 +1633,137 @@ export class CathedralEnvironment {
     const rearZ = 32.8;
 
     // Split Rear Basilica Facade Wall into upper wall + 4 vertical piers so the 3 Portals are wide open to the Courtyard & Hang Đá Bêlem!
-    const upperWall = new THREE.Mesh(new THREE.BoxGeometry(27.8, 15.0, 0.65), this.mats.wallRich);
-    upperWall.position.set(0, 12.9, rearZ);
+    // (Inset brick edges by 6cm inside the solid gold portal casings so brick & gold faces are never coplanar / never Z-fight)
+    const upperWall = new THREE.Mesh(new THREE.BoxGeometry(27.8, 14.9, 0.64), this.mats.wallRich);
+    upperWall.position.set(0, 12.95, rearZ);
     this.root.add(upperWall);
 
-    // Side door lintel bands (y = 4.3..5.4 above side portals x = ±5.8)
+    // Side door lintel bands (y = 4.40..5.50 above side portals x = ±5.8)
     for (const sx of [-5.8, 5.8]) {
-      const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 0.65), this.mats.wallRich);
-      lintel.position.set(sx, 4.85, rearZ);
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.08, 1.10, 0.64), this.mats.wallRich);
+      lintel.position.set(sx, 4.95, rearZ);
       this.root.add(lintel);
     }
 
-    // 4 Vertical Wall Piers (y = 0..5.4): leaves x ∈ [-1.7, +1.7] and x ∈ [±4.7, ±6.9] open
+    // 4 Vertical Wall Piers (y = 0..5.50): inset 6cm from doorway openings so golden jambs wrap cleanly without Z-fighting
     const pierConfigs = [
-      { x: -10.4, w: 7.0 },
-      { x: -3.2, w: 3.0 },
-      { x: 3.2, w: 3.0 },
-      { x: 10.4, w: 7.0 }
+      { x: -10.43, w: 6.94 },
+      { x: -3.20, w: 2.88 },
+      { x: 3.20, w: 2.88 },
+      { x: 10.43, w: 6.94 }
     ];
     for (const pc of pierConfigs) {
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(pc.w, 5.4, 0.65), this.mats.wallRich);
-      pier.position.set(pc.x, 2.7, rearZ);
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(pc.w, 5.50, 0.64), this.mats.wallRich);
+      pier.position.set(pc.x, 2.75, rearZ);
       pier.castShadow = true;
       pier.receiveShadow = true;
       this.root.add(pier);
     }
 
-    // Exterior Gothic Facade Gable, Buttress Pilasters & Rooftop Cross (visible from the Courtyard & Hang Đá)
-    const extGable = new THREE.Mesh(new THREE.ConeGeometry(10.2, 5.2, 4), this.mats.stoneWarm);
-    extGable.rotation.y = Math.PI / 4;
-    extGable.scale.set(1.4, 1, 0.08);
-    extGable.position.set(0, 22.8, rearZ + 0.12);
-    this.root.add(extGable);
-
-    const roofCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.6, 0.28), this.mats.brightGold);
-    roofCrossV.position.set(0, 26.2, rearZ + 0.15);
-    this.root.add(roofCrossV);
-    const roofCrossH = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.26, 0.28), this.mats.brightGold);
-    roofCrossH.position.set(0, 26.55, rearZ + 0.15);
-    this.root.add(roofCrossH);
-
-    for (const bx of [-13.2, -8.2, -3.2, 3.2, 8.2, 13.2]) {
-      const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.76, 20.4, 0.56), this.mats.stoneLight);
-      pilaster.position.set(bx, 10.2, rearZ + 0.36);
-      this.root.add(pilaster);
-    }
-
     // Exterior Royal Rose Window facing the Courtyard & Hang Đá (+z)
-    this.buildRoseWindow(0, 14.5, rearZ + 0.38, 0, 2.8, this.textures.roseRoyal);
+    this.buildRoseWindow(0, 14.5, rearZ + 0.42, 0, 2.8, this.textures.roseRoyal);
+
+    // Monumental Twin Gothic Bell Towers, Pitched Slate Roof, Central Gable & Sculpted Portals
+    this.buildTwinGothicBellTowersAndExteriorFacade(rearZ);
 
     // Grand Central Cathedral Portal + Twin Side Doors (Swung Open Double Walnut & Gold Doors!)
     const doorConfigs = [
-      { x: 0, w: 3.4, h: 5.4 },
-      { x: -5.8, w: 2.2, h: 4.3 },
-      { x: 5.8, w: 2.2, h: 4.3 }
+      { x: 0, w: 3.4, h: 5.4, isCentral: true },
+      { x: -5.8, w: 2.2, h: 4.3, isCentral: false },
+      { x: 5.8, w: 2.2, h: 4.3, isCentral: false }
     ];
     for (const dc of doorConfigs) {
-      // Interior & Exterior Golden Portal Pillars + Lintel
-      for (const zSide of [-0.30, 0.32]) {
-        const topBar = new THREE.Mesh(new THREE.BoxGeometry(dc.w + 0.56, 0.28, 0.28), this.mats.gold);
-        topBar.position.set(dc.x, dc.h + 0.14, rearZ + zSide);
-        this.root.add(topBar);
-        for (const s of [-1, 1]) {
-          const jamb = new THREE.Mesh(
-            new THREE.BoxGeometry(0.26, dc.h + 0.28, 0.32),
-            this.mats.gold
-          );
-          jamb.position.set(dc.x + s * (dc.w / 2 + 0.13), (dc.h + 0.14) / 2, rearZ + zSide);
-          this.root.add(jamb);
-        }
+      // Single Full-Depth Solid Golden Portal Casing (wraps the 0.64m brick wall cleanly with zero Z-fighting!)
+      const topBar = new THREE.Mesh(
+        new THREE.BoxGeometry(dc.w + 0.64, 0.30, 0.78),
+        this.mats.gold
+      );
+      topBar.position.set(dc.x, dc.h + 0.15, rearZ + 0.01);
+      this.root.add(topBar);
+
+      for (const s of [-1, 1]) {
+        const jamb = new THREE.Mesh(
+          new THREE.BoxGeometry(0.28, dc.h + 0.02, 0.74),
+          this.mats.gold
+        );
+        jamb.position.set(dc.x + s * (dc.w / 2 + 0.14), (dc.h + 0.02) / 2, rearZ + 0.01);
+        this.root.add(jamb);
       }
+
+      // Exterior Sculpted Gothic Tympanum Arch & Pointed Gable (Wimperg / Vòm Cửa Tam Quan)
+      const archR = dc.w * 0.52;
+      const archY = dc.h + 0.28;
+      const tympanumMat = new THREE.MeshStandardMaterial({
+        map: dc.isCentral ? this.textures.glassRoyal : this.textures.glassAmber,
+        emissiveMap: dc.isCentral ? this.textures.glassRoyal : this.textures.glassAmber,
+        emissive: 0xffd584,
+        emissiveIntensity: 1.15,
+        roughness: 0.22
+      });
+      const tympanum = new THREE.Mesh(
+        new THREE.CircleGeometry(archR, 20, 0, Math.PI),
+        tympanumMat
+      );
+      tympanum.position.set(dc.x, archY, rearZ + 0.38);
+      this.root.add(tympanum);
+
+      // Nested Golden & Stone Archivolt Rings over the Portal Tympanum
+      const innerArchivolt = new THREE.Mesh(
+        new THREE.TorusGeometry(archR + 0.06, 0.11, 10, 22, Math.PI),
+        this.mats.gold
+      );
+      innerArchivolt.position.set(dc.x, archY, rearZ + 0.42);
+      this.root.add(innerArchivolt);
+
+      const outerArchivolt = new THREE.Mesh(
+        new THREE.TorusGeometry(archR + 0.24, 0.14, 10, 24, Math.PI),
+        this.mats.stoneLight
+      );
+      outerArchivolt.position.set(dc.x, archY, rearZ + 0.48);
+      this.root.add(outerArchivolt);
+
+      // Stepped Stone & Gold Engaged Colonnettes framing the exterior portal
+      for (const s of [-1, 1]) {
+        const extCol1 = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.13, dc.h + 0.22, 10),
+          this.mats.stoneLight
+        );
+        extCol1.position.set(dc.x + s * (dc.w / 2 + 0.32), (dc.h + 0.11) / 2, rearZ + 0.44);
+        this.root.add(extCol1);
+
+        const extCol2 = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.09, 0.11, dc.h + 0.18, 10),
+          this.mats.gold
+        );
+        extCol2.position.set(dc.x + s * (dc.w / 2 + 0.52), (dc.h + 0.09) / 2, rearZ + 0.52);
+        this.root.add(extCol2);
+      }
+
+      // Steep Gothic Gable Molding (Wimperg) rising above the portal arch + Golden Cross Finial
+      const gableSpan = archR + 0.62;
+      const gableApexY = archY + archR + (dc.isCentral ? 1.35 : 0.95);
+      for (const s of [-1, 1]) {
+        const dx = gableSpan;
+        const dy = gableApexY - (archY + 0.15);
+        const slopeLen = Math.hypot(dx, dy);
+        const slopeBeam = new THREE.Mesh(
+          new THREE.BoxGeometry(slopeLen, 0.20, 0.34),
+          this.mats.gold
+        );
+        slopeBeam.position.set(
+          dc.x + s * (dx * 0.5),
+          archY + 0.15 + dy * 0.5,
+          rearZ + 0.52
+        );
+        slopeBeam.rotation.z = -s * Math.atan2(dy, dx);
+        this.root.add(slopeBeam);
+      }
+      const pFinialV = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.65, 0.11), this.mats.brightGold);
+      pFinialV.position.set(dc.x, gableApexY + 0.28, rearZ + 0.54);
+      this.root.add(pFinialV);
+      const pFinialH = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.10, 0.11), this.mats.brightGold);
+      pFinialH.position.set(dc.x, gableApexY + 0.38, rearZ + 0.54);
+      this.root.add(pFinialH);
 
       // Swung-open Double Walnut Door Leaves (pivoted outward into courtyard so entrance is wide open)
       const leafW = dc.w * 0.48;
@@ -1210,6 +1899,766 @@ export class CathedralEnvironment {
   }
 
   // ==========================================================================
+  // 5A. TWIN MONUMENTAL GOTHIC BELL TOWERS, CLOCK FACES, BELFRY BELLS & ROOF
+  // ==========================================================================
+  buildTwinGothicBellTowersAndExteriorFacade(rearZ = 32.8) {
+    const extGroup = new THREE.Group();
+
+    const clockMat = new THREE.MeshStandardMaterial({
+      map: this.textures.bellClock,
+      emissiveMap: this.textures.bellClock,
+      emissive: 0xffe4a3,
+      emissiveIntensity: 0.92,
+      roughness: 0.24,
+      metalness: 0.25
+    });
+
+    const belfryCoreMat = new THREE.MeshStandardMaterial({
+      color: 0x150d08,
+      emissive: 0x090503,
+      emissiveIntensity: 0.2,
+      roughness: 0.85
+    });
+
+    const bronzeBellMat = new THREE.MeshStandardMaterial({
+      color: 0xf2c14e,
+      emissive: 0x9e6310,
+      emissiveIntensity: 0.42,
+      roughness: 0.18,
+      metalness: 0.88
+    });
+
+    // 1. Pitched Exterior Slate Cathedral Roof over Main Nave (z = 1.4..32.65, y = 20.42..25.82m)
+    const gableHalfW = 7.35;
+    const gableBaseY = 20.42;
+    const gableApexY = 25.82;
+    const gableRise = gableApexY - gableBaseY; // 5.40m
+    const gableSlopeLen = Math.hypot(gableHalfW, gableRise); // ~9.12m
+    const gableSlopeAngle = Math.atan2(gableRise, gableHalfW); // ~0.6335 rad
+
+    const roofLen = 31.25;
+    const roofMidZ = 17.02;
+    for (const side of [-1, 1]) {
+      const roofSlope = new THREE.Mesh(
+        new THREE.BoxGeometry(gableSlopeLen, 0.26, roofLen),
+        this.mats.roofSlate
+      );
+      roofSlope.position.set(side * (gableHalfW * 0.5), gableBaseY + gableRise * 0.5 - 0.08, roofMidZ);
+      roofSlope.rotation.z = -side * gableSlopeAngle;
+      extGroup.add(roofSlope);
+    }
+    const roofRidge = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.44, roofLen),
+      this.mats.brightGold
+    );
+    roofRidge.position.set(0, gableApexY - 0.04, roofMidZ);
+    extGroup.add(roofRidge);
+
+    // 2. Central Facade Triangular Brick & Stone Gable Pediment (Exact 3D Triangular Prism at z = rearZ - 0.16..rearZ + 0.36)
+    const gableShape = new THREE.Shape();
+    gableShape.moveTo(-gableHalfW, gableBaseY);
+    gableShape.lineTo(gableHalfW, gableBaseY);
+    gableShape.lineTo(0, gableApexY);
+    gableShape.closePath();
+
+    const gableGeo = new THREE.ExtrudeGeometry(gableShape, {
+      depth: 0.52,
+      bevelEnabled: false
+    });
+    // Normalize UVs so brick texture maps cleanly in horizontal courses
+    const gUv = gableGeo.attributes.uv;
+    if (gUv) {
+      for (let i = 0; i < gUv.count; i++) {
+        gUv.setXY(i, gUv.getX(i) * 0.18, gUv.getY(i) * 0.22);
+      }
+      gUv.needsUpdate = true;
+    }
+    const extGable = new THREE.Mesh(gableGeo, this.mats.wallRich);
+    extGable.position.set(0, 0, rearZ - 0.16);
+    extGroup.add(extGable);
+
+    // Sloped Limestone & Gold Raking Cornices framing the Central Gable cleanly
+    for (const side of [-1, 1]) {
+      const rakingStone = new THREE.Mesh(
+        new THREE.BoxGeometry(gableSlopeLen + 0.35, 0.44, 0.68),
+        this.mats.stoneLight
+      );
+      rakingStone.position.set(
+        side * (gableHalfW * 0.5),
+        gableBaseY + gableRise * 0.5,
+        rearZ + 0.28
+      );
+      rakingStone.rotation.z = -side * gableSlopeAngle;
+      extGroup.add(rakingStone);
+
+      const rakingGold = new THREE.Mesh(
+        new THREE.BoxGeometry(gableSlopeLen + 0.42, 0.16, 0.74),
+        this.mats.gold
+      );
+      rakingGold.position.set(
+        side * (gableHalfW * 0.5),
+        gableBaseY + gableRise * 0.5 + 0.24,
+        rearZ + 0.32
+      );
+      rakingGold.rotation.z = -side * gableSlopeAngle;
+      extGroup.add(rakingGold);
+    }
+
+    // Golden Medallion Oculus on Central Gable + Rooftop Golden Cross & Halo
+    const gableOculusRim = new THREE.Mesh(
+      new THREE.TorusGeometry(1.05, 0.12, 10, 20),
+      this.mats.gold
+    );
+    gableOculusRim.position.set(0, 22.45, rearZ + 0.42);
+    extGroup.add(gableOculusRim);
+
+    const gableOculusPane = new THREE.Mesh(
+      new THREE.CircleGeometry(0.98, 20),
+      new THREE.MeshStandardMaterial({
+        map: this.textures.crossingMedallion,
+        emissiveMap: this.textures.crossingMedallion,
+        emissive: 0xffd984,
+        emissiveIntensity: 0.9,
+        roughness: 0.25
+      })
+    );
+    gableOculusPane.position.set(0, 22.45, rearZ + 0.40);
+    extGroup.add(gableOculusPane);
+
+    const roofCrossPed = new THREE.Mesh(
+      new THREE.BoxGeometry(0.86, 0.72, 0.86),
+      this.mats.stoneLight
+    );
+    roofCrossPed.position.set(0, 26.05, rearZ + 0.28);
+    extGroup.add(roofCrossPed);
+
+    const roofCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.30, 2.8, 0.30), this.mats.brightGold);
+    roofCrossV.position.set(0, 27.6, rearZ + 0.28);
+    extGroup.add(roofCrossV);
+    const roofCrossH = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.28, 0.30), this.mats.brightGold);
+    roofCrossH.position.set(0, 28.02, rearZ + 0.28);
+    extGroup.add(roofCrossH);
+
+    // 3. Central Facade "Galerie des Rois" (Sculpted Gothic Arcade Gallery below Rose Window, y = 8.4..10.6m)
+    const galBotCornice = new THREE.Mesh(
+      new THREE.BoxGeometry(14.4, 0.34, 0.66),
+      this.mats.stoneLight
+    );
+    galBotCornice.position.set(0, 8.42, rearZ + 0.36);
+    extGroup.add(galBotCornice);
+
+    const galTopCornice = new THREE.Mesh(
+      new THREE.BoxGeometry(14.6, 0.38, 0.72),
+      this.mats.stoneLight
+    );
+    galTopCornice.position.set(0, 10.68, rearZ + 0.38);
+    extGroup.add(galTopCornice);
+
+    const galGoldFrieze = new THREE.Mesh(
+      new THREE.BoxGeometry(14.65, 0.14, 0.76),
+      this.mats.gold
+    );
+    galGoldFrieze.position.set(0, 10.92, rearZ + 0.40);
+    extGroup.add(galGoldFrieze);
+
+    for (let gx = -6.0; gx <= 6.0; gx += 1.5) {
+      const gCol = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.13, 1.92, 10),
+        this.mats.stoneLight
+      );
+      gCol.position.set(gx, 9.55, rearZ + 0.52);
+      extGroup.add(gCol);
+
+      const gCap = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.32), this.mats.gold);
+      gCap.position.set(gx, 10.45, rearZ + 0.52);
+      extGroup.add(gCap);
+
+      if (gx < 6.0) {
+        const nicheX = gx + 0.75;
+        const saintStatue = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14, 0.20, 1.18, 8),
+          this.mats.gold
+        );
+        saintStatue.position.set(nicheX, 9.22, rearZ + 0.40);
+        extGroup.add(saintStatue);
+
+        const saintHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), this.mats.brightGold);
+        saintHead.position.set(nicheX, 9.92, rearZ + 0.40);
+        extGroup.add(saintHead);
+      }
+    }
+
+    // Central Buttress Pilasters flanking Central Portal & Rose Window (x = ±3.25, terminating cleanly at y = 20.4m)
+    for (const bx of [-3.25, 3.25]) {
+      const mainButtress = new THREE.Mesh(
+        new THREE.BoxGeometry(0.92, 20.4, 0.78),
+        this.mats.stoneLight
+      );
+      mainButtress.position.set(bx, 10.2, rearZ + 0.42);
+      extGroup.add(mainButtress);
+
+      for (const by of [6.4, 13.6, 20.15]) {
+        const bRing = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.24, 0.90), this.mats.gold);
+        bRing.position.set(bx, by, rearZ + 0.44);
+        extGroup.add(bRing);
+      }
+    }
+
+    // Upper Central Facade Cornice & Gold Frieze at y = 20.4m (between the Twin Bell Towers)
+    const centralTopCornice = new THREE.Mesh(
+      new THREE.BoxGeometry(15.2, 0.48, 0.86),
+      this.mats.stoneLight
+    );
+    centralTopCornice.position.set(0, 20.42, rearZ + 0.42);
+    extGroup.add(centralTopCornice);
+
+    const centralTopGoldTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(15.3, 0.16, 0.92),
+      this.mats.gold
+    );
+    centralTopGoldTrim.position.set(0, 20.72, rearZ + 0.44);
+    extGroup.add(centralTopGoldTrim);
+
+    // ========================================================================
+    // 4. TWIN MONUMENTAL GOTHIC BELL TOWERS (HAI THÁP CHUÔNG ĐÔI UY NGHI, x = ±10.45, HEIGHT 40.4m!)
+    // ========================================================================
+    for (const side of [-1, 1]) {
+      const tx = side * 10.45;
+      const towerFrontZ = rearZ + 0.92; // 33.72m (steps forward boldly into courtyard)
+      const towerMidZ = 31.12;          // 3D square center for upper tower stages (z = 28.52..33.72)
+      const tw = 5.9;
+      const td = 5.2;
+
+      // 4A. Lower Brick-Clad Tower Façade Projection (y = 0..14.4m, z = 32.86..33.72 so interior wall & side aisle have zero overlap!)
+      const lowerShaft = new THREE.Mesh(
+        new THREE.BoxGeometry(tw, 14.4, 0.86),
+        this.mats.wallRich
+      );
+      lowerShaft.position.set(tx, 7.2, rearZ + 0.49);
+      lowerShaft.castShadow = true;
+      lowerShaft.receiveShadow = true;
+      extGroup.add(lowerShaft);
+
+      // 4B. Mid Brick-Clad 3D Square Tower Shaft rising above Side-Aisle Roof (y = 14.4..24.2m)
+      const midShaft = new THREE.Mesh(
+        new THREE.BoxGeometry(tw, 9.8, td),
+        this.mats.wallRich
+      );
+      midShaft.position.set(tx, 19.3, towerMidZ);
+      midShaft.castShadow = true;
+      midShaft.receiveShadow = true;
+      extGroup.add(midShaft);
+
+      // Dressed Limestone Ashlar Corner Buttresses / Quoins on all 4 corners of the Bell Tower (y = 0..28.8m)
+      const frontCornerX = [-tw * 0.46, tw * 0.46];
+      for (const cxOff of frontCornerX) {
+        // Full-height front stepped stone buttresses (y = 0..28.8m)
+        const fButtress = new THREE.Mesh(
+          new THREE.BoxGeometry(0.88, 28.8, 0.92),
+          this.mats.stoneLight
+        );
+        fButtress.position.set(tx + cxOff, 14.4, towerFrontZ - 0.12);
+        extGroup.add(fButtress);
+
+        // Rear corner stone buttresses above roof (y = 14.4..28.8m)
+        const rButtress = new THREE.Mesh(
+          new THREE.BoxGeometry(0.88, 14.4, 0.92),
+          this.mats.stoneLight
+        );
+        rButtress.position.set(tx + cxOff, 21.6, towerMidZ - td * 0.46);
+        extGroup.add(rButtress);
+      }
+
+      // Horizontal Stone & Gold Belt Courses around the Bell Tower at y = 6.4, 13.6, 20.6, 24.2m
+      for (const tierY of [6.4, 13.6, 20.6, 24.2]) {
+        const isFullSquare = tierY >= 13.6;
+        const cDepth = isFullSquare ? td + 0.56 : 1.48;
+        const cZ = isFullSquare ? towerMidZ : rearZ + 0.38;
+
+        const stoneCourse = new THREE.Mesh(
+          new THREE.BoxGeometry(tw + 0.58, 0.42, cDepth),
+          this.mats.stoneLight
+        );
+        stoneCourse.position.set(tx, tierY, cZ);
+        extGroup.add(stoneCourse);
+
+        const goldCourse = new THREE.Mesh(
+          new THREE.BoxGeometry(tw + 0.68, 0.16, cDepth + 0.10),
+          this.mats.gold
+        );
+        goldCourse.position.set(tx, tierY + 0.24, cZ);
+        extGroup.add(goldCourse);
+      }
+
+      // 4C. Stained-Glass Lancet Windows on Bell Tower Tiers 1, 2 & 3
+      // Tier 1 (y = 3.3m): Grand arched stained-glass window on front face (+Z)
+      this.buildStainedLancetWindow(
+        tx,
+        3.3,
+        towerFrontZ + 0.04,
+        0,
+        1.55,
+        3.6,
+        side === -1 ? this.textures.glassMarian : this.textures.glassAmber
+      );
+
+      // Tier 2 (y = 9.9m): Twin Gothic stained-glass lancets on front face (+Z)
+      for (const lxOff of [-1.08, 1.08]) {
+        this.buildStainedLancetWindow(
+          tx + lxOff,
+          9.9,
+          towerFrontZ + 0.04,
+          0,
+          1.12,
+          4.1,
+          side === -1 ? this.textures.glassRoyal : this.textures.glassRose
+        );
+      }
+
+      // Tier 3 (y = 17.0m): Twin Gothic stained-glass lancets on front face (+Z) and outer side face (±X)
+      for (const lxOff of [-1.08, 1.08]) {
+        this.buildStainedLancetWindow(
+          tx + lxOff,
+          17.0,
+          towerFrontZ + 0.04,
+          0,
+          1.12,
+          4.2,
+          this.textures.glassEmerald
+        );
+        this.buildStainedLancetWindow(
+          tx + side * (tw * 0.5 + 0.04),
+          17.0,
+          towerMidZ + lxOff,
+          side === -1 ? -Math.PI / 2 : Math.PI / 2,
+          1.08,
+          4.1,
+          this.textures.glassAmber
+        );
+      }
+
+      // 4D. Tier 4 — Illuminated Roman-Numeral Cathedral Clock Stage (y = 20.6..24.2m)
+      const clockY = 22.45;
+      const clockFaces = [
+        { x: tx, y: clockY, z: towerFrontZ + 0.06, rotY: 0 },
+        { x: tx + side * (tw * 0.5 + 0.06), y: clockY, z: towerMidZ, rotY: side * (Math.PI / 2) },
+        { x: tx - side * (tw * 0.5 + 0.06), y: clockY, z: towerMidZ, rotY: -side * (Math.PI / 2) }
+      ];
+      for (const cf of clockFaces) {
+        const cg = new THREE.Group();
+        cg.position.set(cf.x, cf.y, cf.z);
+        cg.rotation.y = cf.rotY;
+
+        const bezelStone = new THREE.Mesh(
+          new THREE.TorusGeometry(1.38, 0.14, 10, 24),
+          this.mats.stoneLight
+        );
+        cg.add(bezelStone);
+
+        const bezelGold = new THREE.Mesh(
+          new THREE.TorusGeometry(1.26, 0.09, 10, 24),
+          this.mats.brightGold
+        );
+        bezelGold.position.z = 0.05;
+        cg.add(bezelGold);
+
+        const dial = new THREE.Mesh(new THREE.CircleGeometry(1.24, 24), clockMat);
+        dial.position.z = 0.06;
+        cg.add(dial);
+
+        extGroup.add(cg);
+
+        // Dynamic 3D Hour & Minute Hands synced to in-game clock time
+        const handsRoot = new THREE.Group();
+        handsRoot.position.set(cf.x, cf.y, cf.z);
+        handsRoot.rotation.y = cf.rotY;
+
+        const hourHandPivot = new THREE.Group();
+        hourHandPivot.position.z = 0.09;
+        const hourShaft = new THREE.Mesh(
+          new THREE.BoxGeometry(0.09, 0.62, 0.025),
+          this.mats.darkWalnut
+        );
+        hourShaft.position.y = 0.24;
+        hourHandPivot.add(hourShaft);
+        const hourTip = new THREE.Mesh(
+          new THREE.ConeGeometry(0.085, 0.22, 4),
+          this.mats.brightGold
+        );
+        hourTip.rotation.y = Math.PI / 4;
+        hourTip.position.y = 0.58;
+        hourHandPivot.add(hourTip);
+        handsRoot.add(hourHandPivot);
+
+        const minuteHandPivot = new THREE.Group();
+        minuteHandPivot.position.z = 0.115;
+        const minuteShaft = new THREE.Mesh(
+          new THREE.BoxGeometry(0.065, 0.88, 0.025),
+          this.mats.darkWalnut
+        );
+        minuteShaft.position.y = 0.36;
+        minuteHandPivot.add(minuteShaft);
+        const minuteTip = new THREE.Mesh(
+          new THREE.ConeGeometry(0.068, 0.22, 4),
+          this.mats.brightGold
+        );
+        minuteTip.rotation.y = Math.PI / 4;
+        minuteTip.position.y = 0.84;
+        minuteHandPivot.add(minuteTip);
+        handsRoot.add(minuteHandPivot);
+
+        const centerPin = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.09, 0.09, 0.06, 12),
+          this.mats.brightGold
+        );
+        centerPin.rotation.x = Math.PI / 2;
+        centerPin.position.z = 0.125;
+        handsRoot.add(centerPin);
+
+        this.root.add(handsRoot);
+        this.clockHandSets.push({ hourHandPivot, minuteHandPivot });
+      }
+
+      // 4E. Tier 5 — Open Arched Gothic Belfry & Hanging Bronze-Gold Church Bells (Lầu Chuông, y = 24.2..28.8m)
+      // Recessed dark resonant core so the golden bells stand out with high contrast inside the open arches
+      const belfryCore = new THREE.Mesh(
+        new THREE.BoxGeometry(tw - 1.35, 4.3, td - 1.95),
+        belfryCoreMat
+      );
+      belfryCore.position.set(tx, 26.5, towerMidZ - 0.18);
+      extGroup.add(belfryCore);
+
+      // Central brick & stone mullion piers on all 4 faces + Top Belfry Arcade Lintel Wall
+      const belfryTopWall = new THREE.Mesh(
+        new THREE.BoxGeometry(tw, 0.95, td),
+        this.mats.wallRich
+      );
+      belfryTopWall.position.set(tx, 28.32, towerMidZ);
+      extGroup.add(belfryTopWall);
+
+      for (const zSide of [-1, 1]) {
+        const fz = towerMidZ + zSide * (td * 0.46);
+        const midPier = new THREE.Mesh(
+          new THREE.BoxGeometry(0.68, 3.8, 0.68),
+          this.mats.stoneLight
+        );
+        midPier.position.set(tx, 26.2, fz);
+        extGroup.add(midPier);
+
+        // Twin Golden Belfry Arch Rings above the twin openings
+        for (const archOff of [-1.15, 1.15]) {
+          const bArch = new THREE.Mesh(
+            new THREE.TorusGeometry(0.92, 0.11, 8, 18, Math.PI),
+            this.mats.gold
+          );
+          bArch.position.set(tx + archOff, 27.15, fz + zSide * 0.22);
+          if (zSide === -1) bArch.rotation.y = Math.PI;
+          extGroup.add(bArch);
+        }
+      }
+
+      for (const xSide of [-1, 1]) {
+        const fx = tx + xSide * (tw * 0.46);
+        const sideMidPier = new THREE.Mesh(
+          new THREE.BoxGeometry(0.68, 3.8, 0.68),
+          this.mats.stoneLight
+        );
+        sideMidPier.position.set(fx, 26.2, towerMidZ);
+        extGroup.add(sideMidPier);
+      }
+
+      // Twin Gleaming Cast Bronze-Gold Church Bells (Đại Hồng Chung) hanging in the Front Belfry Arches!
+      // Built as articulated dynamic groups so they swing & vibrate realistically every hour on the hour.
+      for (const bellOffX of [-1.15, 1.15]) {
+        const bx = tx + bellOffX;
+        const bz = towerFrontZ - 0.42;
+        const by = 26.55;
+        const pivotY = by + 0.92;
+
+        // Static iron/gold axle support brackets on the belfry arch jambs
+        for (const brkSide of [-0.74, 0.74]) {
+          const axleBracket = new THREE.Mesh(
+            new THREE.BoxGeometry(0.14, 0.34, 0.36),
+            this.mats.gold
+          );
+          axleBracket.position.set(bx + brkSide, pivotY + 0.04, bz);
+          extGroup.add(axleBracket);
+        }
+
+        // Dynamic Pendulum Group pivoted at the top yoke axle (bx, pivotY, bz)
+        const bellPivotGroup = new THREE.Group();
+        bellPivotGroup.position.set(bx, pivotY, bz);
+
+        // Heavy timber & gold bell headstock yoke beam
+        const yoke = new THREE.Mesh(
+          new THREE.BoxGeometry(1.45, 0.24, 0.32),
+          this.mats.darkWalnut
+        );
+        bellPivotGroup.add(yoke);
+
+        // Gold binding straps on yoke
+        for (const strapX of [-0.36, 0.36]) {
+          const yokeStrap = new THREE.Mesh(
+            new THREE.BoxGeometry(0.10, 0.28, 0.36),
+            this.mats.brightGold
+          );
+          yokeStrap.position.set(strapX, 0, 0);
+          bellPivotGroup.add(yokeStrap);
+        }
+
+        // Traditional spoked bell-ringing wheel (Bánh đà kéo chuông) on the outer side of the yoke
+        const wheelX = bellOffX < 0 ? -0.58 : 0.58;
+        const bellWheelRim = new THREE.Mesh(
+          new THREE.TorusGeometry(0.46, 0.04, 8, 18),
+          this.mats.gold
+        );
+        bellWheelRim.rotation.y = Math.PI / 2;
+        bellWheelRim.position.set(wheelX, -0.10, 0);
+        bellPivotGroup.add(bellWheelRim);
+
+        for (let sp = 0; sp < 3; sp++) {
+          const spoke = new THREE.Mesh(
+            new THREE.BoxGeometry(0.035, 0.88, 0.035),
+            this.mats.gold
+          );
+          spoke.position.set(wheelX, -0.10, 0);
+          spoke.rotation.x = (sp * Math.PI) / 3;
+          bellPivotGroup.add(spoke);
+        }
+
+        // Bell Shell Group (vibrates with high-frequency metallic resonance when struck by the clapper)
+        const bellShellGroup = new THREE.Group();
+
+        const bellCrown = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.36, 0.34, 14),
+          bronzeBellMat
+        );
+        bellCrown.position.set(0, -0.30, 0);
+        bellShellGroup.add(bellCrown);
+
+        const bellBody = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.34, 0.74, 1.08, 18),
+          bronzeBellMat
+        );
+        bellBody.position.set(0, -0.92, 0);
+        bellShellGroup.add(bellBody);
+
+        // Ornate raised golden relief bands on the bronze bell body so swinging & vibration shimmer vividly
+        const upperReliefRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.44, 0.038, 8, 18),
+          this.mats.brightGold
+        );
+        upperReliefRing.rotation.x = Math.PI / 2;
+        upperReliefRing.position.set(0, -0.62, 0);
+        bellShellGroup.add(upperReliefRing);
+
+        const lowerReliefRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.61, 0.045, 8, 18),
+          this.mats.brightGold
+        );
+        lowerReliefRing.rotation.x = Math.PI / 2;
+        lowerReliefRing.position.set(0, -1.14, 0);
+        bellShellGroup.add(lowerReliefRing);
+
+        const bellLip = new THREE.Mesh(
+          new THREE.TorusGeometry(0.74, 0.095, 10, 20),
+          this.mats.brightGold
+        );
+        bellLip.rotation.x = Math.PI / 2;
+        bellLip.position.set(0, -1.44, 0);
+        bellShellGroup.add(bellLip);
+
+        bellPivotGroup.add(bellShellGroup);
+
+        // Articulated Clapper Group (Quả lắc chuông) pivoted inside the bell crown
+        const clapperPivot = new THREE.Group();
+        clapperPivot.position.set(0, -0.40, 0);
+
+        const clapperRod = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.035, 0.045, 1.08, 8),
+          this.mats.gold
+        );
+        clapperRod.position.set(0, -0.56, 0);
+        clapperPivot.add(clapperRod);
+
+        const clapper = new THREE.Mesh(
+          new THREE.SphereGeometry(0.18, 12, 10),
+          this.mats.brightGold
+        );
+        clapper.position.set(0, -1.16, 0);
+        clapperPivot.add(clapper);
+
+        bellPivotGroup.add(clapperPivot);
+        this.root.add(bellPivotGroup);
+
+        this.towerBells.push({
+          pivotGroup: bellPivotGroup,
+          shellGroup: bellShellGroup,
+          clapperPivot,
+          towerSide: side,
+          archSide: bellOffX < 0 ? -1 : 1,
+          bellIndex: this.towerBells.length
+        });
+      }
+
+      // Warm golden belfry glow sprite so the hanging bells shine vividly from the courtyard day & night
+      const belfryGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.textures.softGlow,
+          color: 0xffd678,
+          blending: THREE.AdditiveBlending,
+          transparent: true,
+          opacity: 0.72,
+          depthWrite: false
+        })
+      );
+      belfryGlow.scale.set(4.6, 4.6, 1);
+      belfryGlow.position.set(tx, 26.4, towerFrontZ - 0.35);
+      this.root.add(belfryGlow);
+      this.belfryGlows.push({
+        sprite: belfryGlow,
+        baseScale: 4.6,
+        baseOpacity: 0.72,
+        towerSide: side
+      });
+
+      // 4F. Tier 6 — Projecting Belfry Cornice, Golden Balustrade & 4 Corner Pinnacles (y = 28.8..33.4m)
+      const topCornice = new THREE.Mesh(
+        new THREE.BoxGeometry(tw + 0.82, 0.52, td + 0.82),
+        this.mats.stoneLight
+      );
+      topCornice.position.set(tx, 28.95, towerMidZ);
+      extGroup.add(topCornice);
+
+      const topGoldBand = new THREE.Mesh(
+        new THREE.BoxGeometry(tw + 0.92, 0.22, td + 0.92),
+        this.mats.gold
+      );
+      topGoldBand.position.set(tx, 29.32, towerMidZ);
+      extGroup.add(topGoldBand);
+
+      // 4 Corner Sculpted Gothic Pinnacles (Tháp Nhọn Góc Lầu Chuông)
+      for (const pxOff of [-tw * 0.46, tw * 0.46]) {
+        for (const pzOff of [-td * 0.46, td * 0.46]) {
+          const pinBase = new THREE.Mesh(
+            new THREE.BoxGeometry(0.92, 1.65, 0.92),
+            this.mats.stoneLight
+          );
+          pinBase.position.set(tx + pxOff, 30.05, towerMidZ + pzOff);
+          extGroup.add(pinBase);
+
+          const pinSpire = new THREE.Mesh(
+            new THREE.ConeGeometry(0.64, 2.35, 4),
+            this.mats.gold
+          );
+          pinSpire.rotation.y = Math.PI / 4;
+          pinSpire.position.set(tx + pxOff, 32.05, towerMidZ + pzOff);
+          extGroup.add(pinSpire);
+        }
+      }
+
+      // 4G. Tier 7 — Octagonal Lantern Drum, Soaring 8-Sided Gothic Spire & Blazing Golden Cross (y = 29.2..40.5m)
+      const lanternDrum = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.18, 2.38, 3.1, 8),
+        this.mats.wallRich
+      );
+      lanternDrum.position.set(tx, 30.75, towerMidZ);
+      extGroup.add(lanternDrum);
+
+      const lanternRing = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.38, 2.38, 0.34, 8),
+        this.mats.gold
+      );
+      lanternRing.position.set(tx, 32.35, towerMidZ);
+      extGroup.add(lanternRing);
+
+      for (let i = 0; i < 8; i++) {
+        const ang = (i * Math.PI) / 4 + Math.PI / 8;
+        const ribCol = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.13, 3.2, 8),
+          this.mats.stoneLight
+        );
+        ribCol.position.set(
+          tx + Math.sin(ang) * 2.28,
+          30.75,
+          towerMidZ + Math.cos(ang) * 2.28
+        );
+        extGroup.add(ribCol);
+      }
+
+      // Soaring 8-Sided Slate-Blue & Gold Ribbed Gothic Spire (y = 32.4..38.8m)
+      const spireCone = new THREE.Mesh(
+        new THREE.ConeGeometry(2.28, 6.5, 8),
+        this.mats.roofSlate
+      );
+      spireCone.position.set(tx, 35.65, towerMidZ);
+      spireCone.castShadow = true;
+      extGroup.add(spireCone);
+
+      const spireMidBand = new THREE.Mesh(
+        new THREE.TorusGeometry(1.18, 0.09, 8, 16),
+        this.mats.gold
+      );
+      spireMidBand.rotation.x = Math.PI / 2;
+      spireMidBand.position.set(tx, 35.5, towerMidZ);
+      extGroup.add(spireMidBand);
+
+      // 8 Golden Spire Corner Ribs converging to the apex
+      for (let i = 0; i < 8; i++) {
+        const ang = (i * Math.PI) / 4;
+        const dx = Math.sin(ang) * 1.12;
+        const dz = Math.cos(ang) * 1.12;
+        const spireRib = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.035, 0.08, 6.75, 6),
+          this.mats.gold
+        );
+        spireRib.position.set(tx + dx, 35.6, towerMidZ + dz);
+        spireRib.rotation.z = Math.sin(ang) * 0.32;
+        spireRib.rotation.x = -Math.cos(ang) * 0.32;
+        extGroup.add(spireRib);
+      }
+
+      // Golden Orb, Monumental Bell-Tower Cross & Celestial Halo at y = 38.9..40.6m
+      const spireOrb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32, 12, 10),
+        this.mats.brightGold
+      );
+      spireOrb.position.set(tx, 38.95, towerMidZ);
+      extGroup.add(spireOrb);
+
+      const spireCrossV = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 1.85, 0.22),
+        this.mats.brightGold
+      );
+      spireCrossV.position.set(tx, 39.95, towerMidZ);
+      extGroup.add(spireCrossV);
+
+      const spireCrossH = new THREE.Mesh(
+        new THREE.BoxGeometry(1.18, 0.22, 0.22),
+        this.mats.brightGold
+      );
+      spireCrossH.position.set(tx, 40.22, towerMidZ);
+      extGroup.add(spireCrossH);
+
+      const spireHalo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.textures.softGlow,
+          color: 0xffe494,
+          blending: THREE.AdditiveBlending,
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false
+        })
+      );
+      spireHalo.scale.set(4.2, 4.2, 1);
+      spireHalo.position.set(tx, 40.05, towerMidZ);
+      this.root.add(spireHalo);
+    }
+
+    this.batchStaticGroup(extGroup);
+  }
+
+  // ==========================================================================
   // 5B. CONTINUOUS SKY DOME, TWINKLING STARS & SUN / MOON CELESTIAL SYSTEM
   // ==========================================================================
   buildSkyDomeAndCelestialBodies() {
@@ -1258,8 +2707,8 @@ export class CathedralEnvironment {
       `
     });
 
-    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(136, 32, 20), skyMat);
-    this.skyDome.position.set(0, 0, 14);
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(220, 32, 20), skyMat);
+    this.skyDome.position.set(0, 0, 24);
     this.skyDome.renderOrder = -10;
     this.root.add(this.skyDome);
 
@@ -1270,10 +2719,10 @@ export class CathedralEnvironment {
       const theta = Math.random() * Math.PI * 2;
       const u = 0.14 + Math.random() * 0.86; // Above horizon
       const rHoriz = Math.sqrt(Math.max(0, 1 - u * u));
-      const rad = 122;
+      const rad = 195;
       starPos[i * 3] = Math.cos(theta) * rHoriz * rad;
       starPos[i * 3 + 1] = u * rad;
-      starPos[i * 3 + 2] = 14 + Math.sin(theta) * rHoriz * rad;
+      starPos[i * 3 + 2] = 24 + Math.sin(theta) * rHoriz * rad;
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
@@ -1336,113 +2785,221 @@ export class CathedralEnvironment {
   }
 
   // ==========================================================================
-  // 5C. EXTERIOR COURTYARD PLAZA, HANG ĐÁ BÊLEM & TWINKLING STRING LIGHTS
+  // 5C. EXPANSIVE EXTERIOR COURTYARD PLAZA, HANG ĐÁ BÊLEM & TWINKLING STRING LIGHTS
   // ==========================================================================
   buildExteriorCourtyardAndNativityGrotto() {
     const courtyardGroup = new THREE.Group();
 
-    // 1. Wide Green Park Lawn & Paved Stone Courtyard Plaza (z = 32.8..50.5)
+    // 1. Vast Green Park Lawn (240m × 240m) & Monumental Paved Stone Courtyard Plaza (56m wide × 38m deep, z = 32.8..70.8)
     const lawnMat = new THREE.MeshStandardMaterial({
       color: 0x1e3d24,
       emissive: 0x09170c,
       emissiveIntensity: 0.22,
       roughness: 0.88
     });
-    const outerLawn = new THREE.Mesh(new THREE.PlaneGeometry(92, 92), lawnMat);
+    const outerLawn = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), lawnMat);
     outerLawn.rotation.x = -Math.PI / 2;
-    outerLawn.position.set(0, -0.05, 18.0);
+    outerLawn.position.set(0, -0.05, 28.0);
     outerLawn.receiveShadow = true;
     this.root.add(outerLawn);
 
+    const plazaMarbleTex = this.textures.marble.clone();
+    plazaMarbleTex.wrapS = THREE.RepeatWrapping;
+    plazaMarbleTex.wrapT = THREE.RepeatWrapping;
+    plazaMarbleTex.repeat.set(22, 15);
+    plazaMarbleTex.needsUpdate = true;
+
     const plazaMat = new THREE.MeshStandardMaterial({
-      map: this.textures.marble,
+      map: plazaMarbleTex,
       color: 0xdfc9a6,
       roughness: 0.42,
       metalness: 0.06
     });
-    const plazaFloor = new THREE.Mesh(new THREE.PlaneGeometry(34.4, 17.6), plazaMat);
+    const plazaFloor = new THREE.Mesh(new THREE.PlaneGeometry(56.0, 38.0), plazaMat);
     plazaFloor.rotation.x = -Math.PI / 2;
-    plazaFloor.position.set(0, -0.004, 41.6);
+    plazaFloor.position.set(0, -0.004, 51.8);
     plazaFloor.receiveShadow = true;
     this.root.add(plazaFloor);
 
-    // Outdoor Red Carpet Runner leading from Central Portal (z=31.8) to Courtyard Junction (z=42.6)
+    // Outdoor Processional Red Carpet Runner leading from Central Portal (z=31.8) to South Courtyard Gate (z=67.8)
     const extCarpetMat = new THREE.MeshStandardMaterial({
       map: this.textures.redCarpet,
       roughness: 0.76,
       metalness: 0.05
     });
-    const extCarpet = new THREE.Mesh(new THREE.PlaneGeometry(2.86, 10.8), extCarpetMat);
+    const extCarpet = new THREE.Mesh(new THREE.PlaneGeometry(3.16, 36.0), extCarpetMat);
     extCarpet.rotation.x = -Math.PI / 2;
-    extCarpet.position.set(0, 0.014, 37.2);
+    extCarpet.position.set(0, 0.014, 49.8);
     extCarpet.receiveShadow = true;
     this.root.add(extCarpet);
 
-    for (const side of [-1.44, 1.44]) {
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.022, 10.8), this.mats.gold);
-      trim.position.set(side, 0.016, 37.2);
+    for (const side of [-1.59, 1.59]) {
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.022, 36.0), this.mats.gold);
+      trim.position.set(side, 0.016, 49.8);
       courtyardGroup.add(trim);
     }
 
-    // Transverse Red Carpet Branch turning right (+X) toward Hang Đá Bêlem (x = 0..8.5, z = 41.2)
-    const grottoCarpetBranch = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 2.68), extCarpetMat);
+    // Transverse Red Carpet Branch turning right (+X) toward Hang Đá Bêlem (x = 0..16.2, z = 46.5)
+    const grottoCarpetBranch = new THREE.Mesh(new THREE.PlaneGeometry(16.2, 2.86), extCarpetMat);
     grottoCarpetBranch.rotation.x = -Math.PI / 2;
-    grottoCarpetBranch.position.set(4.25, 0.015, 41.2);
+    grottoCarpetBranch.position.set(8.1, 0.015, 46.5);
     grottoCarpetBranch.receiveShadow = true;
     this.root.add(grottoCarpetBranch);
 
-    for (const zSide of [-1.35, 1.35]) {
-      const bTrim = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.022, 0.05), this.mats.gold);
-      bTrim.position.set(4.95, 0.017, 41.2 + zSide);
+    for (const zSide of [-1.44, 1.44]) {
+      const bTrim = new THREE.Mesh(new THREE.BoxGeometry(14.6, 0.022, 0.05), this.mats.gold);
+      bTrim.position.set(8.8, 0.017, 46.5 + zSide);
       courtyardGroup.add(bTrim);
     }
 
-    // Inlaid Compass Medallion at the Courtyard Carpet Junction (x = 0, z = 41.2)
-    const extMedallion = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.4, 4.4),
-      new THREE.MeshStandardMaterial({
-        map: this.textures.crossingMedallion,
-        transparent: true,
-        roughness: 0.28,
-        metalness: 0.2
-      })
-    );
+    // Transverse Red Carpet Branch turning left (-X) toward Nhà Sinh Hoạt Giáo Xứ (x = -16.2..0, z = 46.5)
+    const hallCarpetBranch = new THREE.Mesh(new THREE.PlaneGeometry(16.2, 2.86), extCarpetMat);
+    hallCarpetBranch.rotation.x = -Math.PI / 2;
+    hallCarpetBranch.position.set(-8.1, 0.015, 46.5);
+    hallCarpetBranch.receiveShadow = true;
+    this.root.add(hallCarpetBranch);
+
+    for (const zSide of [-1.44, 1.44]) {
+      const hTrim = new THREE.Mesh(new THREE.BoxGeometry(14.6, 0.022, 0.05), this.mats.gold);
+      hTrim.position.set(-8.8, 0.017, 46.5 + zSide);
+      courtyardGroup.add(hTrim);
+    }
+
+    // Twin Inlaid Compass Medallions on the Grand Courtyard Plaza (x = 0, z = 46.5 & z = 60.5)
+    const medallionMat = new THREE.MeshStandardMaterial({
+      map: this.textures.crossingMedallion,
+      transparent: true,
+      roughness: 0.28,
+      metalness: 0.2
+    });
+    const extMedallion = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), medallionMat);
     extMedallion.rotation.x = -Math.PI / 2;
-    extMedallion.position.set(0, 0.018, 41.2);
+    extMedallion.position.set(0, 0.018, 46.5);
     this.root.add(extMedallion);
 
-    // 2. Courtyard Ornamental Stone & Gold Perimeter Fence (x = ±16.6, z = 33.2..49.2 & back z = 49.2)
+    const extMedallionSouth = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), medallionMat);
+    extMedallionSouth.rotation.x = -Math.PI / 2;
+    extMedallionSouth.position.set(0, 0.018, 60.5);
+    this.root.add(extMedallionSouth);
+
+    // 2. Grand Courtyard Ornamental Stone & Gold Perimeter Fence (x = ±27.2, z = 33.2..69.6) & South Entrance Gate Arch
     const ironMat = new THREE.MeshStandardMaterial({
       color: 0x22262e,
       roughness: 0.42,
       metalness: 0.76
     });
     for (const side of [-1, 1]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 16.0), this.mats.gold);
-      rail.position.set(side * 16.6, 1.45, 41.2);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 36.4), this.mats.gold);
+      rail.position.set(side * 27.2, 1.45, 51.4);
       courtyardGroup.add(rail);
 
-      const lowWall = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 16.0), this.mats.stoneWarm);
-      lowWall.position.set(side * 16.6, 0.24, 41.2);
+      const lowWall = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.52, 36.4), this.mats.stoneWarm);
+      lowWall.position.set(side * 27.2, 0.26, 51.4);
       courtyardGroup.add(lowWall);
 
-      for (let fz = 34.0; fz <= 49.2; fz += 3.8) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.72, 0.58), this.mats.stoneLight);
-        post.position.set(side * 16.6, 0.86, fz);
+      for (let fz = 34.0; fz <= 69.6; fz += 4.45) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.78, 0.62), this.mats.stoneLight);
+        post.position.set(side * 27.2, 0.89, fz);
         courtyardGroup.add(post);
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), this.mats.gold);
-        cap.position.set(side * 16.6, 1.84, fz);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), this.mats.gold);
+        cap.position.set(side * 27.2, 1.90, fz);
         courtyardGroup.add(cap);
       }
-    }
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(33.6, 0.52, 0.44), this.mats.stoneWarm);
-    backWall.position.set(0, 0.26, 49.2);
-    courtyardGroup.add(backWall);
-    const backRail = new THREE.Mesh(new THREE.BoxGeometry(33.4, 0.12, 0.14), this.mats.gold);
-    backRail.position.set(0, 1.45, 49.2);
-    courtyardGroup.add(backRail);
 
-    // 3. 6 Warm Vintage Courtyard Streetlamps flanking the courtyard & path to Hang Đá Bêlem
+      // South Perimeter Fence Wings (leaving a 7.2m wide Grand Entrance Gate at x ∈ [-3.6, +3.6])
+      const backWingW = 23.6;
+      const backWingX = side * (3.6 + backWingW * 0.5);
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(backWingW, 0.52, 0.46), this.mats.stoneWarm);
+      backWall.position.set(backWingX, 0.26, 69.6);
+      courtyardGroup.add(backWall);
+
+      const backRail = new THREE.Mesh(new THREE.BoxGeometry(backWingW, 0.12, 0.14), this.mats.gold);
+      backRail.position.set(backWingX, 1.45, 69.6);
+      courtyardGroup.add(backRail);
+
+      for (let bx = 8.0; bx <= 24.0; bx += 5.2) {
+        const bPost = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.78, 0.62), this.mats.stoneLight);
+        bPost.position.set(side * bx, 0.89, 69.6);
+        courtyardGroup.add(bPost);
+        const bCap = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), this.mats.gold);
+        bCap.position.set(side * bx, 1.90, 69.6);
+        courtyardGroup.add(bCap);
+      }
+
+      // Monumental Brick & Stone Courtyard Entrance Gate Pillars at (side * 3.8, 69.6)
+      const gatePillar = new THREE.Mesh(new THREE.BoxGeometry(1.24, 5.85, 1.24), this.mats.wallRich);
+      gatePillar.position.set(side * 3.8, 2.925, 69.6);
+      gatePillar.castShadow = true;
+      gatePillar.receiveShadow = true;
+      courtyardGroup.add(gatePillar);
+
+      // 4 Dressed Limestone Corner Quoins / Pilasters framing each Gate Pillar
+      for (const qx of [-0.54, 0.54]) {
+        for (const qz of [-0.54, 0.54]) {
+          const quoin = new THREE.Mesh(
+            new THREE.BoxGeometry(0.24, 5.15, 0.24),
+            this.mats.stoneLight
+          );
+          quoin.position.set(side * 3.8 + qx, 3.25, 69.6 + qz);
+          courtyardGroup.add(quoin);
+        }
+      }
+
+      // 3 Horizontal Stone & Gold Belt Moldings around the Gate Pillar
+      for (const bandY of [2.15, 3.85, 5.45]) {
+        const stoneBand = new THREE.Mesh(
+          new THREE.BoxGeometry(1.42, 0.24, 1.42),
+          this.mats.stoneLight
+        );
+        stoneBand.position.set(side * 3.8, bandY, 69.6);
+        courtyardGroup.add(stoneBand);
+
+        const goldBand = new THREE.Mesh(
+          new THREE.BoxGeometry(1.46, 0.10, 1.46),
+          this.mats.gold
+        );
+        goldBand.position.set(side * 3.8, bandY + 0.14, 69.6);
+        courtyardGroup.add(goldBand);
+      }
+
+      const gatePlinth = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.72, 1.50), this.mats.stoneLight);
+      gatePlinth.position.set(side * 3.8, 0.36, 69.6);
+      courtyardGroup.add(gatePlinth);
+
+      const gateBaseGold = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.12, 1.54), this.mats.gold);
+      gateBaseGold.position.set(side * 3.8, 0.75, 69.6);
+      courtyardGroup.add(gateBaseGold);
+
+      const gateCap = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.40, 1.52), this.mats.gold);
+      gateCap.position.set(side * 3.8, 5.95, 69.6);
+      courtyardGroup.add(gateCap);
+
+      const gateSpire = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.52, 4), this.mats.gold);
+      gateSpire.rotation.y = Math.PI / 4;
+      gateSpire.position.set(side * 3.8, 6.90, 69.6);
+      courtyardGroup.add(gateSpire);
+    }
+
+    // Golden Arch & Cross crowning the South Courtyard Entrance Gate (z = 69.6)
+    const gateArchBeam = new THREE.Mesh(new THREE.BoxGeometry(8.9, 0.46, 0.72), this.mats.gold);
+    gateArchBeam.position.set(0, 6.12, 69.6);
+    courtyardGroup.add(gateArchBeam);
+
+    const gateArchStoneFrieze = new THREE.Mesh(
+      new THREE.BoxGeometry(6.35, 0.24, 0.56),
+      this.mats.stoneLight
+    );
+    gateArchStoneFrieze.position.set(0, 5.78, 69.6);
+    courtyardGroup.add(gateArchStoneFrieze);
+
+    const gateCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.75, 0.22), this.mats.brightGold);
+    gateCrossV.position.set(0, 7.16, 69.6);
+    courtyardGroup.add(gateCrossV);
+    const gateCrossH = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.22, 0.22), this.mats.brightGold);
+    gateCrossH.position.set(0, 7.42, 69.6);
+    courtyardGroup.add(gateCrossH);
+
+    // 3. 10 Warm Vintage Courtyard Streetlamps lining the Grand Avenue & Cross-Walks
     const lampGlassMat = new THREE.MeshStandardMaterial({
       color: 0xfff2c2,
       emissive: 0xffb84d,
@@ -1450,12 +3007,18 @@ export class CathedralEnvironment {
       roughness: 0.18
     });
     const lampPositions = [
-      { x: -4.8, z: 35.6 },
-      { x: 4.8, z: 35.6 },
-      { x: -4.8, z: 41.2 },
-      { x: 4.8, z: 38.2 },
-      { x: 4.8, z: 44.2 },
-      { x: -8.8, z: 45.6 }
+      { x: -5.4, z: 36.8 },
+      { x: 5.4, z: 36.8 },
+      { x: -5.4, z: 42.5 },
+      { x: 5.4, z: 42.5 },
+      { x: -5.4, z: 50.5 },
+      { x: 5.4, z: 50.5 },
+      { x: -5.4, z: 57.8 },
+      { x: 5.4, z: 57.8 },
+      { x: -5.4, z: 65.0 },
+      { x: 5.4, z: 65.0 },
+      { x: -12.6, z: 42.8 },
+      { x: 12.6, z: 42.8 }
     ];
     for (const lp of lampPositions) {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 3.8, 10), ironMat);
@@ -1490,17 +3053,20 @@ export class CathedralEnvironment {
       this.courtyardLanternHalos.push(halo);
     }
 
+    // 3B. 10 Sculpted Granite & Marble Courtyard Stone Benches (Ghế Đá Hoa Cương Sân Nhà Thờ — 30 Chỗ Ngồi)
+    this.buildCourtyardStoneBenches(courtyardGroup);
+
     // ========================================================================
-    // 4. MONUMENTAL HANG ĐÁ BÊLEM ON THE RIGHT COURTYARD (x=12.2, z=41.2, FACING -X INTO PLAZA)
+    // 4. MONUMENTAL HANG ĐÁ BÊLEM ON THE RIGHT COURTYARD (x=19.8, z=46.5, FACING -X INTO GRAND PLAZA)
     // ========================================================================
     // Local Grotto space (lx, ly, lz) with rotation.y = -Math.PI / 2:
     //   lz > 0 = Open Front Arch facing -X (into the courtyard plaza)
     //   lz < 0 = Solid Back Cave Wall at +X (along the right side of the courtyard)
-    //   lx < 0 = Left side when viewing the Grotto (world z < 41.2)
-    //   lx > 0 = Right side when viewing the Grotto (world z > 41.2)
+    //   lx < 0 = Left side when viewing the Grotto (world z < 46.5)
+    //   lx > 0 = Right side when viewing the Grotto (world z > 46.5)
     //   World transform: wx = grottoCX - lz, wy = ly, wz = grottoCZ + lx
-    const grottoCX = 12.2;
-    const grottoCZ = 41.2;
+    const grottoCX = 19.8;
+    const grottoCZ = 46.5;
     const grottoRotY = -Math.PI / 2;
     const toWorldGrotto = (lx, ly, lz) => ({
       x: grottoCX - lz,
@@ -1864,17 +3430,22 @@ export class CathedralEnvironment {
     this.grottoPointLights.push({ light: grottoPlazaLight, base: 4.8, phase: 1.9 });
 
     // ========================================================================
-    // 6. 6 HIGH-RES 3D CROSSED-PLANE CHRISTMAS PINE TREES & GROTTO PRAYER RAIL
+    // 6. 10 HIGH-RES 3D CROSSED-PLANE CHRISTMAS PINE TREES & GROTTO PRAYER RAIL
     // ========================================================================
     const treeConfigs = [
-      // 4 Christmas Pine Trees flanking the right-side Hang Đá Bêlem
-      { x: 10.65, z: 35.55, h: 4.9, faceY: -Math.PI / 2 },
-      { x: 10.65, z: 46.85, h: 4.9, faceY: -Math.PI / 2 },
-      { x: 11.85, z: 34.05, h: 5.5, faceY: -Math.PI / 2 },
-      { x: 11.85, z: 48.15, h: 5.5, faceY: -Math.PI / 2 },
-      // 2 Festive Christmas Pine Trees framing the left side of the courtyard
-      { x: -11.8, z: 36.6, h: 5.1, faceY: Math.PI / 2 },
-      { x: -11.8, z: 45.4, h: 5.1, faceY: Math.PI / 2 }
+      // 4 Christmas Pine Trees flanking the right-side Hang Đá Bêlem (grottoCX = 19.8, grottoCZ = 46.5)
+      { x: 18.25, z: 40.85, h: 4.9, faceY: -Math.PI / 2 },
+      { x: 18.25, z: 52.15, h: 4.9, faceY: -Math.PI / 2 },
+      { x: 19.45, z: 39.35, h: 5.5, faceY: -Math.PI / 2 },
+      { x: 19.45, z: 53.45, h: 5.5, faceY: -Math.PI / 2 },
+      // 2 Festive Christmas Pine Trees flanking the Left-side Parish Community House ("Nhà Sinh Hoạt Giáo Xứ")
+      { x: -14.2, z: 36.4, h: 5.4, faceY: Math.PI / 2 },
+      { x: -14.2, z: 56.6, h: 5.4, faceY: Math.PI / 2 },
+      // 4 Grand Courtyard Plaza Corner Pine Trees framing the wide expanse
+      { x: 23.8, z: 36.2, h: 5.6, faceY: -Math.PI / 4 },
+      { x: -23.8, z: 36.2, h: 5.6, faceY: Math.PI / 4 },
+      { x: 23.8, z: 64.2, h: 5.6, faceY: -Math.PI / 4 },
+      { x: -23.8, z: 64.2, h: 5.6, faceY: Math.PI / 4 }
     ];
     for (const tc of treeConfigs) {
       const treeW = tc.h * 0.64;
@@ -1919,6 +3490,143 @@ export class CathedralEnvironment {
 
       this.grottoKneelPositions.push({ x: kp.x, y: 0, z: kp.z });
     });
+
+    // 6B. Ornate 3D Grotto Offering & Charity Box (Hòm Công Đức Hang Đá Bêlem — Clickable to Donate)
+    const gBoxWorld = toWorldGrotto(1.52, 0, 3.12); // wx = 9.08, wz = 42.72 (right-front of Grotto entrance)
+    const gBoxGroup = new THREE.Group();
+    gBoxGroup.position.set(gBoxWorld.x, 0, gBoxWorld.z);
+    gBoxGroup.rotation.y = grottoRotY - 0.16; // Faces -X into courtyard, angled slightly toward viewer
+
+    const gbPlinthLower = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.11, 0.68), this.mats.marbleCream);
+    gbPlinthLower.position.y = 0.055;
+    gbPlinthLower.receiveShadow = true;
+    gBoxGroup.add(gbPlinthLower);
+
+    const gbPlinthUpper = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.10, 0.58), this.mats.gold);
+    gbPlinthUpper.position.y = 0.16;
+    gBoxGroup.add(gbPlinthUpper);
+
+    const gbBody = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.96, 0.48), this.mats.darkWalnut);
+    gbBody.position.y = 0.69;
+    gbBody.castShadow = true;
+    gbBody.receiveShadow = true;
+    gbBody.userData.isGrottoDonationBox = true;
+    gBoxGroup.add(gbBody);
+    this.grottoDonationBoxHitMeshes.push(gbBody);
+
+    const gbCrimsonInset = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.90, 0.44), this.mats.crimsonVelvet);
+    gbCrimsonInset.position.y = 0.69;
+    gBoxGroup.add(gbCrimsonInset);
+
+    for (const sx of [-0.37, 0.37]) {
+      for (const sz of [-0.23, 0.23]) {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.98, 10), this.mats.gold);
+        col.position.set(sx, 0.69, sz);
+        gBoxGroup.add(col);
+      }
+    }
+
+    // Treasure Chest Lid & Golden Coin Slot on Top
+    const gbLidBase = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.12, 0.56), this.mats.gold);
+    gbLidBase.position.y = 1.22;
+    gbLidBase.userData.isGrottoDonationBox = true;
+    gBoxGroup.add(gbLidBase);
+    this.grottoDonationBoxHitMeshes.push(gbLidBase);
+
+    const gbLidCrown = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.08, 0.44), this.mats.crimsonVelvet);
+    gbLidCrown.position.y = 1.31;
+    gBoxGroup.add(gbLidCrown);
+
+    const gbSlotRim = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.025, 0.11), this.mats.brightGold);
+    gbSlotRim.position.y = 1.355;
+    gBoxGroup.add(gbSlotRim);
+
+    const gbSlotHole = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.03, 0.038),
+      new THREE.MeshBasicMaterial({ color: 0x0b0503 })
+    );
+    gbSlotHole.position.y = 1.362;
+    gBoxGroup.add(gbSlotHole);
+
+    // Front Illuminated Plaque ("HÒM CÔNG ĐỨC • BẤM ĐỂ CÔNG ĐỨC")
+    const gbPlaqueMat = new THREE.MeshStandardMaterial({
+      map: this.textures.grottoDonationBox,
+      emissiveMap: this.textures.grottoDonationBox,
+      emissive: 0xffdf9a,
+      emissiveIntensity: 0.78,
+      roughness: 0.28,
+      metalness: 0.14
+    });
+    const gbPlaqueMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.84), gbPlaqueMat);
+    gbPlaqueMesh.position.set(0, 0.69, 0.246);
+    gbPlaqueMesh.userData.isGrottoDonationBox = true;
+    gBoxGroup.add(gbPlaqueMesh);
+    this.grottoDonationBoxHitMeshes.push(gbPlaqueMesh);
+
+    // Overhead Sign Board & Sacred Cross Crest above the Donation Box
+    for (const sx of [-0.34, 0.34]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.42, 8), this.mats.gold);
+      post.position.set(sx, 1.46, 0);
+      gBoxGroup.add(post);
+    }
+
+    const gbSignBacking = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.40, 0.06), this.mats.gold);
+    gbSignBacking.position.set(0, 1.66, 0);
+    gbSignBacking.userData.isGrottoDonationBox = true;
+    gBoxGroup.add(gbSignBacking);
+    this.grottoDonationBoxHitMeshes.push(gbSignBacking);
+
+    const gbSignMat = new THREE.MeshBasicMaterial({
+      map: this.textures.grottoDonationSign,
+      side: THREE.DoubleSide
+    });
+    const gbSignFront = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 0.36), gbSignMat);
+    gbSignFront.position.set(0, 1.66, 0.034);
+    gbSignFront.userData.isGrottoDonationBox = true;
+    gBoxGroup.add(gbSignFront);
+    this.grottoDonationBoxHitMeshes.push(gbSignFront);
+
+    const gbCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.28, 0.045), this.mats.brightGold);
+    gbCrossV.position.set(0, 1.98, 0);
+    gBoxGroup.add(gbCrossV);
+
+    const gbCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.055, 0.045), this.mats.brightGold);
+    gbCrossH.position.set(0, 2.02, 0);
+    gBoxGroup.add(gbCrossH);
+
+    const gbGlowSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.textures.softGlow,
+        color: 0xffe28a,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false
+      })
+    );
+    gbGlowSprite.scale.set(1.35, 1.35, 1);
+    gbGlowSprite.position.set(0, 1.72, 0.08);
+    gBoxGroup.add(gbGlowSprite);
+
+    // Padded invisible Raycast Hit-Box for easy 1-tap clicking on mobile & desktop
+    const gbHitBox = new THREE.Mesh(
+      new THREE.BoxGeometry(1.26, 2.18, 0.92),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    gbHitBox.position.set(0, 1.09, 0.05);
+    gbHitBox.userData.isGrottoDonationBox = true;
+    gBoxGroup.add(gbHitBox);
+    this.grottoDonationBoxHitMeshes.push(gbHitBox);
+
+    this.root.add(gBoxGroup);
+    this.grottoDonationBox = {
+      group: gBoxGroup,
+      worldX: gBoxWorld.x,
+      worldZ: gBoxWorld.z
+    };
+
+    // 6C. Monumental Parish Community Hall ("Nhà Sinh Hoạt Giáo Xứ — Bức Tường Việc Tốt") on Left Courtyard
+    this.buildParishCommunityHall();
 
     this.batchStaticGroup(courtyardGroup);
 
@@ -2001,33 +3709,71 @@ export class CathedralEnvironment {
       }
     }
 
-    // 7C. 6 Overhead Courtyard Festoon Fairy Garlands stretching from Cathedral Facade to Grotto & Trees
+    // 7C. 6 Overhead Courtyard Festoon Fairy Garlands stretching from Cathedral Facade to Grotto & Community House
     const garlandSpans = [
-      { x0: 1.8,  y0: 6.4, z0: 33.2, x1: 10.2, y1: 5.4, z1: 38.6 },
-      { x0: 5.8,  y0: 6.0, z0: 33.2, x1: 10.2, y1: 5.4, z1: 43.8 },
-      { x0: 9.5,  y0: 5.6, z0: 33.2, x1: 10.65, y1: 4.8, z1: 35.55 },
-      { x0: -1.8, y0: 6.4, z0: 33.2, x1: 10.2, y1: 5.8, z1: 41.2 },
-      { x0: -5.8, y0: 5.8, z0: 33.2, x1: -11.8, y1: 4.9, z1: 36.6 },
-      { x0: -9.5, y0: 5.4, z0: 33.2, x1: -11.8, y1: 4.9, z1: 45.4 }
+      { x0: 2.2,  y0: 6.6, z0: 33.2, x1: 17.8, y1: 5.4, z1: 43.2 },
+      { x0: 6.8,  y0: 6.2, z0: 33.2, x1: 17.8, y1: 5.4, z1: 49.8 },
+      { x0: 10.4, y0: 5.8, z0: 33.2, x1: 18.25, y1: 4.8, z1: 40.85 },
+      { x0: -2.2, y0: 6.6, z0: 33.2, x1: -13.6, y1: 5.3, z1: 42.5 },
+      { x0: -6.8, y0: 6.2, z0: 33.2, x1: -13.6, y1: 5.3, z1: 50.5 },
+      { x0: -10.4, y0: 5.8, z0: 33.2, x1: -14.2, y1: 5.0, z1: 36.4 }
     ];
     for (const gs of garlandSpans) {
-      const steps = 28;
+      const steps = 34;
       for (let s = 1; s < steps; s++) {
         const t = s / steps;
         const gx = gs.x0 + (gs.x1 - gs.x0) * t;
         const gz = gs.z0 + (gs.z1 - gs.z0) * t;
-        const sag = Math.sin(t * Math.PI) * 0.92;
+        const sag = Math.sin(t * Math.PI) * 1.05;
         const gy = gs.y0 + (gs.y1 - gs.y0) * t - sag;
         addFairyBulb(gx, gy, gz, 1.12);
       }
     }
 
-    // 7D. Grotto Front Fence & Pathway Border Lights
+    // 7D. Grotto Front Fence & Parish Community House Roof Eaves Fairy Lights
     for (const side of [-1, 1]) {
       for (let i = 0; i <= 16; i++) {
         const flx = side * (1.15 + (i / 16) * 4.2);
         const sag = Math.sin(((i % 4) / 4) * Math.PI) * 0.14;
         addFairyBulbLocal(flx, 0.74 - sag, railLZ + 0.06, 0.9);
+      }
+    }
+    for (let i = 0; i <= 52; i++) {
+      const u = (i / 52) * 2 - 1; // -1 .. +1 along Community House roof span (z = 38.0 .. 55.0)
+      const hz = 46.5 + u * 8.5;
+      const hy = 5.18 + Math.max(0, 1 - Math.abs(u) * 2.15) * 2.25;
+      addFairyBulb(-13.55, hy, hz, 1.08);
+    }
+
+    // 7E. Twin Gothic Bell Towers, Central Facade Gable & Triple Portal Arch Fairy Lights
+    for (let i = 0; i <= 28; i++) {
+      const u = (i / 28) * 2 - 1;
+      const gx = u * 7.2;
+      const gy = 20.55 + (1 - Math.abs(u)) * 5.25;
+      addFairyBulb(gx, gy, 33.32, 1.18);
+    }
+    for (const side of [-1, 1]) {
+      const tx = side * 10.45;
+      // Bell tower horizontal cornice light bands
+      for (const ty of [6.65, 13.85, 20.85, 24.45, 29.35]) {
+        for (let i = 0; i <= 12; i++) {
+          const bx = tx - 3.1 + (i / 12) * 6.2;
+          addFairyBulb(bx, ty, 34.08, 1.15);
+        }
+      }
+      // Bell tower spire light ribs rising to the 39m cross
+      for (let r = 0; r < 4; r++) {
+        const ang = (r * Math.PI) / 2 + Math.PI / 4;
+        for (let s = 0; s <= 10; s++) {
+          const t = s / 10;
+          const rad = (1 - t) * 2.25;
+          addFairyBulb(
+            tx + Math.sin(ang) * rad,
+            32.45 + t * 6.4,
+            31.12 + Math.cos(ang) * rad,
+            1.15
+          );
+        }
       }
     }
 
@@ -2044,6 +3790,878 @@ export class CathedralEnvironment {
         mesh.matrixAutoUpdate = false;
         mesh.updateMatrix();
         this.root.add(mesh);
+      }
+    }
+  }
+
+  buildCourtyardStoneBenches(courtyardGroup) {
+    const benchW = 2.32;
+    const benchConfigs = [
+      // 6 Grand Avenue Stone Benches flanking the Central Processional Carpet (between the vintage streetlamps)
+      { x: -5.4, z: 39.65, rotY: Math.PI / 2 },
+      { x: 5.4, z: 39.65, rotY: -Math.PI / 2 },
+      { x: -5.4, z: 54.15, rotY: Math.PI / 2 },
+      { x: 5.4, z: 54.15, rotY: -Math.PI / 2 },
+      { x: -5.4, z: 61.40, rotY: Math.PI / 2 },
+      { x: 5.4, z: 61.40, rotY: -Math.PI / 2 },
+      // 2 Stone Benches on the Right Courtyard near Hang Đá Bêlem
+      { x: 10.8, z: 40.20, rotY: 0 },
+      { x: 10.8, z: 52.80, rotY: Math.PI },
+      // 2 Stone Benches on the Left Courtyard near Nhà Sinh Hoạt Giáo Xứ
+      { x: -10.8, z: 40.20, rotY: 0 },
+      { x: -10.8, z: 52.80, rotY: Math.PI }
+    ];
+
+    this.courtyardBenchConfigs = benchConfigs;
+    const hitBoxMat = new THREE.MeshBasicMaterial({ visible: false });
+
+    benchConfigs.forEach((bc, bIdx) => {
+      const bg = new THREE.Group();
+      bg.position.set(bc.x, 0, bc.z);
+      bg.rotation.y = bc.rotY;
+
+      // 1. Stepped Limestone Pedestal Base Plinths & Carved Scroll Legs (Left, Center, Right)
+      for (const legX of [-0.94, 0, 0.94]) {
+        const footPlinth = new THREE.Mesh(
+          new THREE.BoxGeometry(0.28, 0.08, 0.62),
+          this.mats.stoneWarm
+        );
+        footPlinth.position.set(legX, 0.04, -0.02);
+        bg.add(footPlinth);
+
+        const legPed = new THREE.Mesh(
+          new THREE.BoxGeometry(0.20, 0.34, 0.50),
+          this.mats.stoneLight
+        );
+        legPed.position.set(legX, 0.24, -0.02);
+        legPed.castShadow = true;
+        legPed.receiveShadow = true;
+        bg.add(legPed);
+
+        const legGoldTrim = new THREE.Mesh(
+          new THREE.BoxGeometry(0.24, 0.035, 0.54),
+          this.mats.gold
+        );
+        legGoldTrim.position.set(legX, 0.39, -0.02);
+        bg.add(legGoldTrim);
+      }
+
+      // 2. Thick Polished Cream-Marble Seat Slab + Rose-Granite Inlay Panel & Bullnose Front Edge
+      const seatSlab = new THREE.Mesh(
+        new THREE.BoxGeometry(benchW, 0.085, 0.54),
+        this.mats.marbleCream
+      );
+      seatSlab.position.set(0, 0.435, 0.01);
+      seatSlab.castShadow = true;
+      seatSlab.receiveShadow = true;
+      bg.add(seatSlab);
+
+      const seatInlay = new THREE.Mesh(
+        new THREE.BoxGeometry(benchW - 0.18, 0.02, 0.40),
+        this.mats.marbleRose
+      );
+      seatInlay.position.set(0, 0.48, 0.02);
+      bg.add(seatInlay);
+
+      const frontBullnose = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.042, 0.042, benchW + 0.02, 10),
+        this.mats.marbleCream
+      );
+      frontBullnose.rotation.z = Math.PI / 2;
+      frontBullnose.position.set(0, 0.435, 0.28);
+      bg.add(frontBullnose);
+
+      // 3. Sculpted Stone Armrests with Golden Finial Spheres on Both Ends
+      for (const armSide of [-1, 1]) {
+        const ax = armSide * (benchW * 0.5 - 0.08);
+        const armPost = new THREE.Mesh(
+          new THREE.BoxGeometry(0.14, 0.22, 0.14),
+          this.mats.stoneLight
+        );
+        armPost.position.set(ax, 0.56, 0.19);
+        bg.add(armPost);
+
+        const armBar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.15, 0.07, 0.54),
+          this.mats.marbleCream
+        );
+        armBar.position.set(ax, 0.66, 0.01);
+        armBar.castShadow = true;
+        bg.add(armBar);
+
+        const armFinial = new THREE.Mesh(
+          new THREE.SphereGeometry(0.068, 10, 8),
+          this.mats.gold
+        );
+        armFinial.position.set(ax, 0.72, 0.22);
+        bg.add(armFinial);
+      }
+
+      // 4. Polished Marble Backrest (on local -Z so seated parishioners face local +Z)
+      const backrest = new THREE.Mesh(
+        new THREE.BoxGeometry(benchW - 0.04, 0.52, 0.09),
+        this.mats.marbleCream
+      );
+      backrest.position.set(0, 0.72, -0.22);
+      backrest.rotation.x = -0.09;
+      backrest.castShadow = true;
+      backrest.receiveShadow = true;
+      bg.add(backrest);
+
+      const backInlay = new THREE.Mesh(
+        new THREE.BoxGeometry(benchW - 0.30, 0.36, 0.025),
+        this.mats.marbleRose
+      );
+      backInlay.position.set(0, 0.72, -0.172);
+      backInlay.rotation.x = -0.09;
+      bg.add(backInlay);
+
+      const backTopGold = new THREE.Mesh(
+        new THREE.BoxGeometry(benchW + 0.04, 0.045, 0.11),
+        this.mats.gold
+      );
+      backTopGold.position.set(0, 0.99, -0.245);
+      bg.add(backTopGold);
+
+      // Central Embossed Golden Cross Medallion on the Stone Bench Backrest
+      const crossV = new THREE.Mesh(
+        new THREE.BoxGeometry(0.04, 0.22, 0.025),
+        this.mats.brightGold
+      );
+      crossV.position.set(0, 0.74, -0.155);
+      crossV.rotation.x = -0.09;
+      bg.add(crossV);
+
+      const crossH = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.04, 0.025),
+        this.mats.brightGold
+      );
+      crossH.position.set(0, 0.77, -0.158);
+      crossH.rotation.x = -0.09;
+      bg.add(crossH);
+
+      courtyardGroup.add(bg);
+
+      // Padded invisible Raycast Hit-Box for 1-click sitting on mobile & desktop
+      const hitBox = new THREE.Mesh(new THREE.BoxGeometry(2.56, 1.25, 0.92), hitBoxMat);
+      hitBox.position.set(bc.x, 0.62, bc.z);
+      hitBox.rotation.y = bc.rotY;
+      hitBox.userData.isCourtyardBench = true;
+      hitBox.userData.benchIndex = bIdx;
+      this.root.add(hitBox);
+      this.courtyardBenchHitMeshes.push(hitBox);
+
+      // 3 Seat Positions per Stone Bench (Left, Center, Right)
+      const cosR = Math.cos(bc.rotY);
+      const sinR = Math.sin(bc.rotY);
+      for (const lx of [-0.68, 0, 0.68]) {
+        const lz = 0.05;
+        const aisleLZ = 0.68;
+        const wx = bc.x + lx * cosR + lz * sinR;
+        const wz = bc.z - lx * sinR + lz * cosR;
+        const ax = bc.x + lx * cosR + aisleLZ * sinR;
+        const az = bc.z - lx * sinR + aisleLZ * cosR;
+        this.courtyardBenchSeats.push({
+          seatIndex: this.courtyardBenchSeats.length,
+          benchIndex: bIdx,
+          x: wx,
+          y: 0,
+          z: wz,
+          rotY: bc.rotY,
+          aisleX: ax,
+          aisleZ: az
+        });
+      }
+    });
+  }
+
+  // ==========================================================================
+  // 5B. MONUMENTAL 3D PARISH COMMUNITY HOUSE ("NHÀ SINH HOẠT GIÁO XỨ — BỨC TƯỜNG VIỆC TỐT")
+  //     A full-fledged, walkable 16.8m × 11.4m 3D Parish House on the Left Courtyard
+  //     (hallCX = -19.8, hallCZ = 46.5, facing +X into the Grand Courtyard Plaza)
+  // ==========================================================================
+  buildParishCommunityHall() {
+    const hallCX = -19.8;
+    const hallCZ = 46.5;
+    const hallRotY = Math.PI / 2; // Local +Z faces World +X (wx = hallCX + lz, wz = hallCZ - lx)
+
+    const hallGroup = new THREE.Group();
+    hallGroup.position.set(hallCX, 0, hallCZ);
+    hallGroup.rotation.y = hallRotY;
+    this.root.add(hallGroup);
+
+    const terracottaRoofMat = new THREE.MeshStandardMaterial({
+      color: 0x9b3526,
+      emissive: 0x2d0c06,
+      emissiveIntensity: 0.24,
+      roughness: 0.58,
+      metalness: 0.08
+    });
+    const galleryPanelMat = new THREE.MeshStandardMaterial({
+      map: this.textures.wood,
+      color: 0x4c2b17,
+      roughness: 0.40,
+      metalness: 0.08
+    });
+    const warmPlasterMat = new THREE.MeshStandardMaterial({
+      map: this.textures.stoneAshlar,
+      color: 0xf6ebd8,
+      emissive: 0x2d2011,
+      emissiveIntensity: 0.20,
+      roughness: 0.62
+    });
+    const brickDadoMat = new THREE.MeshStandardMaterial({
+      map: this.textures.brickWall,
+      color: 0x8e4232,
+      emissive: 0x220c07,
+      emissiveIntensity: 0.16,
+      roughness: 0.72
+    });
+    const shutterGreenMat = new THREE.MeshStandardMaterial({
+      color: 0x1e4d38,
+      emissive: 0x091c13,
+      emissiveIntensity: 0.20,
+      roughness: 0.52,
+      metalness: 0.08
+    });
+    const warmWindowGlassMat = new THREE.MeshStandardMaterial({
+      map: this.textures.glassAmber,
+      color: 0xffe8b0,
+      emissive: 0xffb84a,
+      emissiveIntensity: 0.85,
+      roughness: 0.22,
+      metalness: 0.10
+    });
+
+    // ------------------------------------------------------------------------
+    // 1. RAISED STONE FOUNDATION, POLISHED INDOOR FLOOR & COVERED FRONT PORCH
+    //    Width: 16.8m (lx ∈ [-8.4, +8.4], wz ∈ [38.1, 54.9])
+    //    Depth: 11.4m (lz ∈ [-5.2, +6.2], wx ∈ [-25.0, -13.6])
+    // ------------------------------------------------------------------------
+    const foundationBase = new THREE.Mesh(
+      new THREE.BoxGeometry(16.8, 0.22, 11.4),
+      this.mats.stoneWarm
+    );
+    foundationBase.position.set(0, 0.11, 0.50);
+    foundationBase.receiveShadow = true;
+    hallGroup.add(foundationBase);
+
+    const indoorMarbleFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(16.48, 0.04, 11.08),
+      this.mats.marbleCream
+    );
+    indoorMarbleFloor.position.set(0, 0.23, 0.50);
+    indoorMarbleFloor.receiveShadow = true;
+    hallGroup.add(indoorMarbleFloor);
+
+    const foundationGoldRim = new THREE.Mesh(
+      new THREE.BoxGeometry(16.88, 0.045, 11.48),
+      this.mats.gold
+    );
+    foundationGoldRim.position.set(0, 0.21, 0.50);
+    hallGroup.add(foundationGoldRim);
+
+    // Indoor & Porch Red Carpet Runner leading straight from steps to the Good Deeds Wall
+    const hallRunnerMat = new THREE.MeshStandardMaterial({
+      map: this.textures.redCarpet,
+      roughness: 0.74,
+      metalness: 0.05
+    });
+    const hallRunner = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 10.2), hallRunnerMat);
+    hallRunner.rotation.x = -Math.PI / 2;
+    hallRunner.position.set(0, 0.254, 1.0);
+    hallRunner.receiveShadow = true;
+    hallGroup.add(hallRunner);
+
+    for (const rSide of [-1.72, 1.72]) {
+      const rTrim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 10.2), this.mats.gold);
+      rTrim.position.set(rSide, 0.256, 1.0);
+      hallGroup.add(rTrim);
+    }
+
+    // Two-tier Grand Front Stone Steps (lz = +6.2..+7.0, wx = -13.6..-12.8)
+    const stepUpper = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.16, 0.48), this.mats.marbleCream);
+    stepUpper.position.set(0, 0.08, 6.44);
+    stepUpper.receiveShadow = true;
+    hallGroup.add(stepUpper);
+
+    const stepLower = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.09, 0.48), this.mats.marbleCream);
+    stepLower.position.set(0, 0.045, 6.86);
+    stepLower.receiveShadow = true;
+    hallGroup.add(stepLower);
+
+    const stepGoldTrim = new THREE.Mesh(new THREE.BoxGeometry(7.66, 0.03, 0.92), this.mats.gold);
+    stepGoldTrim.position.set(0, 0.09, 6.65);
+    hallGroup.add(stepGoldTrim);
+
+    // ------------------------------------------------------------------------
+    // 2. FOUR FULL ENCLOSED EXTERIOR HOUSE WALLS (4.86m tall, y = 0.24..5.10m)
+    //    Main House Room occupies lx ∈ [-8.2, +8.2], lz ∈ [-5.0, +4.0]
+    // ------------------------------------------------------------------------
+    // 2A. Solid Rear Exterior Wall (lz = -5.0, wx = -24.8)
+    const backWallCore = new THREE.Mesh(new THREE.BoxGeometry(16.4, 4.86, 0.42), warmPlasterMat);
+    backWallCore.position.set(0, 2.67, -5.0);
+    backWallCore.castShadow = true;
+    backWallCore.receiveShadow = true;
+    hallGroup.add(backWallCore);
+
+    const backWallDado = new THREE.Mesh(new THREE.BoxGeometry(16.48, 1.15, 0.46), brickDadoMat);
+    backWallDado.position.set(0, 0.82, -5.0);
+    hallGroup.add(backWallDado);
+
+    // 2B. Left & Right Enclosed Side Walls (lx = ±8.05, lz ∈ [-5.0, +4.0]) + Windows + Triangular Gables
+    for (const side of [-1, 1]) {
+      const sideX = side * 8.05;
+      const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.36, 4.86, 9.2), warmPlasterMat);
+      sideWall.position.set(sideX, 2.67, -0.50);
+      sideWall.castShadow = true;
+      sideWall.receiveShadow = true;
+      hallGroup.add(sideWall);
+
+      const sideDado = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.15, 9.28), brickDadoMat);
+      sideDado.position.set(sideX, 0.82, -0.50);
+      hallGroup.add(sideDado);
+
+      const sideDadoCap = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.09, 9.32), this.mats.gold);
+      sideDadoCap.position.set(sideX, 1.41, -0.50);
+      hallGroup.add(sideDadoCap);
+
+      // Solid Stepped/Sloped Triangular Masonry Gable Wall ("Tường Thu Hồi") up to Roof Peak (y = 8.35m)
+      const gableTiers = 7;
+      for (let t = 0; t < gableTiers; t++) {
+        const frac = t / gableTiers;
+        const nextFrac = (t + 1) / gableTiers;
+        const tierH = (3.25 / gableTiers) + 0.04;
+        const tierY = 5.10 + (frac + nextFrac) * 0.5 * 3.25;
+        const tierDepth = Math.max(0.8, 11.2 * (1 - frac * 0.90));
+        const tierCenterZ = -0.50 * frac + 0.35 * (1 - frac);
+        const gableBlock = new THREE.Mesh(
+          new THREE.BoxGeometry(0.34, tierH, tierDepth),
+          warmPlasterMat
+        );
+        gableBlock.position.set(sideX, tierY, tierCenterZ);
+        gableBlock.castShadow = true;
+        hallGroup.add(gableBlock);
+      }
+
+      // 2 Arched Glowing Windows + Wooden Shutters on each Side Wall (lz = -2.2 and lz = +1.2)
+      for (const wz of [-2.2, 1.2]) {
+        const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.92, 1.36), this.mats.darkWalnut);
+        winFrame.position.set(sideX, 2.85, wz);
+        hallGroup.add(winFrame);
+
+        const winGlass = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.72, 1.16), warmWindowGlassMat);
+        winGlass.position.set(sideX, 2.85, wz);
+        hallGroup.add(winGlass);
+
+        const winSill = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.12, 1.54), this.mats.gold);
+        winSill.position.set(sideX, 1.84, wz);
+        hallGroup.add(winSill);
+
+        for (const shSide of [-0.78, 0.78]) {
+          const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.84, 0.34), shutterGreenMat);
+          shutter.position.set(sideX, 2.85, wz + shSide);
+          hallGroup.add(shutter);
+        }
+      }
+    }
+
+    // 2C. Front Facade Wall (lz = +4.0, wx = -15.8) with Wide 5.2m Open Central Entrance Doorway!
+    for (const side of [-1, 1]) {
+      // Left Wing (lx ∈ [-8.2, -2.6]) & Right Wing (lx ∈ [+2.6, +8.2]), each 5.6m wide
+      const wingCenterX = side * 5.40;
+      const frontWing = new THREE.Mesh(new THREE.BoxGeometry(5.60, 4.86, 0.38), warmPlasterMat);
+      frontWing.position.set(wingCenterX, 2.67, 4.0);
+      frontWing.castShadow = true;
+      frontWing.receiveShadow = true;
+      hallGroup.add(frontWing);
+
+      const frontWingDado = new THREE.Mesh(new THREE.BoxGeometry(5.64, 1.15, 0.42), brickDadoMat);
+      frontWingDado.position.set(wingCenterX, 0.82, 4.0);
+      hallGroup.add(frontWingDado);
+
+      const frontWingRail = new THREE.Mesh(new THREE.BoxGeometry(5.68, 0.09, 0.45), this.mats.gold);
+      frontWingRail.position.set(wingCenterX, 1.41, 4.0);
+      hallGroup.add(frontWingRail);
+
+      // Front Facade Window on each wing (lx = ±5.45) with Open Wooden Shutters & Flower Box
+      const fWinX = side * 5.45;
+      const fWinFrame = new THREE.Mesh(new THREE.BoxGeometry(1.62, 2.02, 0.44), this.mats.darkWalnut);
+      fWinFrame.position.set(fWinX, 2.88, 4.0);
+      hallGroup.add(fWinFrame);
+
+      const fWinGlass = new THREE.Mesh(new THREE.BoxGeometry(1.40, 1.80, 0.46), warmWindowGlassMat);
+      fWinGlass.position.set(fWinX, 2.88, 4.0);
+      hallGroup.add(fWinGlass);
+
+      const fWinArch = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.14, 0.48), this.mats.gold);
+      fWinArch.position.set(fWinX, 3.94, 4.0);
+      hallGroup.add(fWinArch);
+
+      const fWinSill = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.14, 0.56), this.mats.stoneLight);
+      fWinSill.position.set(fWinX, 1.80, 4.08);
+      hallGroup.add(fWinSill);
+
+      for (const shSide of [-0.98, 0.98]) {
+        const fShutter = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.94, 0.44), shutterGreenMat);
+        fShutter.position.set(fWinX + shSide, 2.88, 4.02);
+        hallGroup.add(fShutter);
+      }
+    }
+
+    // Over-door Lintel Wall & Transom Window above the 5.2m Wide Central Doorway (lx ∈ [-2.6, +2.6], y = 4.15..5.10)
+    const doorHeaderWall = new THREE.Mesh(new THREE.BoxGeometry(5.28, 0.96, 0.38), warmPlasterMat);
+    doorHeaderWall.position.set(0, 4.62, 4.0);
+    hallGroup.add(doorHeaderWall);
+
+    const doorLintelBeam = new THREE.Mesh(new THREE.BoxGeometry(5.56, 0.18, 0.48), this.mats.gold);
+    doorLintelBeam.position.set(0, 4.12, 4.0);
+    hallGroup.add(doorLintelBeam);
+
+    // Ornate Door Jambs & 2 Tall Carved Double Doors Swung Wide Open (inviting players to walk right inside!)
+    for (const side of [-1, 1]) {
+      const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.92, 0.48), this.mats.darkWalnut);
+      jamb.position.set(side * 2.58, 2.18, 4.0);
+      hallGroup.add(jamb);
+
+      const jambGold = new THREE.Mesh(new THREE.BoxGeometry(0.10, 3.92, 0.52), this.mats.gold);
+      jambGold.position.set(side * 2.48, 2.18, 4.0);
+      hallGroup.add(jambGold);
+
+      // Open wooden door leaf pivoted at (side * 2.45, lz = 4.0) swung open toward the porch
+      const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.45, 3.76, 0.10), this.mats.darkWalnut);
+      doorLeaf.position.set(side * 2.72, 2.12, 4.66);
+      doorLeaf.rotation.y = side * 1.22;
+      doorLeaf.castShadow = true;
+      doorLeaf.userData.isCommunityHall = true;
+      hallGroup.add(doorLeaf);
+      this.communityHallHitMeshes.push(doorLeaf);
+
+      const doorGlassInset = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.65, 0.12), warmWindowGlassMat);
+      doorGlassInset.position.set(side * 2.72, 2.68, 4.66);
+      doorGlassInset.rotation.y = side * 1.22;
+      hallGroup.add(doorGlassInset);
+    }
+
+    // ------------------------------------------------------------------------
+    // 3. COVERED FRONT PORCH COLONNADE ("HIÊN NHÀ", lz = +5.95, wx = -13.85)
+    // ------------------------------------------------------------------------
+    for (const side of [-1, 1]) {
+      // Side porch railings (lx = ±8.05, lz ∈ [4.0, 5.95])
+      const porchSideRail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.96, 1.95), warmPlasterMat);
+      porchSideRail.position.set(side * 8.05, 0.72, 4.98);
+      hallGroup.add(porchSideRail);
+
+      const porchSideCap = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 2.02), this.mats.gold);
+      porchSideCap.position.set(side * 8.05, 1.24, 4.98);
+      hallGroup.add(porchSideCap);
+
+      // Front porch side balustrade between outer column (±7.95) and portal column (±3.35)
+      const porchFrontBalustrade = new THREE.Mesh(new THREE.BoxGeometry(4.40, 0.88, 0.26), warmPlasterMat);
+      porchFrontBalustrade.position.set(side * 5.65, 0.68, 5.95);
+      hallGroup.add(porchFrontBalustrade);
+
+      const porchFrontCap = new THREE.Mesh(new THREE.BoxGeometry(4.48, 0.09, 0.34), this.mats.gold);
+      porchFrontCap.position.set(side * 5.65, 1.16, 5.95);
+      hallGroup.add(porchFrontCap);
+    }
+
+    const porchPillarXs = [-7.95, -3.35, 3.35, 7.95];
+    for (const px of porchPillarXs) {
+      const pBase = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.42, 0.52), this.mats.gold);
+      pBase.position.set(px, 0.45, 5.95);
+      hallGroup.add(pBase);
+
+      const pShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.24, 4.28, 14), this.mats.marbleCream);
+      pShaft.position.set(px, 2.76, 5.95);
+      pShaft.castShadow = true;
+      hallGroup.add(pShaft);
+
+      const pCap = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.26, 0.56), this.mats.gold);
+      pCap.position.set(px, 4.96, 5.95);
+      hallGroup.add(pCap);
+    }
+
+    // ------------------------------------------------------------------------
+    // 4. FULL PITCHED TERRACOTTA TILE ROOF & FRONT GABLE PEDIMENT + GOLDEN CROSS
+    // ------------------------------------------------------------------------
+    const roofEaveBeam = new THREE.Mesh(new THREE.BoxGeometry(17.2, 0.28, 11.8), this.mats.darkWalnut);
+    roofEaveBeam.position.set(0, 5.14, 0.50);
+    hallGroup.add(roofEaveBeam);
+
+    const roofGoldCornice = new THREE.Mesh(new THREE.BoxGeometry(17.4, 0.12, 12.0), this.mats.gold);
+    roofGoldCornice.position.set(0, 5.30, 0.50);
+    hallGroup.add(roofGoldCornice);
+
+    // Front & Back Pitched Terracotta Roof Slopes meeting at Ridge (lz = +0.50, y = 8.38m)
+    for (const zSlopeSide of [-1, 1]) {
+      const slopeMesh = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.22, 6.85), terracottaRoofMat);
+      slopeMesh.position.set(0, 6.82, 0.50 + zSlopeSide * 3.02);
+      slopeMesh.rotation.x = zSlopeSide * 0.48;
+      slopeMesh.castShadow = true;
+      slopeMesh.receiveShadow = true;
+      hallGroup.add(slopeMesh);
+
+      // Gold bargeboards on left & right gable edges
+      for (const xEdge of [-8.72, 8.72]) {
+        const barge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.26, 6.92), this.mats.gold);
+        barge.position.set(xEdge, 6.84, 0.50 + zSlopeSide * 3.02);
+        barge.rotation.x = zSlopeSide * 0.48;
+        hallGroup.add(barge);
+      }
+    }
+
+    const mainRidgeBeam = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.30, 0.36), this.mats.gold);
+    mainRidgeBeam.position.set(0, 8.38, 0.50);
+    hallGroup.add(mainRidgeBeam);
+
+    // Front Porch Gable Pediment & Golden Cross above the Entrance (lz = +6.05)
+    const frontPedimentBacking = new THREE.Mesh(
+      new THREE.BoxGeometry(7.8, 2.25, 0.32),
+      warmPlasterMat
+    );
+    frontPedimentBacking.position.set(0, 6.32, 5.95);
+    hallGroup.add(frontPedimentBacking);
+
+    for (const side of [-1, 1]) {
+      const pedSlope = new THREE.Mesh(new THREE.BoxGeometry(4.55, 0.22, 1.45), terracottaRoofMat);
+      pedSlope.position.set(side * 2.05, 7.12, 5.98);
+      pedSlope.rotation.z = -side * 0.38;
+      hallGroup.add(pedSlope);
+
+      const pedGoldTrim = new THREE.Mesh(new THREE.BoxGeometry(4.62, 0.12, 0.18), this.mats.gold);
+      pedGoldTrim.position.set(side * 2.05, 7.18, 6.64);
+      pedGoldTrim.rotation.z = -side * 0.38;
+      hallGroup.add(pedGoldTrim);
+    }
+
+    // Golden Cross at the Community House Front Roof Apex
+    const hCrossPedestal = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.30, 0.56), this.mats.brightGold);
+    hCrossPedestal.position.set(0, 8.12, 6.18);
+    hallGroup.add(hCrossPedestal);
+
+    const hCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.28, 0.14), this.mats.brightGold);
+    hCrossV.position.set(0, 8.86, 6.18);
+    hallGroup.add(hCrossV);
+
+    const hCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.14, 0.14), this.mats.brightGold);
+    hCrossH.position.set(0, 9.02, 6.18);
+    hallGroup.add(hCrossH);
+
+    const hallCrossHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.textures.softGlow,
+        color: 0xffe494,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        opacity: 0.90,
+        depthWrite: false
+      })
+    );
+    hallCrossHalo.scale.set(3.1, 3.1, 1);
+    hallCrossHalo.position.set(0, 8.90, 6.22);
+    hallGroup.add(hallCrossHalo);
+
+    // ------------------------------------------------------------------------
+    // 5. GRAND FRONT FACADE SIGNBOARD & FRONT ENTRANCE CLICK-TO-SHARE CTA PLAQUE
+    // ------------------------------------------------------------------------
+    const signBacking = new THREE.Mesh(new THREE.BoxGeometry(6.96, 1.56, 0.14), this.mats.gold);
+    signBacking.position.set(0, 6.28, 6.18);
+    signBacking.userData.isCommunityHall = true;
+    hallGroup.add(signBacking);
+    this.communityHallHitMeshes.push(signBacking);
+
+    const signMat = new THREE.MeshStandardMaterial({
+      map: this.textures.communityHallSign,
+      emissiveMap: this.textures.communityHallSign,
+      emissive: 0xffe6a3,
+      emissiveIntensity: 0.82,
+      roughness: 0.24,
+      metalness: 0.12
+    });
+    const signPlane = new THREE.Mesh(new THREE.PlaneGeometry(6.80, 1.42), signMat);
+    signPlane.position.set(0, 6.28, 6.26);
+    signPlane.userData.isCommunityHall = true;
+    hallGroup.add(signPlane);
+    this.communityHallHitMeshes.push(signPlane);
+
+    // Prominent Click-to-Share CTA Banner right above the Front Porch Entrance ("➕ BẤM VÀO TƯỜNG ĐỂ ĐĂNG ẢNH...")
+    const shareCtaMat = new THREE.MeshStandardMaterial({
+      map: this.textures.communityWallShareCta,
+      emissiveMap: this.textures.communityWallShareCta,
+      emissive: 0xd8ffe8,
+      emissiveIntensity: 0.85,
+      roughness: 0.76,
+      metalness: 0.02
+    });
+    const frontCtaBacking = new THREE.Mesh(new THREE.BoxGeometry(6.88, 0.78, 0.10), this.mats.gold);
+    frontCtaBacking.position.set(0, 4.92, 6.16);
+    frontCtaBacking.userData.isCommunityHall = true;
+    hallGroup.add(frontCtaBacking);
+    this.communityHallHitMeshes.push(frontCtaBacking);
+
+    const frontCtaPlane = new THREE.Mesh(new THREE.PlaneGeometry(6.72, 0.70), shareCtaMat);
+    frontCtaPlane.position.set(0, 4.92, 6.22);
+    frontCtaPlane.userData.isCommunityHall = true;
+    hallGroup.add(frontCtaPlane);
+    this.communityHallHitMeshes.push(frontCtaPlane);
+
+    // ------------------------------------------------------------------------
+    // 6. COZY INTERIOR FURNISHINGS (WOODEN BENCHES, CEILING BEAMS & CHANDELIERS)
+    // ------------------------------------------------------------------------
+    for (const side of [-1, 1]) {
+      // Interior wooden parish bench along the left/right side walls (lx = ±6.85, lz = -0.6)
+      const benchSeat = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 4.4), this.mats.darkWalnut);
+      benchSeat.position.set(side * 6.85, 0.68, -0.6);
+      hallGroup.add(benchSeat);
+
+      const benchBack = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.56, 4.4), this.mats.darkWalnut);
+      benchBack.position.set(side * 7.14, 0.98, -0.6);
+      hallGroup.add(benchBack);
+
+      for (const bz of [-2.4, 0.0, 1.2]) {
+        const bLeg = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.44, 0.12), this.mats.gold);
+        bLeg.position.set(side * 6.85, 0.46, bz);
+        hallGroup.add(bLeg);
+      }
+
+      // Warm Interior Brass Chandelier hanging at (lx = ±3.8, ly = 4.35, lz = -0.5)
+      const chandRod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 8), this.mats.gold);
+      chandRod.position.set(side * 3.8, 4.65, -0.5);
+      hallGroup.add(chandRod);
+
+      const chandRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.045, 8, 20), this.mats.brightGold);
+      chandRing.rotation.x = Math.PI / 2;
+      chandRing.position.set(side * 3.8, 4.10, -0.5);
+      hallGroup.add(chandRing);
+    }
+
+    // ------------------------------------------------------------------------
+    // 7. MONUMENTAL 14.8m WIDE "BỨC TƯỜNG VIỆC TỐT" ON THE INTERIOR BACK WALL
+    //    Located at lz = -4.68 (wx = -24.48), visible both through the 5.2m open
+    //    front doorway and up close when walking inside the house!
+    // ------------------------------------------------------------------------
+    const wallZ = -4.68;
+    const galleryWallBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(14.8, 4.96, 0.10),
+      galleryPanelMat
+    );
+    galleryWallBoard.position.set(0, 2.60, wallZ);
+    galleryWallBoard.receiveShadow = true;
+    galleryWallBoard.userData.isCommunityHall = true;
+    hallGroup.add(galleryWallBoard);
+    this.communityHallHitMeshes.push(galleryWallBoard);
+
+    for (const py of [0.12, 5.06]) {
+      const wallRail = new THREE.Mesh(new THREE.BoxGeometry(15.0, 0.10, 0.16), this.mats.gold);
+      wallRail.position.set(0, py, wallZ + 0.02);
+      hallGroup.add(wallRail);
+    }
+
+    for (const px of [-7.35, -2.35, 2.35, 7.35]) {
+      const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.16, 4.96, 0.14), this.mats.gold);
+      pilaster.position.set(px, 2.60, wallZ + 0.03);
+      hallGroup.add(pilaster);
+    }
+
+    // Top Header Banner ("🌱 BỨC TƯỜNG VIỆC TỐT — GƯƠNG SÁNG GIÁO XỨ 🌱")
+    const bannerFrame = new THREE.Mesh(new THREE.BoxGeometry(9.76, 0.80, 0.08), this.mats.gold);
+    bannerFrame.position.set(0, 4.62, wallZ + 0.06);
+    bannerFrame.userData.isCommunityHall = true;
+    hallGroup.add(bannerFrame);
+    this.communityHallHitMeshes.push(bannerFrame);
+
+    const bannerMat = new THREE.MeshStandardMaterial({
+      map: this.textures.communityWallBanner,
+      emissiveMap: this.textures.communityWallBanner,
+      emissive: 0xffe59e,
+      emissiveIntensity: 0.86,
+      roughness: 0.76,
+      metalness: 0.02
+    });
+    const bannerPlane = new THREE.Mesh(new THREE.PlaneGeometry(9.60, 0.70), bannerMat);
+    bannerPlane.position.set(0, 4.62, wallZ + 0.105);
+    bannerPlane.userData.isCommunityHall = true;
+    hallGroup.add(bannerPlane);
+    this.communityHallHitMeshes.push(bannerPlane);
+
+    // Bottom Wall Click-to-Share CTA Plaque ("➕ BẤM VÀO TƯỜNG ĐỂ ĐĂNG ẢNH & CÂU CHUYỆN VIỆC TỐT")
+    const wallCtaFrame = new THREE.Mesh(new THREE.BoxGeometry(8.36, 0.64, 0.08), this.mats.gold);
+    wallCtaFrame.position.set(0, 0.46, wallZ + 0.06);
+    wallCtaFrame.userData.isCommunityHall = true;
+    hallGroup.add(wallCtaFrame);
+    this.communityHallHitMeshes.push(wallCtaFrame);
+
+    const wallCtaPlane = new THREE.Mesh(new THREE.PlaneGeometry(8.20, 0.56), shareCtaMat);
+    wallCtaPlane.position.set(0, 0.46, wallZ + 0.105);
+    wallCtaPlane.userData.isCommunityHall = true;
+    hallGroup.add(wallCtaPlane);
+    this.communityHallHitMeshes.push(wallCtaPlane);
+
+    // 8. 6 Giant 3D Framed Photo + Story Display Panels on the Good Deeds Wall (2 rows × 3 columns, exact 1400x600 = 2.333:1 aspect ratio)
+    const rowLY = [3.36, 1.62];
+    const colLX = [-4.58, 0.0, 4.58]; // Left, Center (framed in doorway), Right
+    this.communityHallFrames = [];
+
+    for (let r = 0; r < rowLY.length; r++) {
+      for (let c = 0; c < colLX.length; c++) {
+        const slotIndex = r * 3 + c;
+        const fx = colLX[c];
+        const fy = rowLY[r];
+
+        const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(3.64, 1.64, 0.08), this.mats.gold);
+        outerFrame.position.set(fx, fy, wallZ + 0.06);
+        outerFrame.castShadow = true;
+        outerFrame.userData.isCommunityHall = true;
+        outerFrame.userData.goodDeedSlotIndex = slotIndex;
+        hallGroup.add(outerFrame);
+        this.communityHallHitMeshes.push(outerFrame);
+
+        const innerBevel = new THREE.Mesh(new THREE.BoxGeometry(3.48, 1.52, 0.09), this.mats.darkWalnut);
+        innerBevel.position.set(fx, fy, wallZ + 0.07);
+        innerBevel.userData.isCommunityHall = true;
+        innerBevel.userData.goodDeedSlotIndex = slotIndex;
+        hallGroup.add(innerBevel);
+        this.communityHallHitMeshes.push(innerBevel);
+
+        // Brass Gallery Picture Lamp above each frame
+        const lampArm = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.05, 0.18), this.mats.brightGold);
+        lampArm.position.set(fx, fy + 0.85, wallZ + 0.14);
+        hallGroup.add(lampArm);
+
+        const { canvas, texture } = createGoodDeedWallFrameTexture(slotIndex);
+        const frameMat = new THREE.MeshStandardMaterial({
+          map: texture,
+          emissiveMap: texture,
+          emissive: 0xfff5e0,
+          emissiveIntensity: 0.88,
+          roughness: 0.78,
+          metalness: 0.02
+        });
+        const framePlane = new THREE.Mesh(new THREE.PlaneGeometry(3.36, 1.44), frameMat);
+        framePlane.position.set(fx, fy, wallZ + 0.12);
+        framePlane.userData.isCommunityHall = true;
+        framePlane.userData.goodDeedSlotIndex = slotIndex;
+        hallGroup.add(framePlane);
+        this.communityHallHitMeshes.push(framePlane);
+
+        this.communityHallFrames.push({
+          slotIndex,
+          canvas,
+          texture,
+          mat: frameMat,
+          mesh: framePlane,
+          item: null,
+          lastSig: `empty:${slotIndex}`
+        });
+      }
+    }
+
+    // 9. Padded Raycast Hit-Box right along the Good Deeds Wall so clicking anywhere on the wall opens the modal
+    const hallWallHitBox = new THREE.Mesh(
+      new THREE.BoxGeometry(15.0, 5.0, 0.36),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    hallWallHitBox.position.set(0, 2.60, wallZ - 0.04);
+    hallWallHitBox.userData.isCommunityHall = true;
+    hallGroup.add(hallWallHitBox);
+    this.communityHallHitMeshes.push(hallWallHitBox);
+
+    // Freeze local matrices on all static Community House meshes so per-frame scene traversal is near-zero cost
+    hallGroup.updateMatrixWorld(true);
+    hallGroup.traverse((child) => {
+      if (child !== hallGroup && child.isMesh) {
+        child.matrixAutoUpdate = false;
+        child.updateMatrix();
+      }
+    });
+    hallGroup.matrixAutoUpdate = false;
+    hallGroup.updateMatrix();
+
+    // 10. Decorative Porch & Interior Flower Urns + Warm Interior & Porch Illumination
+    this.buildFlowerBouquet(hallCX + 6.25, 0, hallCZ - 3.95, 1.12);
+    this.buildFlowerBouquet(hallCX + 6.25, 0, hallCZ + 3.95, 1.12);
+    this.buildFlowerBouquet(hallCX - 3.85, 0.24, hallCZ - 6.85, 0.98);
+    this.buildFlowerBouquet(hallCX - 3.85, 0.24, hallCZ + 6.85, 0.98);
+
+    const hallInteriorLight = new THREE.PointLight(0xffe19c, 3.6, 26, 1.2);
+    hallInteriorLight.position.set(hallCX + 0.8, 4.45, hallCZ);
+    this.root.add(hallInteriorLight);
+    this.grottoPointLights.push({ light: hallInteriorLight, base: 3.6, phase: 1.1 });
+
+    const hallPorchLight = new THREE.PointLight(0xffdf96, 4.8, 22, 1.15);
+    hallPorchLight.position.set(hallCX + 5.2, 4.45, hallCZ);
+    this.root.add(hallPorchLight);
+    this.grottoPointLights.push({ light: hallPorchLight, base: 4.8, phase: 2.3 });
+
+    this.communityHall = {
+      group: hallGroup,
+      worldX: hallCX,
+      worldZ: hallCZ
+    };
+  }
+
+  updateCommunityHallWall(items = []) {
+    if (!this.communityHallFrames || !this.communityHallFrames.length) return;
+    const safeItems = Array.isArray(items) ? items : [];
+
+    for (let i = 0; i < this.communityHallFrames.length; i++) {
+      const slot = this.communityHallFrames[i];
+      const item = safeItems[i] || null;
+      slot.item = item;
+      const sig = item
+        ? `${item.id}:${item.authorName}:${item.story}:${item.imageUrl}:${item.approvedAt || ''}`
+        : `empty:${i}`;
+
+      if (slot.lastSig === sig) continue;
+      slot.lastSig = sig;
+
+      if (!item || !item.imageUrl) {
+        renderGoodDeedWallFrameCanvas(slot.canvas, {
+          item: null,
+          slotIndex: i,
+          loadedImg: null
+        });
+        slot.texture.needsUpdate = true;
+        continue;
+      }
+
+      const cached = this._goodDeedImageCache.get(item.imageUrl);
+      if (cached && cached.complete && cached.naturalWidth > 0) {
+        renderGoodDeedWallFrameCanvas(slot.canvas, {
+          item,
+          slotIndex: i,
+          loadedImg: cached
+        });
+        slot.texture.needsUpdate = true;
+        continue;
+      }
+
+      // Render story + placeholder first while image loads asynchronously
+      renderGoodDeedWallFrameCanvas(slot.canvas, {
+        item,
+        slotIndex: i,
+        loadedImg: null
+      });
+      slot.texture.needsUpdate = true;
+
+      if (typeof Image !== 'undefined') {
+        const img = new Image();
+        img.decoding = 'async';
+        img.crossOrigin = 'anonymous';
+        const expectedSig = sig;
+        img.onload = () => {
+          this._goodDeedImageCache.set(item.imageUrl, img);
+          if (slot.lastSig === expectedSig) {
+            renderGoodDeedWallFrameCanvas(slot.canvas, {
+              item,
+              slotIndex: i,
+              loadedImg: img
+            });
+            slot.texture.needsUpdate = true;
+          }
+        };
+        img.src = item.imageUrl;
       }
     }
   }
@@ -2108,8 +4726,8 @@ export class CathedralEnvironment {
     }
 
     // 3. Semicircular/Polygonal Grand Apse Back Wall & 5 Towering Stained-Glass Apse Windows
-    const apseCenterZ = -13.2;
-    const apseRadius = 8.4;
+    const apseCenterZ = -14.2;
+    const apseRadius = 7.45;
     const apseSegments = 7;
     const apseGlasses = [
       this.textures.glassEmerald,
@@ -2122,27 +4740,58 @@ export class CathedralEnvironment {
     ];
 
     for (let i = 0; i < apseSegments; i++) {
-      const t = (i / (apseSegments - 1) - 0.5) * Math.PI * 0.78;
+      const t = (i / (apseSegments - 1) - 0.5) * Math.PI * 0.88;
       const wx = Math.sin(t) * apseRadius;
-      const wz = apseCenterZ - Math.cos(t) * 5.6;
+      const wz = apseCenterZ - Math.cos(t) * 5.2;
 
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(3.85, 18.6, 0.55), this.mats.wallRich);
-      panel.position.set(wx, 9.3, wz);
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(4.45, 18.4, 0.62), this.mats.wallRich);
+      panel.position.set(wx, 9.2, wz);
       panel.rotation.y = -t;
       this.root.add(panel);
 
+      // Engaged stone & gold pilaster along each apse facet joint
+      const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 18.4, 8), this.mats.stoneWarm);
+      rib.position.set(wx * 0.97, 9.2, wz + 0.25);
+      this.root.add(rib);
+
       if (i >= 1 && i <= 5) {
-        this.buildStainedLancetWindow(wx * 0.96, 10.6, wz + 0.32, -t, 1.85, 7.6, apseGlasses[i]);
+        this.buildStainedLancetWindow(wx * 0.95, 10.6, wz + 0.34, -t, 1.85, 7.6, apseGlasses[i]);
       }
     }
 
-    // Ribbed Golden & Azure Apse Semi-Dome overhead
+    // Sanctuary-to-Apse Gable Tympanum Wall at z = -15.4 (seals the pitched Sanctuary vault y=17.6..19.9m against the Apse Semi-Dome!)
+    for (const side of [-1, 1]) {
+      const apseGableSlope = new THREE.Mesh(
+        new THREE.BoxGeometry(7.65, 1.5, 0.46),
+        this.mats.stoneWarm
+      );
+      apseGableSlope.position.set(side * 3.52, 18.25, -15.45);
+      apseGableSlope.rotation.z = -side * 0.31;
+      this.root.add(apseGableSlope);
+    }
+    const apseGableCenter = new THREE.Mesh(
+      new THREE.BoxGeometry(4.8, 1.95, 0.48),
+      this.mats.stoneWarm
+    );
+    apseGableCenter.position.set(0, 18.65, -15.45);
+    this.root.add(apseGableCenter);
+
+    // Ribbed Golden & Azure Apse Semi-Dome overhead (seated flush on the y = 17.6..18.4m Apse walls with zero sky gaps!)
     const apseDome = new THREE.Mesh(
-      new THREE.SphereGeometry(8.4, 16, 10, Math.PI, Math.PI, 0, Math.PI * 0.48),
+      new THREE.SphereGeometry(7.85, 24, 14, Math.PI, Math.PI, 0, Math.PI * 0.52),
       this.mats.vaultAzure
     );
-    apseDome.position.set(0, 15.2, -13.6);
+    apseDome.scale.set(1.0, 0.45, 0.82);
+    apseDome.position.set(0, 17.6, -14.1);
     this.root.add(apseDome);
+
+    const apseArchRing = new THREE.Mesh(
+      new THREE.TorusGeometry(7.2, 0.26, 10, 28, Math.PI),
+      this.mats.gold
+    );
+    apseArchRing.scale.set(1.0, 0.46, 1.0);
+    apseArchRing.position.set(0, 17.55, -15.3);
+    this.root.add(apseArchRing);
 
     // 4. Grand 5.4m Sculpted Marble & Gold High Altar at z = -12.45
     const altarZ = -12.45;
@@ -2980,7 +5629,7 @@ export class CathedralEnvironment {
         mode: cfg.mode,
         worldX: cfg.x,
         worldZ: cfg.z,
-        lastRenderSig: ''
+        lastRenderSig: JSON.stringify([cfg.title, true, 0, []])
       };
     });
   }
@@ -3040,6 +5689,10 @@ export class CathedralEnvironment {
           this.donationBoards.right.texture.needsUpdate = true;
         }
       }
+    }
+
+    if (this.grottoDonationBox && this.grottoDonationBox.group) {
+      this.grottoDonationBox.group.visible = enabled;
     }
   }
 
@@ -3273,7 +5926,7 @@ export class CathedralEnvironment {
       const badgeMat = new THREE.MeshBasicMaterial({
         map: badgeTex,
         transparent: true,
-        opacity: idx === 0 ? 0.82 : 0.46,
+        opacity: idx === 0 ? 0.72 : 0.36,
         depthWrite: false
       });
       const disc = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.68), badgeMat);
@@ -3290,7 +5943,7 @@ export class CathedralEnvironment {
       busy: false,
       queueCount: 0,
       massActive: false,
-      _initialized: false,
+      _initialized: true,
       signCanvas,
       signTexture,
       curtainMesh,
@@ -3644,6 +6297,13 @@ export class CathedralEnvironment {
   }
 
   getFloorElevationAt(x, z) {
+    // Raised Foundation & Indoor Floor of the Left Courtyard Parish Community House (x <= -12.75, z ∈ [38.1, 54.9])
+    if (z >= 38.1 && z <= 54.9 && x <= -12.75 && x >= -25.2) {
+      if (x >= -13.60) {
+        return ((-12.75 - x) / 0.85) * 0.25;
+      }
+      return 0.25;
+    }
     // 5-step smooth ramp from z = -7.20 (y = 0) up to Sanctuary terrace (y = 1.05 at z < -9.20)
     if (z >= -7.20) return 0;
     if (z >= -7.60) return ((-7.20 - z) / 0.40) * 0.21;
@@ -3698,10 +6358,10 @@ export class CathedralEnvironment {
     obs.push([12.68, 19.0, 1.10, 32.75]);
 
     // 6B. Rear Facade Wall Piers at z = 32.8 (leaves Central Portal [-1.70, +1.70] & Side Portals [±4.70, ±6.90] open!)
-    obs.push([-19.0, -6.92, 32.42, 33.18]);
+    obs.push([-28.0, -6.92, 32.42, 33.18]);
     obs.push([-4.68, -1.72, 32.42, 33.18]);
     obs.push([1.72, 4.68, 32.42, 33.18]);
-    obs.push([6.92, 19.0, 32.42, 33.18]);
+    obs.push([6.92, 28.0, 32.42, 33.18]);
 
     // 7. Rear Holy Water Fonts (x = ±3.45, z = 31.2)
     obs.push([-3.95, -2.95, 30.70, 31.70]);
@@ -3711,15 +6371,37 @@ export class CathedralEnvironment {
     obs.push([-10.62, -8.68, 26.18, 27.52]);
     obs.push([8.25, 11.05, 25.45, 28.25]);
 
-    // 9. Exterior Hang Đá Bêlem Cave & Prayer Fence on Right Courtyard (x ∈ [9.20, 16.0], z ∈ [35.75, 46.65])
-    obs.push([9.20, 16.0, 35.75, 46.65]);
+    // 9. Exterior Hang Đá Bêlem Cave & Prayer Fence on Right Courtyard (x ∈ [16.80, 23.6], z ∈ [41.05, 51.95])
+    obs.push([16.80, 23.6, 41.05, 51.95]);
 
-    // 10. Exterior Christmas Pine Trees & Courtyard Streetlamps
-    obs.push([10.0, 11.3, 34.9, 36.2]);
-    obs.push([10.0, 11.3, 46.2, 47.5]);
-    obs.push([11.2, 12.5, 33.5, 34.7]);
-    obs.push([-12.5, -11.1, 35.9, 37.3]);
-    obs.push([-12.5, -11.1, 44.7, 46.1]);
+    // 9B. Exterior Parish Community House ("Nhà Sinh Hoạt Giáo Xứ") on Left Courtyard (hallCX = -19.8, hallCZ = 46.5):
+    //     4 enclosed house walls & porch balustrades collide while keeping the 5.2m Central Front Double-Doorway (z ∈ [43.9, 49.1])
+    //     and the entire 15.4m × 8.4m interior room (x ∈ [-24.1, -16.1], z ∈ [38.8, 54.2]) wide open to walk inside!
+    obs.push([-25.4, -24.15, 38.0, 55.0]); // Back Exhibition Wall (wx = -24.5..-25.0)
+    obs.push([-25.4, -13.5, 37.9, 38.75]); // Left Side Wall & Porch Rail (wz = 38.3)
+    obs.push([-25.4, -13.5, 54.25, 55.1]); // Right Side Wall & Porch Rail (wz = 54.7)
+    obs.push([-16.15, -15.45, 38.1, 43.85]); // Front Facade Wall Left Wing (leaves doorway z >= 43.9 open!)
+    obs.push([-16.15, -15.45, 49.15, 54.9]); // Front Facade Wall Right Wing (leaves doorway z <= 49.1 open!)
+    obs.push([-14.15, -13.55, 38.1, 43.25]); // Front Porch Left Balustrade
+    obs.push([-14.15, -13.55, 49.75, 54.9]); // Front Porch Right Balustrade
+
+    // 10. Exterior Christmas Pine Trees, South Gate Pillars & Courtyard Stone Benches
+    obs.push([17.6, 18.9, 40.2, 41.5]);
+    obs.push([17.6, 18.9, 51.5, 52.8]);
+    obs.push([18.8, 20.1, 38.8, 40.0]);
+    obs.push([-14.8, -13.6, 35.8, 37.0]);
+    obs.push([-14.8, -13.6, 56.0, 57.2]);
+    obs.push([-4.55, -3.05, 68.85, 70.35]); // Left South Courtyard Gate Pillar
+    obs.push([3.05, 4.55, 68.85, 70.35]);   // Right South Courtyard Gate Pillar
+
+    if (this.courtyardBenchConfigs) {
+      for (const bc of this.courtyardBenchConfigs) {
+        const isRotatedX = Math.abs(Math.sin(bc.rotY)) > 0.7;
+        const halfX = isRotatedX ? 0.28 : 1.18;
+        const halfZ = isRotatedX ? 1.18 : 0.28;
+        obs.push([bc.x - halfX, bc.x + halfX, bc.z - halfZ, bc.z + halfZ]);
+      }
+    }
 
     this.staticObstacles = obs;
     this.staticObstaclesWithBoards = [
@@ -3730,10 +6412,10 @@ export class CathedralEnvironment {
   }
 
   clampBasilicaBounds(x, z) {
-    const clampedZ = Math.max(-9.05, Math.min(47.6, z));
+    const clampedZ = Math.max(-9.05, Math.min(68.8, z));
     let maxAbsX = 12.68;
     if (clampedZ > 33.15) {
-      maxAbsX = 15.65; // Wide Exterior Courtyard Plaza around Hang Đá Bêlem
+      maxAbsX = 26.2; // Grand Exterior Courtyard Plaza around Hang Đá Bêlem & Nhà Sinh Hoạt Giáo Xứ
     } else if (clampedZ >= -6.55 && clampedZ <= 1.10) {
       maxAbsX = 16.35; // Transept Shrines
     }
@@ -3802,6 +6484,53 @@ export class CathedralEnvironment {
     return bestIdx !== -1 ? { seatIndex: bestIdx, seat: this.pewSeatPositions[bestIdx], dist: bestDist } : null;
   }
 
+  findNearestCourtyardBenchSeat(x, z, maxDist = 2.0, occupiedCoords = []) {
+    if (!this.courtyardBenchSeats || !this.courtyardBenchSeats.length) return null;
+    let bestSeat = null;
+    let bestDist = maxDist;
+    for (let i = 0; i < this.courtyardBenchSeats.length; i++) {
+      const s = this.courtyardBenchSeats[i];
+      if (!s) continue;
+      if (
+        Array.isArray(occupiedCoords) &&
+        occupiedCoords.some((oc) => Math.hypot(oc.x - s.x, oc.z - s.z) < 0.38)
+      ) {
+        continue;
+      }
+      const d = Math.hypot(x - s.x, z - s.z);
+      if (d < bestDist) {
+        bestDist = d;
+        bestSeat = s;
+      }
+    }
+    return bestSeat ? { seatIndex: bestSeat.seatIndex, seat: bestSeat, dist: bestDist } : null;
+  }
+
+  findCourtyardBenchSeatByBenchIndex(benchIndex, x, z, occupiedCoords = []) {
+    if (!this.courtyardBenchSeats || !this.courtyardBenchSeats.length) return null;
+    let bestSeat = null;
+    let bestDist = Infinity;
+    for (let i = 0; i < this.courtyardBenchSeats.length; i++) {
+      const s = this.courtyardBenchSeats[i];
+      if (!s || s.benchIndex !== benchIndex) continue;
+      if (
+        Array.isArray(occupiedCoords) &&
+        occupiedCoords.some((oc) => Math.hypot(oc.x - s.x, oc.z - s.z) < 0.38)
+      ) {
+        continue;
+      }
+      const d = Math.hypot(x - s.x, z - s.z);
+      if (d < bestDist) {
+        bestDist = d;
+        bestSeat = s;
+      }
+    }
+    if (!bestSeat) {
+      return this.findNearestCourtyardBenchSeat(x, z, 30.0, occupiedCoords);
+    }
+    return { seatIndex: bestSeat.seatIndex, seat: bestSeat, dist: bestDist };
+  }
+
   findNearestKneelSlot(x, z, maxDist = 1.95, occupiedSet = null) {
     let bestIdx = -1;
     let bestDist = maxDist;
@@ -3846,16 +6575,63 @@ export class CathedralEnvironment {
     return Math.min(dFront, dCenter) <= maxDist;
   }
 
-  isNearNativityGrotto(x, z, maxDist = 2.95) {
-    if (x < 5.2 || x > 9.6 || z < 37.2 || z > 45.2) return false;
-    const dx = Math.abs(x - 8.55);
-    const dz = Math.max(0, Math.abs(z - 41.2) - 2.4);
+  isNearGrottoDonationBox(x, z, maxDist = 1.75) {
+    if (!this.grottoDonationBox || !this.grottoDonationBox.group.visible) return false;
+    return Math.hypot(x - this.grottoDonationBox.worldX, z - this.grottoDonationBox.worldZ) <= maxDist;
+  }
+
+  isNearMarianShrine(x, z, maxDist = 2.85) {
+    if (x > -12.2 || z < -6.2 || z > 0.8) return false;
+    return Math.hypot(x - (-15.35), z - (-2.8)) <= maxDist;
+  }
+
+  findNearestMarianKneelSpot(x, z) {
+    if (!this.marianKneelPositions.length) {
+      return { x: -15.35, y: 0, z: -2.8, rotY: -Math.PI / 2 };
+    }
+    let best = this.marianKneelPositions[0];
+    let bestDist = Infinity;
+    for (const sp of this.marianKneelPositions) {
+      const d = Math.hypot(x - sp.x, z - sp.z);
+      if (d < bestDist) {
+        bestDist = d;
+        best = sp;
+      }
+    }
+    return best;
+  }
+
+  isNearJosephShrine(x, z, maxDist = 2.85) {
+    if (x < 12.2 || z < -6.2 || z > 0.8) return false;
+    return Math.hypot(x - 15.35, z - (-2.8)) <= maxDist;
+  }
+
+  findNearestJosephKneelSpot(x, z) {
+    if (!this.josephKneelPositions.length) {
+      return { x: 15.35, y: 0, z: -2.8, rotY: Math.PI / 2 };
+    }
+    let best = this.josephKneelPositions[0];
+    let bestDist = Infinity;
+    for (const sp of this.josephKneelPositions) {
+      const d = Math.hypot(x - sp.x, z - sp.z);
+      if (d < bestDist) {
+        bestDist = d;
+        best = sp;
+      }
+    }
+    return best;
+  }
+
+  isNearNativityGrotto(x, z, maxDist = 3.25) {
+    if (x < 11.8 || x > 18.2 || z < 41.5 || z > 51.5) return false;
+    const dx = Math.abs(x - 16.15);
+    const dz = Math.max(0, Math.abs(z - 46.5) - 2.6);
     return Math.hypot(dx, dz) <= maxDist;
   }
 
   findNearestGrottoKneelSpot(x, z) {
     if (!this.grottoKneelPositions.length) {
-      return { x: 8.55, y: 0, z: 41.2 };
+      return { x: 16.15, y: 0, z: 46.5 };
     }
     let best = this.grottoKneelPositions[0];
     let bestDist = Infinity;
@@ -3867,6 +6643,15 @@ export class CathedralEnvironment {
       }
     }
     return best;
+  }
+
+  isNearCommunityHall(x, z, maxDist = 4.25) {
+    if (x > -10.5 || x < -25.2 || z < 37.8 || z > 55.2) return false;
+    // Inside the house or on the front porch (x ∈ [-24.5, -13.2], z ∈ [38.2, 54.8]) is always within interaction range!
+    if (x <= -13.2 && x >= -24.6 && z >= 38.2 && z <= 54.8) return true;
+    const dx = Math.max(0, x - (-13.6));
+    const dz = Math.max(0, Math.abs(z - 46.5) - 4.5);
+    return Math.hypot(dx, dz) <= maxDist;
   }
 
   setTimeOverrideMode(mode = 'auto') {
@@ -3882,32 +6667,312 @@ export class CathedralEnvironment {
     return this.timeOverrideMode;
   }
 
+  triggerHourlyBellRing(hour, elapsedSec = 0) {
+    const normHour = ((Math.floor(hour) % 24) + 24) % 24;
+    const strikeCount = normHour % 12 === 0 ? 12 : normHour % 12;
+    const isMidnight = normHour === 0;
+    const isAngelus = normHour === 6 || normHour === 12 || normHour === 18;
+    const strikeEvents = [];
+
+    if (isMidnight) {
+      // 12h Đêm (00:00 — Đêm Thánh Bêlem): Extended solemn 24.5s Midnight Cathedral Peal
+      const chimeTimes = [0.08, 0.88, 1.68];
+      for (let i = 0; i < chimeTimes.length; i++) {
+        strikeEvents.push({
+          time: chimeTimes[i],
+          kind: 'chime',
+          freq: 523.25,
+          subFreq: 261.63,
+          amp: 0.54,
+          decay: 4.0,
+          bellIdx: i % 4
+        });
+      }
+      const tollCount = 10;
+      const firstTollTime = 2.90;
+      const tollInterval = 2.10;
+      for (let i = 0; i < tollCount; i++) {
+        strikeEvents.push({
+          time: firstTollTime + i * tollInterval,
+          kind: 'toll',
+          tollIndex: i + 1,
+          totalTolls: tollCount,
+          freq: 392.0,
+          subFreq: 196.0,
+          amp: 0.62,
+          decay: 5.2,
+          bellIdx: -1
+        });
+      }
+    } else {
+      // Regular canonical hours (06:00, 12:00, 18:00): 4 slow, solemn cast-bronze strikes (~10.5s total duration)
+      const tollCount = 4;
+      const firstTollTime = 0.08;
+      const tollInterval = 2.40;
+      for (let i = 0; i < tollCount; i++) {
+        strikeEvents.push({
+          time: firstTollTime + i * tollInterval,
+          kind: 'toll',
+          tollIndex: i + 1,
+          totalTolls: tollCount,
+          freq: 392.0,
+          subFreq: 196.0,
+          amp: 0.58,
+          decay: 4.8,
+          bellIdx: -1
+        });
+      }
+    }
+
+    const lastStrikeRelTime = strikeEvents[strikeEvents.length - 1].time;
+    const totalDuration = isMidnight ? 24.5 : 10.5;
+    const mode = isMidnight ? 'midnight' : 'hourly';
+
+    this.bellRingState = {
+      active: true,
+      mode,
+      hour: normHour,
+      strikeCount,
+      isAngelus,
+      startedAtElapsed: elapsedSec,
+      lastStrikeRelTime,
+      totalDuration,
+      strikeEvents,
+      lastTriggeredEventIdx: -1,
+      lastTriggeredStrikeAt: elapsedSec,
+      lastTriggeredKind: 'toll'
+    };
+
+    this.dayNightState.bellRinging = true;
+    this.dayNightState.bellMode = mode;
+    this.dayNightState.bellHour = normHour;
+
+    if (typeof this.onHourlyBellTrigger === 'function') {
+      this.onHourlyBellTrigger(normHour, this.bellRingState);
+    }
+
+    return this.bellRingState;
+  }
+
+  triggerPreMassBellRing(elapsedSec = 0) {
+    // 5 solemn, unhurried swinging church bell strikes spaced 2.10s apart (~11.5s total duration)
+    const strikeEvents = [];
+    const strikeCount = 5;
+    const firstTollTime = 0.08;
+    const tollInterval = 2.10;
+    for (let i = 0; i < strikeCount; i++) {
+      strikeEvents.push({
+        time: firstTollTime + i * tollInterval,
+        kind: 'toll',
+        tollIndex: i + 1,
+        totalTolls: strikeCount,
+        freq: 392.0,
+        subFreq: 196.0,
+        amp: 0.62,
+        decay: 5.0,
+        bellIdx: -1
+      });
+    }
+
+    const lastStrikeRelTime = firstTollTime + (strikeCount - 1) * tollInterval;
+    const totalDuration = 11.5;
+    const curHour = Math.floor(this.dayNightState.clockSolarHour || 9) % 24;
+
+    this.bellRingState = {
+      active: true,
+      mode: 'pre_mass',
+      hour: curHour,
+      strikeCount,
+      isAngelus: false,
+      startedAtElapsed: elapsedSec,
+      lastStrikeRelTime,
+      totalDuration,
+      strikeEvents,
+      lastTriggeredEventIdx: -1,
+      lastTriggeredStrikeAt: elapsedSec,
+      lastTriggeredKind: 'toll'
+    };
+
+    this.dayNightState.bellRinging = true;
+    this.dayNightState.bellMode = 'pre_mass';
+    this.dayNightState.bellHour = curHour;
+
+    if (typeof this.onHourlyBellTrigger === 'function') {
+      this.onHourlyBellTrigger(curHour, this.bellRingState);
+    }
+
+    return this.bellRingState;
+  }
+
+  stopBellRing() {
+    if (this.bellRingState) {
+      this.bellRingState.active = false;
+    }
+    this.dayNightState.bellRinging = false;
+  }
+
+  updateTowerBellsAnimation(elapsedSec, dt) {
+    // 1. Rotate 3D Hour & Minute Hands on all 6 Bell Tower Clock Faces continuously
+    if (this.clockHandSets && this.clockHandSets.length > 0) {
+      const cHour =
+        typeof this.dayNightState.clockSolarHour === 'number'
+          ? this.dayNightState.clockSolarHour
+          : this.dayNightState.solarHour || 9.5;
+      const minuteFrac = cHour - Math.floor(cHour);
+      const hourFrac = (cHour % 12) / 12;
+      const minRotZ = -minuteFrac * Math.PI * 2;
+      const hourRotZ = -hourFrac * Math.PI * 2;
+      for (let i = 0; i < this.clockHandSets.length; i++) {
+        const ch = this.clockHandSets[i];
+        ch.minuteHandPivot.rotation.z = minRotZ;
+        ch.hourHandPivot.rotation.z = hourRotZ;
+      }
+    }
+
+    // 2. Animate Swinging & Vibrating 3D Bronze Church Bells in the Twin Belfry Arches
+    const st = this.bellRingState;
+    if (!st || !st.active) {
+      // Smoothly return any residual rotation to rest
+      for (let i = 0; i < this.towerBells.length; i++) {
+        const b = this.towerBells[i];
+        const damp = Math.min(1, dt * 6.0);
+        b.pivotGroup.rotation.z += (0 - b.pivotGroup.rotation.z) * damp;
+        b.pivotGroup.rotation.x += (0 - b.pivotGroup.rotation.x) * damp;
+        b.clapperPivot.rotation.z += (0 - b.clapperPivot.rotation.z) * damp;
+        b.clapperPivot.rotation.x += (0 - b.clapperPivot.rotation.x) * damp;
+        b.shellGroup.rotation.set(0, 0, 0);
+        b.shellGroup.position.set(0, 0, 0);
+        b.shellGroup.scale.set(1, 1, 1);
+      }
+      return;
+    }
+
+    const relT = elapsedSec - st.startedAtElapsed;
+    if (relT > st.totalDuration) {
+      st.active = false;
+      this.dayNightState.bellRinging = false;
+      return;
+    }
+
+    // Trigger each bell strike in real time as the 3D bell swings & clapper impacts
+    for (let i = st.lastTriggeredEventIdx + 1; i < st.strikeEvents.length; i++) {
+      const ev = st.strikeEvents[i];
+      if (relT >= ev.time) {
+        st.lastTriggeredEventIdx = i;
+        st.lastTriggeredStrikeAt = elapsedSec;
+        st.lastTriggeredKind = ev.kind;
+        if (typeof this.onBellStrike === 'function') {
+          this.onBellStrike(ev, st);
+        }
+      } else {
+        break;
+      }
+    }
+
+    // Pendulum swing envelope: smooth ramp-up -> full tolling swing -> natural pendulum ring-down
+    let swingEnv = 1.0;
+    if (relT < 1.1) {
+      const u = Math.max(0, relT / 1.1);
+      swingEnv = u * u * (3 - 2 * u);
+    } else if (relT > st.lastStrikeRelTime + 0.35) {
+      const ringDownSpan = Math.max(0.5, st.totalDuration - (st.lastStrikeRelTime + 0.35));
+      const u = Math.min(1, (relT - (st.lastStrikeRelTime + 0.35)) / ringDownSpan);
+      swingEnv = Math.pow(1 - u, 1.85);
+    }
+
+    // Gentle metallic resonance tremor ("rung chuông") right after each clapper strike
+    const dtStrike = Math.max(0, elapsedSec - st.lastTriggeredStrikeAt);
+    const vibEnv =
+      dtStrike < 1.15
+        ? Math.exp(-dtStrike * 4.8) * 0.68
+        : 0;
+    const vibSin = Math.sin(dtStrike * 135.0) * vibEnv;
+    const vibCos = Math.cos(dtStrike * 165.0) * vibEnv;
+
+    const omega = (Math.PI * 2) / 2.20; // Slow, heavy, majestic cathedral bell pendulum period (2.20s)
+
+    for (let i = 0; i < this.towerBells.length; i++) {
+      const b = this.towerBells[i];
+      const phase = (b.archSide < 0 ? 0 : Math.PI) + (b.towerSide < 0 ? 0 : 0.45);
+      const sinSwing = Math.sin(relT * omega + phase);
+      const cosSwing = Math.cos(relT * omega + phase);
+
+      // Smooth yoke & wheel pendulum swing
+      b.pivotGroup.rotation.z = sinSwing * 0.36 * swingEnv;
+      b.pivotGroup.rotation.x = cosSwing * 0.22 * swingEnv;
+
+      // Articulated clapper swings cleanly inside the bronze bell
+      const clapRaw = Math.sin(relT * omega + phase - 0.34);
+      const clapSnap = Math.sign(clapRaw) * Math.pow(Math.abs(clapRaw), 0.68);
+      b.clapperPivot.rotation.z = (clapSnap * 0.44 + vibSin * 0.12) * swingEnv;
+      b.clapperPivot.rotation.x =
+        (Math.cos(relT * omega + phase - 0.34) * 0.28 + vibCos * 0.10) * swingEnv;
+
+      // Subtle cast-bronze shell vibration shudder when struck
+      b.shellGroup.rotation.z = vibSin * 0.048;
+      b.shellGroup.rotation.x = vibCos * 0.038;
+      b.shellGroup.position.x = vibSin * 0.024;
+      b.shellGroup.position.z = vibCos * 0.018;
+      const radialPulse = 1 + vibSin * 0.020;
+      b.shellGroup.scale.set(radialPulse, 1 - vibSin * 0.012, radialPulse);
+    }
+
+    // Pulse the golden belfry glow in both towers with each bell strike
+    for (let i = 0; i < this.belfryGlows.length; i++) {
+      const bg = this.belfryGlows[i];
+      const glowScale = bg.baseScale + vibEnv * 2.8 + swingEnv * 0.75;
+      bg.sprite.scale.set(glowScale, glowScale, 1);
+      bg.sprite.material.opacity = Math.min(1.0, bg.baseOpacity + vibEnv * 0.28);
+    }
+  }
+
   updateDayNightAndGrottoLights(elapsedSec) {
     // 1 real hour (3,600,000 ms) = 1 full continuous day+night cycle:
     // - First 75% of the hour (~45 mins): Daylight & Golden Hours (05:30 -> 19:15)
     // - Remaining 25% of the hour (~15 mins): Starry Bethlehem Night (19:15 -> 05:30)
     const CYCLE_MS = 3600000;
-    let solarHour = 9.5;
+    const nowMs = Date.now() + (this.clockSkewMs || 0);
+    const u = (((nowMs % CYCLE_MS) + CYCLE_MS) % CYCLE_MS) / CYCLE_MS;
+    const autoSolarHour =
+      u < 0.75
+        ? 5.5 + (u / 0.75) * 13.75 // 05:30 .. 19:15 (75% of real hour)
+        : (19.25 + ((u - 0.75) / 0.25) * 10.25) % 24; // 19:15 .. 05:30 (25% of real hour)
 
+    let solarHour = autoSolarHour;
     if (this.timeOverrideMode === 'day') {
       solarHour = 10.25;
     } else if (this.timeOverrideMode === 'sunset') {
       solarHour = 17.65;
     } else if (this.timeOverrideMode === 'night') {
       solarHour = 22.0;
-    } else {
-      const nowMs = Date.now() + (this.clockSkewMs || 0);
-      const u = (((nowMs % CYCLE_MS) + CYCLE_MS) % CYCLE_MS) / CYCLE_MS;
-      if (u < 0.75) {
-        solarHour = 5.5 + (u / 0.75) * 13.75; // 05:30 .. 19:15 (75% of real hour)
-      } else {
-        solarHour = (19.25 + ((u - 0.75) / 0.25) * 10.25) % 24; // 19:15 .. 05:30 (25% of real hour)
-      }
     }
 
-    const hh = Math.floor(solarHour) % 24;
-    const mm = Math.floor((solarHour - Math.floor(solarHour)) * 60);
-    const clockText = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    // Game clock always advances so every 1 hour in game triggers the cathedral bell tower
+    const clockSolarHour = this.timeOverrideMode === 'auto' ? solarHour : autoSolarHour;
+    const hh = Math.floor(clockSolarHour) % 24;
+    const mm = Math.floor((clockSolarHour - Math.floor(clockSolarHour)) * 60);
+    const minuteKey = hh * 60 + mm;
+    if (minuteKey !== this._lastClockMinuteKey) {
+      this._lastClockMinuteKey = minuteKey;
+      this.dayNightState.clockText = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
+    this.dayNightState.clockSolarHour = clockSolarHour;
+
+    const syncedSec = nowMs * 0.001;
+    if (this._lastBellGameHour === null) {
+      this._lastBellGameHour = hh;
+    } else if (hh !== this._lastBellGameHour) {
+      this._lastBellGameHour = hh;
+      // Only auto-ring at canonical 6-hour marks (06:00 Sáng, 12:00 Trưa, 18:00 Chiều, 00:00 Đêm)
+      // and enforce a minimum 6-minute real-time cooldown so the bell never rings too frequently!
+      const isCanonicalBellHour = hh === 6 || hh === 12 || hh === 18 || hh === 0;
+      const sinceLastAutoSec = syncedSec - (this._lastAutoBellSyncedSec || -999);
+      const minCooldownSec = hh === 0 ? 120 : 360;
+      if (isCanonicalBellHour && sinceLastAutoSec >= minCooldownSec) {
+        this._lastAutoBellSyncedSec = syncedSec;
+        this.triggerHourlyBellRing(hh, elapsedSec);
+      }
+    }
 
     let phaseKey = 'day';
     let phaseLabel = 'Ban ngày';
@@ -3938,142 +7003,12 @@ export class CathedralEnvironment {
       icon = '🌙';
     }
 
-    // Keyframes across the 24-hour cycle
-    const keyframes = [
-      {
-        h: 0.0,
-        zenith: 0x060d1f,
-        horizon: 0x13254a,
-        ground: 0x090b12,
-        sunGlow: 0x6ea4ff,
-        glowStr: 0.18,
-        hemiSky: 0x9abfff,
-        hemiGnd: 0x3d2717,
-        hemiInt: 0.96,
-        dirCol: 0xa6c8ff,
-        dirInt: 0.88,
-        night: 1.0
-      },
-      {
-        h: 5.0,
-        zenith: 0x09142e,
-        horizon: 0x1f3258,
-        ground: 0x0d1018,
-        sunGlow: 0x8cb4ff,
-        glowStr: 0.22,
-        hemiSky: 0xa3c4ff,
-        hemiGnd: 0x422a18,
-        hemiInt: 0.98,
-        dirCol: 0xb2d0ff,
-        dirInt: 0.92,
-        night: 0.86
-      },
-      {
-        h: 6.2,
-        zenith: 0x2c4e8a,
-        horizon: 0xff9a6c,
-        ground: 0x291912,
-        sunGlow: 0xffb36b,
-        glowStr: 0.78,
-        hemiSky: 0xffd2b3,
-        hemiGnd: 0x5c361c,
-        hemiInt: 1.20,
-        dirCol: 0xffb978,
-        dirInt: 1.40,
-        night: 0.16
-      },
-      {
-        h: 8.8,
-        zenith: 0x266ec7,
-        horizon: 0x9cd2ff,
-        ground: 0x282118,
-        sunGlow: 0xfff0b8,
-        glowStr: 0.56,
-        hemiSky: 0xfff0d4,
-        hemiGnd: 0x633a1e,
-        hemiInt: 1.35,
-        dirCol: 0xffe2a8,
-        dirInt: 1.68,
-        night: 0.0
-      },
-      {
-        h: 12.5,
-        zenith: 0x1d62c0,
-        horizon: 0xb2e0ff,
-        ground: 0x2d241a,
-        sunGlow: 0xfff8db,
-        glowStr: 0.64,
-        hemiSky: 0xfff6e0,
-        hemiGnd: 0x693f21,
-        hemiInt: 1.44,
-        dirCol: 0xffebb8,
-        dirInt: 1.82,
-        night: 0.0
-      },
-      {
-        h: 16.0,
-        zenith: 0x2a5fa8,
-        horizon: 0xffd194,
-        ground: 0x2a1e14,
-        sunGlow: 0xffcf7d,
-        glowStr: 0.68,
-        hemiSky: 0xffe5b8,
-        hemiGnd: 0x61371b,
-        hemiInt: 1.32,
-        dirCol: 0xffd285,
-        dirInt: 1.62,
-        night: 0.05
-      },
-      {
-        h: 17.8,
-        zenith: 0x2f295e,
-        horizon: 0xff7042,
-        ground: 0x21120e,
-        sunGlow: 0xff8547,
-        glowStr: 0.88,
-        hemiSky: 0xffb88c,
-        hemiGnd: 0x4f2915,
-        hemiInt: 1.15,
-        dirCol: 0xff9454,
-        dirInt: 1.36,
-        night: 0.36
-      },
-      {
-        h: 19.3,
-        zenith: 0x0b1533,
-        horizon: 0x35274f,
-        ground: 0x100d14,
-        sunGlow: 0x9675c9,
-        glowStr: 0.30,
-        hemiSky: 0x9cb8f5,
-        hemiGnd: 0x3f2616,
-        hemiInt: 0.98,
-        dirCol: 0xa6c4ff,
-        dirInt: 0.92,
-        night: 0.90
-      },
-      {
-        h: 24.0,
-        zenith: 0x060d1f,
-        horizon: 0x13254a,
-        ground: 0x090b12,
-        sunGlow: 0x6ea4ff,
-        glowStr: 0.18,
-        hemiSky: 0x9abfff,
-        hemiGnd: 0x3d2717,
-        hemiInt: 0.96,
-        dirCol: 0xa6c8ff,
-        dirInt: 0.88,
-        night: 1.0
-      }
-    ];
-
-    let k0 = keyframes[0];
-    let k1 = keyframes[1];
-    for (let i = 0; i < keyframes.length - 1; i++) {
-      if (solarHour >= keyframes[i].h && solarHour <= keyframes[i + 1].h) {
-        k0 = keyframes[i];
-        k1 = keyframes[i + 1];
+    let k0 = DAY_NIGHT_KEYFRAMES[0];
+    let k1 = DAY_NIGHT_KEYFRAMES[1];
+    for (let i = 0; i < DAY_NIGHT_KEYFRAMES.length - 1; i++) {
+      if (solarHour >= DAY_NIGHT_KEYFRAMES[i].h && solarHour <= DAY_NIGHT_KEYFRAMES[i + 1].h) {
+        k0 = DAY_NIGHT_KEYFRAMES[i];
+        k1 = DAY_NIGHT_KEYFRAMES[i + 1];
         break;
       }
     }
@@ -4086,7 +7021,6 @@ export class CathedralEnvironment {
     this.dayNightState.phaseKey = phaseKey;
     this.dayNightState.phaseLabel = phaseLabel;
     this.dayNightState.icon = icon;
-    this.dayNightState.clockText = clockText;
     this.dayNightState.nightFactor = nightFactor;
     this.dayNightState.mode = this.timeOverrideMode;
 
@@ -4212,6 +7146,7 @@ export class CathedralEnvironment {
 
   update(elapsedSec, dt) {
     this.updateDayNightAndGrottoLights(elapsedSec);
+    this.updateTowerBellsAnimation(elapsedSec, dt);
 
     for (const f of this.altarFlames) {
       const flicker =
@@ -4349,6 +7284,747 @@ export class CathedralEnvironment {
       if (cb.grilleMat) {
         cb.grilleMat.emissiveIntensity = 0.78 + Math.sin(elapsedSec * 5.2) * 0.10;
       }
+    }
+
+    this.updateFlyingSantaSleigh(elapsedSec, dt);
+  }
+
+  // ==========================================================================
+  // FLYING SANTA CLAUS & REINDEER SLEIGH IN THE COURTYARD SKY
+  // ==========================================================================
+  buildFlyingSantaSleigh() {
+    if (this.santaSleighGroup) return;
+
+    const rootGroup = new THREE.Group();
+    rootGroup.rotation.order = 'YXZ';
+    rootGroup.scale.setScalar(1.75);
+    rootGroup.position.set(0, 20.5, 53.0);
+
+    // Vivid sky-visible materials (fog: false so sky fog never dulls Santa)
+    const crimsonVelvetMat = new THREE.MeshStandardMaterial({
+      color: 0xc81422,
+      roughness: 0.35,
+      metalness: 0.15,
+      emissive: 0x5c070e,
+      emissiveIntensity: 0.75,
+      fog: false
+    });
+    const santaSuitMat = new THREE.MeshStandardMaterial({
+      color: 0xe01b28,
+      roughness: 0.45,
+      metalness: 0.08,
+      emissive: 0x680a12,
+      emissiveIntensity: 0.75,
+      fog: false
+    });
+    const goldTrimMat = new THREE.MeshStandardMaterial({
+      color: 0xffd966,
+      roughness: 0.22,
+      metalness: 0.85,
+      emissive: 0x996b15,
+      emissiveIntensity: 0.82,
+      fog: false
+    });
+    const whiteFurMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.65,
+      metalness: 0.04,
+      emissive: 0x565c68,
+      emissiveIntensity: 0.65,
+      fog: false
+    });
+    const darkLeatherMat = new THREE.MeshStandardMaterial({
+      color: 0x221a16,
+      roughness: 0.45,
+      metalness: 0.25,
+      emissive: 0x0c0907,
+      emissiveIntensity: 0.5,
+      fog: false
+    });
+    const skinMat = new THREE.MeshStandardMaterial({
+      color: 0xf7c29c,
+      roughness: 0.55,
+      metalness: 0.05,
+      emissive: 0x583622,
+      emissiveIntensity: 0.55,
+      fog: false
+    });
+    const deerFurMat = new THREE.MeshStandardMaterial({
+      color: 0x8a5229,
+      roughness: 0.55,
+      metalness: 0.08,
+      emissive: 0x3b1f0c,
+      emissiveIntensity: 0.65,
+      fog: false
+    });
+    const deerBellyMat = new THREE.MeshStandardMaterial({
+      color: 0xdcc09e,
+      roughness: 0.6,
+      metalness: 0.05,
+      emissive: 0x4e3c26,
+      emissiveIntensity: 0.55,
+      fog: false
+    });
+    const antlerMat = new THREE.MeshStandardMaterial({
+      color: 0xf4dfb8,
+      roughness: 0.4,
+      metalness: 0.2,
+      emissive: 0x6b552c,
+      emissiveIntensity: 0.65,
+      fog: false
+    });
+    const sackMat = new THREE.MeshStandardMaterial({
+      color: 0xc69453,
+      roughness: 0.72,
+      metalness: 0.05,
+      emissive: 0x4a3114,
+      emissiveIntensity: 0.58,
+      fog: false
+    });
+    const rudolphNoseMat = new THREE.MeshBasicMaterial({
+      color: 0xff222b,
+      fog: false
+    });
+    const lanternCoreMat = new THREE.MeshBasicMaterial({
+      color: 0xfff0b8,
+      fog: false
+    });
+
+    // ------------------------------------------------------------------------
+    // 1. ROYAL CRIMSON & GOLD SLEIGH (z = -2.4 .. +0.85)
+    // ------------------------------------------------------------------------
+    const sleighGroup = new THREE.Group();
+    rootGroup.add(sleighGroup);
+
+    // Golden Runners / Skis underneath
+    const runnerGeo = new THREE.BoxGeometry(0.10, 0.09, 3.65);
+    const curlGeo = new THREE.TorusGeometry(0.32, 0.05, 8, 16, Math.PI * 1.15);
+    const strutGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.48, 8);
+    for (const side of [-1, 1]) {
+      const rx = side * 0.78;
+      const runner = new THREE.Mesh(runnerGeo, goldTrimMat);
+      runner.position.set(rx, -0.58, -0.78);
+      sleighGroup.add(runner);
+
+      const curl = new THREE.Mesh(curlGeo, goldTrimMat);
+      curl.rotation.y = Math.PI * 0.5;
+      curl.rotation.z = -Math.PI * 0.15;
+      curl.position.set(rx, -0.26, 1.02);
+      sleighGroup.add(curl);
+
+      for (const sz of [-2.05, -0.85, 0.35]) {
+        const strut = new THREE.Mesh(strutGeo, goldTrimMat);
+        strut.position.set(rx, -0.34, sz);
+        sleighGroup.add(strut);
+      }
+    }
+
+    // Crossbars between runners
+    const crossBarGeo = new THREE.CylinderGeometry(0.04, 0.04, 1.56, 8);
+    for (const cz of [-2.05, 0.35]) {
+      const bar = new THREE.Mesh(crossBarGeo, goldTrimMat);
+      bar.rotation.z = Math.PI * 0.5;
+      bar.position.set(0, -0.45, cz);
+      sleighGroup.add(bar);
+    }
+
+    // Sleigh Hull Floor & Sculpted Side Walls
+    const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.16, 2.95), crimsonVelvetMat);
+    floorMesh.position.set(0, -0.10, -0.82);
+    sleighGroup.add(floorMesh);
+
+    const sideWallGeo = new THREE.BoxGeometry(0.12, 0.76, 2.85);
+    const sideTrimGeo = new THREE.CylinderGeometry(0.055, 0.055, 2.92, 10);
+    for (const side of [-1, 1]) {
+      const wall = new THREE.Mesh(sideWallGeo, crimsonVelvetMat);
+      wall.position.set(side * 0.74, 0.32, -0.82);
+      sleighGroup.add(wall);
+
+      const trim = new THREE.Mesh(sideTrimGeo, goldTrimMat);
+      trim.rotation.x = Math.PI * 0.5;
+      trim.position.set(side * 0.74, 0.72, -0.82);
+      sleighGroup.add(trim);
+    }
+
+    // High Royal Backrest & Curved Front Cowl
+    const backrest = new THREE.Mesh(new THREE.BoxGeometry(1.58, 1.05, 0.16), crimsonVelvetMat);
+    backrest.position.set(0, 0.46, -2.22);
+    backrest.rotation.x = -0.18;
+    sleighGroup.add(backrest);
+
+    const backCrest = new THREE.Mesh(new THREE.CylinderGeometry(0.79, 0.79, 0.16, 16, 1, false, 0, Math.PI), goldTrimMat);
+    backCrest.rotation.x = Math.PI * 0.5 - 0.18;
+    backCrest.rotation.z = Math.PI * 0.5;
+    backCrest.position.set(0, 0.98, -2.31);
+    sleighGroup.add(backCrest);
+
+    const frontHood = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.68, 0.18), crimsonVelvetMat);
+    frontHood.position.set(0, 0.25, 0.58);
+    frontHood.rotation.x = 0.36;
+    sleighGroup.add(frontHood);
+
+    const frontTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.62, 10), goldTrimMat);
+    frontTrim.rotation.z = Math.PI * 0.5;
+    frontTrim.position.set(0, 0.58, 0.69);
+    sleighGroup.add(frontTrim);
+
+    // Plush Seat Bench
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.24, 0.68), goldTrimMat);
+    bench.position.set(0, 0.12, -0.42);
+    sleighGroup.add(bench);
+
+    // Warm Golden Sleigh Lanterns & Soft Sky Glow
+    for (const side of [-1, 1]) {
+      const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), lanternCoreMat);
+      lantern.position.set(side * 0.82, 0.62, 0.64);
+      sleighGroup.add(lantern);
+
+      if (this.textures.softGlow) {
+        const lSprite = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: this.textures.softGlow,
+            color: 0xffdf80,
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            fog: false
+          })
+        );
+        lSprite.scale.set(1.45, 1.45, 1);
+        lSprite.position.copy(lantern.position);
+        sleighGroup.add(lSprite);
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // 2. OVERFLOWING TOY SACK & COLORFUL CHRISTMAS GIFT BOXES (z = -1.55)
+    // ------------------------------------------------------------------------
+    const toySack = new THREE.Mesh(new THREE.SphereGeometry(0.68, 14, 12), sackMat);
+    toySack.scale.set(1.12, 1.18, 0.95);
+    toySack.position.set(-0.12, 0.68, -1.52);
+    sleighGroup.add(toySack);
+
+    const giftConfigs = [
+      { pos: [0.38, 0.56, -1.35], size: [0.46, 0.44, 0.44], col: 0x168d46 },
+      { pos: [-0.36, 0.52, -1.02], size: [0.40, 0.38, 0.40], col: 0x1e5ec9 },
+      { pos: [0.18, 0.95, -1.48], size: [0.38, 0.36, 0.38], col: 0xd92662 },
+      { pos: [-0.15, 1.28, -1.55], size: [0.34, 0.34, 0.34], col: 0x8b2fc9 }
+    ];
+    for (const gc of giftConfigs) {
+      const gMat = new THREE.MeshStandardMaterial({
+        color: gc.col,
+        roughness: 0.35,
+        metalness: 0.15,
+        emissive: gc.col,
+        emissiveIntensity: 0.35,
+        fog: false
+      });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(gc.size[0], gc.size[1], gc.size[2]), gMat);
+      box.position.set(gc.pos[0], gc.pos[1], gc.pos[2]);
+      sleighGroup.add(box);
+
+      const rib = new THREE.Mesh(
+        new THREE.BoxGeometry(gc.size[0] * 1.04, gc.size[1] * 1.04, gc.size[2] * 0.22),
+        goldTrimMat
+      );
+      rib.position.copy(box.position);
+      sleighGroup.add(rib);
+    }
+
+    // ------------------------------------------------------------------------
+    // 3. SANTA CLAUS ("ÔNG GIÀ NOEL" WAVING FROM THE SLEIGH)
+    // ------------------------------------------------------------------------
+    const santaGroup = new THREE.Group();
+    santaGroup.position.set(0, 0.25, -0.32);
+    sleighGroup.add(santaGroup);
+
+    // Plump Red Coat & Belly
+    const santaTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.46, 0.92, 14), santaSuitMat);
+    santaTorso.position.set(0, 0.54, 0);
+    santaGroup.add(santaTorso);
+
+    const santaBelly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), santaSuitMat);
+    santaBelly.scale.set(1.04, 0.95, 0.92);
+    santaBelly.position.set(0, 0.48, 0.10);
+    santaGroup.add(santaBelly);
+
+    // White Fur Coat Hem & Vertical Trim
+    const coatHem = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.08, 10, 20), whiteFurMat);
+    coatHem.rotation.x = Math.PI * 0.5;
+    coatHem.position.set(0, 0.12, 0.02);
+    santaGroup.add(coatHem);
+
+    const frontTrimStrip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.88, 0.12), whiteFurMat);
+    frontTrimStrip.position.set(0, 0.55, 0.44);
+    santaGroup.add(frontTrimStrip);
+
+    // Black Belt & Golden Buckle
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.055, 8, 20), darkLeatherMat);
+    belt.rotation.x = Math.PI * 0.5;
+    belt.position.set(0, 0.42, 0.06);
+    santaGroup.add(belt);
+
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.08), goldTrimMat);
+    buckle.position.set(0, 0.42, 0.50);
+    santaGroup.add(buckle);
+
+    // Head, Rosy Nose & Fluffy White Beard
+    const santaHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), skinMat);
+    santaHead.position.set(0, 1.18, 0.04);
+    santaGroup.add(santaHead);
+
+    const santaNose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), santaSuitMat);
+    santaNose.position.set(0, 1.18, 0.31);
+    santaGroup.add(santaNose);
+
+    // Full Flowing White Beard
+    const beardMain = new THREE.Mesh(new THREE.SphereGeometry(0.27, 12, 12), whiteFurMat);
+    beardMain.scale.set(1.05, 1.22, 0.85);
+    beardMain.position.set(0, 0.98, 0.22);
+    santaGroup.add(beardMain);
+
+    for (const side of [-1, 1]) {
+      const mustache = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), whiteFurMat);
+      mustache.scale.set(1.35, 0.65, 0.75);
+      mustache.position.set(side * 0.09, 1.11, 0.29);
+      santaGroup.add(mustache);
+    }
+
+    // Iconic Red Santa Hat & White Pom-Pom
+    const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.075, 10, 18), whiteFurMat);
+    hatBrim.rotation.x = Math.PI * 0.5 - 0.15;
+    hatBrim.position.set(0, 1.36, 0.02);
+    santaGroup.add(hatBrim);
+
+    const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.58, 14), santaSuitMat);
+    hatCone.position.set(0, 1.62, -0.06);
+    hatCone.rotation.x = -0.35;
+    santaGroup.add(hatCone);
+
+    const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), whiteFurMat);
+    hatPom.position.set(0, 1.88, -0.18);
+    santaGroup.add(hatPom);
+
+    // Left Arm (holding the golden reins forward)
+    const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.11, 0.56, 10), santaSuitMat);
+    leftArm.position.set(0.42, 0.78, 0.22);
+    leftArm.rotation.x = Math.PI * 0.36;
+    leftArm.rotation.z = -0.22;
+    santaGroup.add(leftArm);
+
+    const leftCuff = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.04, 8, 12), whiteFurMat);
+    leftCuff.position.set(0.48, 0.66, 0.46);
+    santaGroup.add(leftCuff);
+
+    // Right Arm (Animated Waving Arm to greet players!)
+    const rightArmPivot = new THREE.Group();
+    rightArmPivot.position.set(-0.42, 0.88, 0.04);
+    santaGroup.add(rightArmPivot);
+
+    const rightArmMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.11, 0.62, 10), santaSuitMat);
+    rightArmMesh.position.set(-0.18, 0.26, 0.05);
+    rightArmMesh.rotation.z = 0.58;
+    rightArmPivot.add(rightArmMesh);
+
+    const rightCuff = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.045, 8, 12), whiteFurMat);
+    rightCuff.position.set(-0.34, 0.50, 0.08);
+    rightArmPivot.add(rightCuff);
+
+    const rightMitten = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), whiteFurMat);
+    rightMitten.position.set(-0.40, 0.58, 0.08);
+    rightArmPivot.add(rightMitten);
+    this.santaArmPivot = rightArmPivot;
+
+    // ------------------------------------------------------------------------
+    // 4. REINDEER TEAM (4 TEAM REINDEER + RUDOLPH LEADING AT THE FRONT)
+    // ------------------------------------------------------------------------
+    this.santaReindeers = [];
+    const deerConfigs = [
+      { x: -0.78, z: 2.35, isRudolph: false, phase: 0.0 },
+      { x: 0.78, z: 2.35, isRudolph: false, phase: 1.4 },
+      { x: -0.78, z: 4.35, isRudolph: false, phase: 2.8 },
+      { x: 0.78, z: 4.35, isRudolph: false, phase: 4.2 },
+      { x: 0.0, z: 6.35, isRudolph: true, phase: 5.5 }
+    ];
+
+    const bodyGeo = new THREE.CylinderGeometry(0.23, 0.25, 1.18, 10);
+    const chestGeo = new THREE.SphereGeometry(0.25, 10, 10);
+    const neckGeo = new THREE.CylinderGeometry(0.13, 0.18, 0.58, 10);
+    const headGeo = new THREE.BoxGeometry(0.24, 0.24, 0.44);
+    const snoutGeo = new THREE.BoxGeometry(0.16, 0.15, 0.24);
+    const earGeo = new THREE.ConeGeometry(0.06, 0.20, 6);
+    const tailGeo = new THREE.ConeGeometry(0.08, 0.24, 8);
+    const legUpperGeo = new THREE.CylinderGeometry(0.065, 0.05, 0.52, 8);
+    const legLowerGeo = new THREE.CylinderGeometry(0.048, 0.04, 0.44, 8);
+    const antStemGeo = new THREE.CylinderGeometry(0.026, 0.035, 0.52, 6);
+    const antTineGeo = new THREE.CylinderGeometry(0.018, 0.025, 0.28, 6);
+
+    for (const dc of deerConfigs) {
+      const deerGroup = new THREE.Group();
+      deerGroup.position.set(dc.x, 0.02, dc.z);
+      rootGroup.add(deerGroup);
+
+      // Torso & Rump/Chest spheres
+      const torso = new THREE.Mesh(bodyGeo, deerFurMat);
+      torso.rotation.x = Math.PI * 0.5;
+      torso.position.set(0, 0.34, 0);
+      deerGroup.add(torso);
+
+      const chest = new THREE.Mesh(chestGeo, deerBellyMat);
+      chest.position.set(0, 0.32, 0.52);
+      deerGroup.add(chest);
+
+      const rump = new THREE.Mesh(chestGeo, deerFurMat);
+      rump.position.set(0, 0.35, -0.52);
+      deerGroup.add(rump);
+
+      // White Upturned Tail
+      const tail = new THREE.Mesh(tailGeo, whiteFurMat);
+      tail.position.set(0, 0.52, -0.74);
+      tail.rotation.x = -0.55;
+      deerGroup.add(tail);
+
+      // Neck & Festive Red/Gold Jingle Harness
+      const neck = new THREE.Mesh(neckGeo, deerFurMat);
+      neck.position.set(0, 0.66, 0.66);
+      neck.rotation.x = 0.42;
+      deerGroup.add(neck);
+
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.045, 8, 14), santaSuitMat);
+      collar.rotation.x = Math.PI * 0.5 + 0.42;
+      collar.position.set(0, 0.56, 0.62);
+      deerGroup.add(collar);
+
+      const bell = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), goldTrimMat);
+      bell.position.set(0, 0.42, 0.78);
+      deerGroup.add(bell);
+
+      // Head, Snout & Ears
+      const head = new THREE.Mesh(headGeo, deerFurMat);
+      head.position.set(0, 0.94, 0.86);
+      deerGroup.add(head);
+
+      const snout = new THREE.Mesh(snoutGeo, deerBellyMat);
+      snout.position.set(0, 0.90, 1.12);
+      deerGroup.add(snout);
+
+      const nose = new THREE.Mesh(
+        new THREE.SphereGeometry(dc.isRudolph ? 0.085 : 0.055, 10, 10),
+        dc.isRudolph ? rudolphNoseMat : darkLeatherMat
+      );
+      nose.position.set(0, 0.93, 1.26);
+      deerGroup.add(nose);
+
+      if (dc.isRudolph && this.textures.softGlow) {
+        const noseHalo = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: this.textures.softGlow,
+            color: 0xff2b36,
+            transparent: true,
+            opacity: 0.95,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            fog: false
+          })
+        );
+        noseHalo.scale.set(1.35, 1.35, 1);
+        noseHalo.position.set(0, 0.93, 1.30);
+        deerGroup.add(noseHalo);
+        this.santaRudolphHalo = noseHalo;
+      }
+
+      for (const side of [-1, 1]) {
+        const ear = new THREE.Mesh(earGeo, deerFurMat);
+        ear.position.set(side * 0.16, 1.08, 0.78);
+        ear.rotation.z = -side * 0.65;
+        deerGroup.add(ear);
+
+        // Branching Golden-Ivory Antlers
+        const antGroup = new THREE.Group();
+        antGroup.position.set(side * 0.09, 1.06, 0.80);
+        antGroup.rotation.z = -side * 0.38;
+        antGroup.rotation.x = -0.25;
+        deerGroup.add(antGroup);
+
+        const stem = new THREE.Mesh(antStemGeo, antlerMat);
+        stem.position.set(0, 0.25, 0);
+        antGroup.add(stem);
+
+        const tine1 = new THREE.Mesh(antTineGeo, antlerMat);
+        tine1.position.set(side * 0.08, 0.24, 0.08);
+        tine1.rotation.z = -side * 0.55;
+        tine1.rotation.x = 0.45;
+        antGroup.add(tine1);
+
+        const tine2 = new THREE.Mesh(antTineGeo, antlerMat);
+        tine2.position.set(-side * 0.05, 0.38, -0.06);
+        tine2.rotation.z = side * 0.48;
+        tine2.rotation.x = -0.35;
+        antGroup.add(tine2);
+      }
+
+      // 4 Articulated Legs for Galloping Animation
+      const makeLeg = (lx, lz) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(lx, 0.24, lz);
+        deerGroup.add(pivot);
+
+        const upper = new THREE.Mesh(legUpperGeo, deerFurMat);
+        upper.position.set(0, -0.22, 0);
+        pivot.add(upper);
+
+        const lower = new THREE.Mesh(legLowerGeo, deerFurMat);
+        lower.position.set(0, -0.56, -0.04);
+        lower.rotation.x = -0.22;
+        pivot.add(lower);
+
+        const hoof = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.12), darkLeatherMat);
+        hoof.position.set(0, -0.78, -0.06);
+        pivot.add(hoof);
+        return pivot;
+      };
+
+      const fl = makeLeg(-0.15, 0.46);
+      const fr = makeLeg(0.15, 0.46);
+      const bl = makeLeg(-0.15, -0.46);
+      const br = makeLeg(0.15, -0.46);
+
+      this.santaReindeers.push({
+        group: deerGroup,
+        baseY: 0.02,
+        phase: dc.phase,
+        fl,
+        fr,
+        bl,
+        br
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // 5. GOLDEN REINS CONNECTING SANTA TO ALL REINDEER
+    // ------------------------------------------------------------------------
+    const reinMat = new THREE.MeshBasicMaterial({
+      color: 0xffe28a,
+      fog: false
+    });
+    for (const side of [-1, 1]) {
+      const rein = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 6.4, 6), reinMat);
+      rein.rotation.x = Math.PI * 0.5;
+      rein.position.set(side * 0.52, 0.62, 3.05);
+      rootGroup.add(rein);
+
+      // Lead rein converging to Rudolph
+      const leadRein = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.95, 6), reinMat);
+      leadRein.rotation.x = Math.PI * 0.5;
+      leadRein.rotation.z = side * 0.26;
+      leadRein.position.set(side * 0.26, 0.62, 5.75);
+      rootGroup.add(leadRein);
+    }
+
+    // ------------------------------------------------------------------------
+    // 6. MAGICAL STARLIGHT TRAIL & SKY HALO BEHIND THE SLEIGH
+    // ------------------------------------------------------------------------
+    this.santaSparkles = [];
+    if (this.textures.softGlow) {
+      const sleighAura = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.textures.softGlow,
+          color: 0xffd27a,
+          transparent: true,
+          opacity: 0.42,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          fog: false
+        })
+      );
+      sleighAura.scale.set(9.5, 4.8, 1);
+      sleighAura.position.set(0, 0.5, 1.6);
+      rootGroup.add(sleighAura);
+
+      for (let i = 0; i < 16; i++) {
+        const spMat = new THREE.SpriteMaterial({
+          map: this.textures.softGlow,
+          color: i % 3 === 0 ? 0xffefaa : i % 3 === 1 ? 0xffb84d : 0xffffff,
+          transparent: true,
+          opacity: 0.8,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          fog: false
+        });
+        const sp = new THREE.Sprite(spMat);
+        const baseZ = -2.6 - i * 0.48;
+        const baseX = ((i % 2 === 0 ? -1 : 1) * 0.65) + Math.sin(i * 1.7) * 0.35;
+        const baseY = -0.35 + Math.cos(i * 1.3) * 0.35;
+        sp.position.set(baseX, baseY, baseZ);
+        const baseScale = Math.max(0.32, 1.15 - i * 0.05);
+        sp.scale.set(baseScale, baseScale, 1);
+        rootGroup.add(sp);
+        this.santaSparkles.push({
+          sprite: sp,
+          baseX,
+          baseY,
+          baseZ,
+          baseScale,
+          phase: i * 0.65
+        });
+      }
+    }
+
+    rootGroup.visible = false;
+    this.santaSleighGroup = rootGroup;
+    this.root.add(rootGroup);
+  }
+
+  triggerSantaVisitNow(elapsedSec = 0, durationSec = 65) {
+    this.santaFlyState.manualStartElapsed = elapsedSec;
+    this.santaFlyState.manualDurationSec = durationSec;
+  }
+
+  updateFlyingSantaSleigh(elapsedSec, dt) {
+    if (!this.santaSleighGroup) return;
+
+    const st = this.santaFlyState;
+    const nowSec = (Date.now() + (this.clockSkewMs || 0)) * 0.001;
+    const cycleSec = st.cycleSec || 240;
+    const visitDur = st.visitDurationSec || 65;
+    const slotSec = ((nowSec % cycleSec) + cycleSec) % cycleSec;
+
+    let isFlyingNow = false;
+    let visitElapsed = 0;
+    let visitTotal = visitDur;
+
+    if (slotSec < visitDur) {
+      isFlyingNow = true;
+      visitElapsed = slotSec;
+      visitTotal = visitDur;
+    } else if (
+      st.manualStartElapsed >= 0 &&
+      elapsedSec >= st.manualStartElapsed &&
+      elapsedSec - st.manualStartElapsed < (st.manualDurationSec || visitDur)
+    ) {
+      isFlyingNow = true;
+      visitElapsed = elapsedSec - st.manualStartElapsed;
+      visitTotal = st.manualDurationSec || visitDur;
+    }
+
+    if (!isFlyingNow) {
+      if (st.active) {
+        st.active = false;
+        this.dayNightState.santaFlying = false;
+        this.santaSleighGroup.visible = false;
+        if (typeof this.onSantaDepart === 'function') {
+          this.onSantaDepart();
+        }
+      } else if (this.santaSleighGroup.visible) {
+        this.santaSleighGroup.visible = false;
+      }
+      return;
+    }
+
+    if (!st.active) {
+      st.active = true;
+      this.dayNightState.santaFlying = true;
+      this.santaSleighGroup.visible = true;
+      if (typeof this.onSantaAppear === 'function') {
+        this.onSantaAppear({
+          durationSec: visitTotal,
+          remainingSec: Math.max(1, visitTotal - visitElapsed)
+        });
+      }
+    }
+
+    // Smooth sky entry (first 6s swooping down from clouds) & exit (last 6s climbing back to the stars)
+    const fadeWindow = 6.0;
+    const calcAltitudeOffset = (vSec) => {
+      if (vSec < fadeWindow) {
+        const u = Math.max(0, Math.min(1, vSec / fadeWindow));
+        const smooth = u * u * (3 - 2 * u);
+        return (1 - smooth) * 28.0;
+      }
+      const rem = visitTotal - vSec;
+      if (rem < fadeWindow) {
+        const u = Math.max(0, Math.min(1, rem / fadeWindow));
+        const smooth = u * u * (3 - 2 * u);
+        return (1 - smooth) * 30.0;
+      }
+      return 0;
+    };
+
+    // Scenic figure-8 sky trajectory above the Courtyard, Christmas Tree & Nativity Grotto
+    // Keeps z in [40.5, 65.5] so it never clips the 40m twin bell towers at z = 31.1
+    const speed = 0.16;
+    const t = visitElapsed * speed;
+    const dtStep = 0.02;
+    const tNext = t + dtStep;
+    const tNext2 = tNext + dtStep;
+    const vSec1 = visitElapsed + dtStep / speed;
+
+    const p0x = Math.sin(t) * 34.0;
+    const p0y = 19.6 + Math.cos(t * 2.0) * 2.2 + Math.sin(t * 3.0) * 0.7 + calcAltitudeOffset(visitElapsed);
+    const p0z = 53.0 + Math.sin(t * 2.0) * 12.5;
+
+    const p1x = Math.sin(tNext) * 34.0;
+    const p1y = 19.6 + Math.cos(tNext * 2.0) * 2.2 + Math.sin(tNext * 3.0) * 0.7 + calcAltitudeOffset(vSec1);
+    const p1z = 53.0 + Math.sin(tNext * 2.0) * 12.5;
+
+    const dx = p1x - p0x;
+    const dy = p1y - p0y;
+    const dz = p1z - p0z;
+    const horizDist = Math.hypot(dx, dz) || 0.0001;
+
+    this.santaSleighGroup.position.set(p0x, p0y, p0z);
+
+    // Yaw toward travel direction (+Z local forward)
+    const yaw = Math.atan2(dx, dz);
+    // Pitch up when climbing, down when descending
+    const pitch = -Math.atan2(dy, horizDist) * 0.85;
+    // Gentle banking roll on figure-8 curves
+    const p2x = Math.sin(tNext2) * 34.0;
+    const p2z = 53.0 + Math.sin(tNext2 * 2.0) * 12.5;
+    const yawNext = Math.atan2(p2x - p1x, p2z - p1z);
+    let dYaw = yawNext - yaw;
+    while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+    while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+    const roll = Math.max(-0.32, Math.min(0.32, -dYaw * 9.5));
+
+    this.santaSleighGroup.rotation.set(pitch, yaw, roll);
+
+    // Animate Santa's waving right arm (synced to server clock nowSec across all players)
+    if (this.santaArmPivot) {
+      this.santaArmPivot.rotation.z = Math.sin(nowSec * 4.6) * 0.34;
+      this.santaArmPivot.rotation.x = Math.cos(nowSec * 2.3) * 0.14;
+    }
+
+    // Pulse Rudolph's glowing red nose halo
+    if (this.santaRudolphHalo) {
+      const s = 1.25 + Math.sin(nowSec * 6.5) * 0.25;
+      this.santaRudolphHalo.scale.set(s, s, 1);
+    }
+
+    // Animate all 5 reindeer galloping through the sky
+    for (const deer of this.santaReindeers) {
+      const gPhase = nowSec * 9.2 + deer.phase;
+      const swing = Math.sin(gPhase) * 0.62;
+      const counterSwing = Math.sin(gPhase + 0.55) * 0.62;
+
+      deer.fl.rotation.x = swing;
+      deer.fr.rotation.x = counterSwing;
+      deer.bl.rotation.x = -swing * 0.92;
+      deer.br.rotation.x = -counterSwing * 0.92;
+
+      deer.group.position.y = deer.baseY + Math.sin(gPhase) * 0.14;
+      deer.group.rotation.x = Math.cos(gPhase) * 0.11;
+    }
+
+    // Shimmer the golden starlight trail behind the sleigh
+    for (const sp of this.santaSparkles) {
+      const pulse = 0.65 + 0.35 * Math.sin(nowSec * 7.5 + sp.phase);
+      const sc = sp.baseScale * (0.78 + 0.36 * pulse);
+      sp.sprite.scale.set(sc, sc, 1);
+      sp.sprite.material.opacity = 0.42 + 0.48 * pulse;
+      sp.sprite.position.y = sp.baseY + Math.sin(nowSec * 5.2 + sp.phase) * 0.16;
+      sp.sprite.position.x = sp.baseX + Math.cos(nowSec * 4.4 + sp.phase) * 0.12;
     }
   }
 }

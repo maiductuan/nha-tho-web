@@ -41,7 +41,17 @@ const {
   recordTrafficMetricPoint,
   pruneOldTrafficMetrics,
   queryTrafficTimeline,
-  exportTrafficTimelineAsCsv
+  exportTrafficTimelineAsCsv,
+  createGoodDeedPost,
+  getGoodDeedById,
+  getGoodDeedByIpHash,
+  getPublicGoodDeedsSnapshot,
+  countPendingGoodDeeds,
+  queryAdminGoodDeeds,
+  updateGoodDeedStatus,
+  deleteGoodDeedPost,
+  clearGoodDeeds,
+  exportGoodDeedsAsCsv
 } = require('./db');
 
 const {
@@ -85,6 +95,7 @@ const {
   requireSocketAdmin,
   attachAdminSocketLifecycle,
   isSecureRequest,
+  shouldRequireHttpsAdmin,
   enforceHttpsAdmin,
   registerAdminAuthRoutes
 } = require('./auth');
@@ -93,6 +104,22 @@ const {
   createAiParishionerDirector
 } = require('./ai_parishioners');
 const { BOOTH_WORLD_INFO, createConfessionalManager } = require('./confessional');
+const {
+  LOGS_DIR,
+  SERVER_LOG_FILE,
+  ANOMALY_LOG_FILE,
+  getRequestClientIp,
+  getSocketClientIp,
+  logServerEvent,
+  triggerAnomaly,
+  recordSecuritySignal,
+  createRequestMonitoringMiddleware,
+  startRuntimeAnomalyMonitor,
+  stopRuntimeAnomalyMonitor,
+  getSecurityMonitoringSnapshot,
+  clearSecurityLogs,
+  exportSecurityLogsAsCsv
+} = require('./logger');
 
 // ============================================================================
 // NHÀ THỜ ONLINE 3D — STANDALONE MULTIPLAYER WEB EDITION (PORT 3889)
@@ -103,9 +130,12 @@ const PORT =
     : 3889;
 const ADMIN_VIEWS_DIR = path.join(__dirname, 'admin_views');
 const PUBLIC_ASSETS_DIR = path.join(DATA_DIR, 'public_assets');
+const GOOD_DEEDS_DIR = path.join(PUBLIC_ASSETS_DIR, 'good_deeds');
 const MUSIC_DIR = path.join(__dirname, 'public', 'music');
 const TRACKS_JSON_PATH = path.join(MUSIC_DIR, 'tracks.json');
 const ALLOWED_AUDIO_EXTS = new Set(['.mp3', '.ogg', '.wav', '.m4a']);
+const GOOD_DEED_FILENAME_RE = /^deed_[a-z0-9_]+\.(png|jpg|jpeg|webp)$/i;
+const GOOD_DEED_MAX_STORY_LEN = 200;
 const TOTAL_CANDLES = 72;
 const TOTAL_PEW_SEATS = 336;
 const TOTAL_KNEEL_SLOTS = 15;
@@ -113,6 +143,7 @@ let serverReady = false;
 
 try {
   fs.mkdirSync(PUBLIC_ASSETS_DIR, { recursive: true });
+  fs.mkdirSync(GOOD_DEEDS_DIR, { recursive: true });
   for (const ext of ['.png', '.jpg', '.jpeg', '.webp']) {
     const legacyQr = path.join(DATA_DIR, `custom_donation_qr${ext}`);
     const isolatedQr = path.join(PUBLIC_ASSETS_DIR, `custom_donation_qr${ext}`);
@@ -297,7 +328,7 @@ function computeIndexImportMapCspHash() {
     const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
     const match = /<script\s+type=["']importmap["'][^>]*>([\s\S]*?)<\/script>/i.exec(html);
     if (!match) return '';
-    const digest = crypto.createHash('sha256').update(match[1], 'utf8').digest('base64');
+    const digest = crypto.createHash('sha256').update(match[1].replace(/\r\n/g, '\n'), 'utf8').digest('base64');
     return `'sha256-${digest}'`;
   } catch (_e) {
     return '';
@@ -327,7 +358,8 @@ app.use((_req, res, next) => {
 });
 
 app.use(createHttpCompressionMiddleware());
-app.use(express.json({ limit: '2mb' }));
+app.use(createRequestMonitoringMiddleware());
+app.use(express.json({ limit: '8mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // ============================================================================
@@ -611,11 +643,12 @@ function getMusicPlaylistFastSync() {
 const DEFAULT_SETTINGS = {
   churchTitle: 'NHÀ THỜ BÌNH AN',
   welcomeNotice: 'Chào mừng bạn bước vào Nhà Thờ Online 3D — Chúc bạn cùng gia đình luôn bình an!',
+  timeOverrideMode: 'auto', // 'auto' | 'day' | 'sunset' | 'night' (controlled exclusively by Admin)
   audioEnabled: true,
   musicMode: 'mp3', // 'mp3' | 'synth' | 'off'
-  currentTrackFile: 'ave-maria-piano.mp3',
+  currentTrackFile: '01-ave-maria-hoa-tau.mp3',
   musicShuffle: false,
-  musicVolume: 0.42,
+  musicVolume: 0.28,
   bellVolume: 0.65,
   ttsEnabled: true,
   ttsVolume: 0.88,
@@ -690,22 +723,19 @@ function normalizeTimeHHMM(raw, fallback = '05:00') {
   return parsed ? parsed.label : fallback;
 }
 
-function sanitizeTrackFilename(rawTrack, fallbackTrack = 'ave-maria-piano.mp3') {
+const INSTRUMENTAL_BG_TRACKS = new Set([
+  '01-ave-maria-hoa-tau.mp3',
+  '04-amazing-grace-dan-organ.ogg',
+  '06-banh-thien-than-panis-angelicus.ogg'
+]);
+
+function sanitizeTrackFilename(rawTrack, fallbackTrack = '01-ave-maria-hoa-tau.mp3') {
   const cand = String(rawTrack || '').trim();
-  const baseSafe = SAFE_TRACK_FILENAME_RE.test(fallbackTrack)
+  const baseSafe = INSTRUMENTAL_BG_TRACKS.has(fallbackTrack)
     ? fallbackTrack
-    : 'ave-maria-piano.mp3';
-  if (!SAFE_TRACK_FILENAME_RE.test(cand) || cand.includes('..')) {
+    : '01-ave-maria-hoa-tau.mp3';
+  if (!SAFE_TRACK_FILENAME_RE.test(cand) || cand.includes('..') || !INSTRUMENTAL_BG_TRACKS.has(cand)) {
     return baseSafe;
-  }
-  if (Array.isArray(memoryPlaylistCache) && memoryPlaylistCache.length > 0) {
-    if (memoryPlaylistCache.some((t) => t && t.filename === cand)) {
-      return cand;
-    }
-    if (memoryPlaylistCache.some((t) => t && t.filename === baseSafe)) {
-      return baseSafe;
-    }
-    return memoryPlaylistCache[0].filename || baseSafe;
   }
   return cand;
 }
@@ -717,6 +747,9 @@ function sanitizeSettings(partial = {}, base = DEFAULT_SETTINGS) {
   return {
     churchTitle: String(merged.churchTitle || DEFAULT_SETTINGS.churchTitle).trim().slice(0, 48),
     welcomeNotice: String(merged.welcomeNotice ?? DEFAULT_SETTINGS.welcomeNotice).trim().slice(0, 180),
+    timeOverrideMode: ['auto', 'day', 'sunset', 'night'].includes(merged.timeOverrideMode)
+      ? merged.timeOverrideMode
+      : 'auto',
     audioEnabled: Boolean(merged.audioEnabled),
     musicMode: ['mp3', 'synth', 'off'].includes(merged.musicMode) ? merged.musicMode : 'mp3',
     currentTrackFile: sanitizeTrackFilename(
@@ -1092,12 +1125,15 @@ function invalidatePublicRoomSnapshot() {
 }
 
 async function buildRoomSnapshotRaw({ includeAdminData = false } = {}) {
-  const [recentChats, donations, musicPlaylist, pendingDonationsCount] = await Promise.all([
-    getRecentWebChats(45),
-    getPublicDonationsSnapshot({ topLimit: 25, recentLimit: 40 }),
-    getMusicPlaylistCached(),
-    includeAdminData ? countPendingDonations() : Promise.resolve(0)
-  ]);
+  const [recentChats, donations, goodDeeds, musicPlaylist, pendingDonationsCount, pendingGoodDeedsCount] =
+    await Promise.all([
+      getRecentWebChats(45),
+      getPublicDonationsSnapshot({ topLimit: 25, recentLimit: 40 }),
+      getPublicGoodDeedsSnapshot({ limit: 24 }),
+      getMusicPlaylistCached(),
+      includeAdminData ? countPendingDonations() : Promise.resolve(0),
+      includeAdminData ? countPendingGoodDeeds() : Promise.resolve(0)
+    ]);
 
   const base = {
     settings: includeAdminData ? state.settings : sanitizePublicSettings(state.settings),
@@ -1112,6 +1148,7 @@ async function buildRoomSnapshotRaw({ includeAdminData = false } = {}) {
     donations: includeAdminData
       ? donations
       : sanitizePublicDonationsSnapshot(donations, state.settings),
+    goodDeeds,
     musicPlaylist,
     mass: serializeMassState(),
     confessional: confessionalManager.getPublicState()
@@ -1126,6 +1163,7 @@ async function buildRoomSnapshotRaw({ includeAdminData = false } = {}) {
       queuedAt: q.queuedAt
     }));
     base.pendingDonationsCount = pendingDonationsCount;
+    base.pendingGoodDeedsCount = pendingGoodDeedsCount;
     base.recentEvents = state.recentEvents.slice(0, 30);
     base.liturgySets = LITURGY_SETS.map((s) => ({ id: s.id, themeTitle: s.themeTitle }));
     base.priestVoiceStyles = Object.entries(PRIEST_VOICE_STYLES).map(([id, v]) => ({
@@ -1331,6 +1369,153 @@ async function emitDonationsUpdated({ newlyApproved = null } = {}) {
       io.emit('church:chatMessage', savedChat);
     }
     pushRecentEvent('donation', gratitudeLine);
+  }
+}
+
+function hashRequestIp(req) {
+  const xff =
+    process.env.TRUST_PROXY === '1' && req && req.headers && req.headers['x-forwarded-for']
+      ? String(req.headers['x-forwarded-for']).split(',')[0].trim()
+      : '';
+  const rawIp =
+    xff ||
+    (req && req.socket && req.socket.remoteAddress) ||
+    (req && req.ip) ||
+    'unknown';
+  return crypto
+    .createHmac('sha256', BROWSER_UID_HMAC_SECRET)
+    .update(`nhatho_ip:${rawIp}`)
+    .digest('hex')
+    .slice(0, 24);
+}
+
+function detectValidImageBufferFormat(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 32) return null;
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return { ext: '.png', mime: 'image/png' };
+  }
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return { ext: '.jpg', mime: 'image/jpeg' };
+  }
+  // WEBP: "RIFF" .... "WEBP"
+  if (
+    buf[0] === 0x52 &&
+    buf[1] === 0x49 &&
+    buf[2] === 0x46 &&
+    buf[3] === 0x46 &&
+    buf[8] === 0x57 &&
+    buf[9] === 0x45 &&
+    buf[10] === 0x42 &&
+    buf[11] === 0x50
+  ) {
+    return { ext: '.webp', mime: 'image/webp' };
+  }
+  return null;
+}
+
+function validateAndCleanGoodDeedInput({ authorName = '', story = '' } = {}) {
+  const cleanName = String(authorName || '')
+    .replace(/[\x00-\x1F\x7F<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/(.)\1{4,}/gu, '$1$1$1')
+    .trim();
+
+  if (cleanName.length < 2) {
+    return { ok: false, error: 'Vui lòng nhập Tên Thánh / Tên người chia sẻ (tối thiểu 2 ký tự).' };
+  }
+  if (cleanName.length > 28) {
+    return { ok: false, error: 'Tên người chia sẻ tối đa 28 ký tự.' };
+  }
+  if (SPAM_LINK_REGEX.test(cleanName)) {
+    return { ok: false, error: 'Tên hiển thị không được chứa đường dẫn (link).' };
+  }
+
+  let rawStory = String(story || '')
+    .replace(/[\x00-\x1F\x7F<>]/g, ' ')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const charCount = Array.from(rawStory).length;
+  if (charCount < 8) {
+    return {
+      ok: false,
+      error: 'Vui lòng viết câu chuyện ngắn về bức ảnh việc tốt (tối thiểu 8 ký tự).'
+    };
+  }
+  if (charCount > GOOD_DEED_MAX_STORY_LEN) {
+    return {
+      ok: false,
+      error: `Câu chuyện giới hạn tối đa ${GOOD_DEED_MAX_STORY_LEN} ký tự (1 đoạn ngắn vừa phải).`
+    };
+  }
+
+  rawStory = rawStory.replace(/(.)\1{4,}/gu, '$1$1$1');
+  if (SPAM_LINK_REGEX.test(rawStory)) {
+    return { ok: false, error: 'Câu chuyện không được chứa đường dẫn (link) website.' };
+  }
+
+  const tokens = rawStory.split(' ');
+  if (tokens.some((tk) => Array.from(tk).length > 30)) {
+    return { ok: false, error: 'Câu chuyện chứa từ quá dài không hợp lệ, vui lòng viết tự nhiên.' };
+  }
+
+  const cleanStory = Array.from(rawStory).slice(0, GOOD_DEED_MAX_STORY_LEN).join('');
+  return {
+    ok: true,
+    authorName: cleanName,
+    story: cleanStory
+  };
+}
+
+async function emitGoodDeedsUpdated({ newlyApproved = null } = {}) {
+  invalidatePublicRoomSnapshot();
+  const [publicSnap, pendingCount] = await Promise.all([
+    getPublicGoodDeedsSnapshot({ limit: 24 }),
+    countPendingGoodDeeds()
+  ]);
+
+  io.emit('church:goodDeedsUpdated', {
+    ...publicSnap,
+    newlyApproved
+  });
+
+  if (hasAdminSockets()) {
+    io.to('admins').emit('admin:goodDeedsUpdated', {
+      pendingCount,
+      approvedCount: publicSnap.totalApprovedCount
+    });
+  }
+
+  if (newlyApproved && newlyApproved.status === 'approved') {
+    const shortPreview =
+      newlyApproved.story.length > 90
+        ? `${newlyApproved.story.slice(0, 88)}…`
+        : newlyApproved.story;
+    const wallLine = `🏠 Bức Tường Việc Tốt (Nhà Sinh Hoạt Giáo Xứ): ${newlyApproved.authorName} vừa được duyệt ảnh & câu chuyện — "${shortPreview}"`;
+    const savedChat = await saveWebChatMessage({
+      playerId: 'system_church',
+      nickname: '🏠 Nhà Sinh Hoạt Giáo Xứ',
+      gender: 'female',
+      outfitId: 0,
+      message: wallLine,
+      msgType: 'system'
+    });
+    if (savedChat) {
+      io.emit('church:chatMessage', savedChat);
+    }
+    pushRecentEvent('good_deed', wallLine);
   }
 }
 
@@ -2006,8 +2191,8 @@ function scheduleMassInSeconds(seconds = 60) {
   const sec = Math.max(5, Math.min(3600, Number(seconds) || 60));
   const targetMs = Date.now() + sec * 1000;
   state.mass.customTargetAtMs = targetMs;
-  state.mass.announced5MinForAt = null;
-  state.mass.announced1MinForAt = null;
+  state.mass.announced5MinForAt = sec <= 315 ? targetMs : null;
+  state.mass.announced1MinForAt = sec <= 75 ? targetMs : null;
   refreshMassScheduleState(true);
 
   const timeStr = state.mass.nextScheduledTimeStr;
@@ -2022,7 +2207,7 @@ function scheduleMassInSeconds(seconds = 60) {
     type: 'pre_mass_notice',
     title: state.settings.massTitle || 'THÁNH LỄ CẦU BÌNH AN',
     message: msg,
-    bell: 'altar',
+    bell: 'tower_pre_mass',
     ttsText
   });
 }
@@ -2060,7 +2245,7 @@ const massScheduleInterval = setInterval(() => {
       type: 'pre_mass_5m',
       title: state.settings.massTitle,
       message: msg,
-      bell: 'altar',
+      bell: 'tower_pre_mass',
       ttsText
     });
   }
@@ -2081,7 +2266,7 @@ const massScheduleInterval = setInterval(() => {
       type: 'pre_mass_1m',
       title: state.settings.massTitle,
       message: msg,
-      bell: 'altar',
+      bell: 'tower_pre_mass',
       ttsText
     });
   }
@@ -2795,6 +2980,377 @@ app.get('/api/admin/traffic/export.csv', requireAdminApi, async (req, res) => {
   }
 });
 
+// ============================================================================
+// PARISH COMMUNITY HALL ("NHÀ SINH HOẠT GIÁO XỨ — BỨC TƯỜNG VIỆC TỐT") APIS
+// ============================================================================
+const goodDeedInFlightIps = new Set();
+
+function serializeMyGoodDeedSubmission(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    authorName: row.authorName,
+    story: row.story,
+    imageUrl: row.imageUrl,
+    status: row.status,
+    createdAt: row.createdAt,
+    approvedAt: row.approvedAt
+  };
+}
+
+app.get('/api/good-deeds/public', async (req, res) => {
+  try {
+    const ipHash = hashRequestIp(req);
+    const [snap, myRow] = await Promise.all([
+      getPublicGoodDeedsSnapshot({ limit: 24 }),
+      getGoodDeedByIpHash(ipHash)
+    ]);
+    return res.json({
+      ok: true,
+      items: snap.items || [],
+      totalApprovedCount: snap.totalApprovedCount || 0,
+      maxStoryLen: GOOD_DEED_MAX_STORY_LEN,
+      maxStoryLength: GOOD_DEED_MAX_STORY_LEN,
+      canUpload: !myRow,
+      mySubmission: serializeMyGoodDeedSubmission(myRow)
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || String(err) });
+  }
+});
+
+app.get('/api/good-deeds/image/:filename', async (req, res) => {
+  const fileParam = String(req.params.filename || '').trim();
+  if (!fileParam || !GOOD_DEED_FILENAME_RE.test(fileParam)) {
+    return res.status(404).json({ ok: false, error: 'Tên tệp ảnh không hợp lệ' });
+  }
+  const resolvedBase = path.resolve(GOOD_DEEDS_DIR);
+  const safePath = path.resolve(resolvedBase, path.basename(fileParam));
+  if (!safePath.startsWith(resolvedBase + path.sep)) {
+    return res.status(404).json({ ok: false, error: 'Đường dẫn tệp ảnh không hợp lệ' });
+  }
+  try {
+    await fs.promises.access(safePath, fs.constants.R_OK);
+  } catch (_e) {
+    return res.status(404).json({ ok: false, error: 'Không tìm thấy ảnh việc tốt' });
+  }
+  const ext = path.extname(safePath).toLowerCase();
+  const mime =
+    ext === '.png'
+      ? 'image/png'
+      : ext === '.webp'
+        ? 'image/webp'
+        : 'image/jpeg';
+  res.setHeader('Content-Type', mime);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  return res.sendFile(safePath);
+});
+
+app.post(
+  '/api/good-deeds/upload',
+  express.raw({ type: ['image/*', 'application/octet-stream'], limit: '6mb' }),
+  async (req, res) => {
+    const ipHash = hashRequestIp(req);
+    if (goodDeedInFlightIps.has(ipHash)) {
+      return res.status(429).json({
+        ok: false,
+        code: 'IN_FLIGHT',
+        error: 'Hệ thống đang xử lý bức ảnh của bạn, xin chờ giây lát.'
+      });
+    }
+
+    goodDeedInFlightIps.add(ipHash);
+    try {
+      // Strict 1-upload-per-IP check
+      const existingByIp = await getGoodDeedByIpHash(ipHash);
+      if (existingByIp) {
+        const statusLabel =
+          existingByIp.status === 'approved'
+            ? 'đã được Admin duyệt và đang trưng bày trên Tường Nhà Sinh Hoạt'
+            : 'đang chờ Admin phê duyệt';
+        const serializedExisting = serializeMyGoodDeedSubmission(existingByIp);
+        return res.status(409).json({
+          ok: false,
+          code: 'IP_LIMIT_REACHED',
+          error: `Mỗi địa chỉ IP chỉ được gửi 1 lần. Bài chia sẻ của bạn (${existingByIp.authorName}) hiện ${statusLabel}.`,
+          existing: serializedExisting,
+          mySubmission: serializedExisting
+        });
+      }
+
+      const isJsonBody =
+        req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body);
+
+      const rawAuthor =
+        (isJsonBody && req.body.authorName) ||
+        req.query.authorName ||
+        (req.headers['x-good-deed-author']
+          ? decodeURIComponent(String(req.headers['x-good-deed-author']))
+          : '');
+      const rawStory =
+        (isJsonBody && req.body.story) ||
+        req.query.story ||
+        (req.headers['x-good-deed-story']
+          ? decodeURIComponent(String(req.headers['x-good-deed-story']))
+          : '');
+
+      const check = validateAndCleanGoodDeedInput({
+        authorName: rawAuthor,
+        story: rawStory
+      });
+      if (!check.ok) {
+        return res.status(400).json({ ok: false, error: check.error });
+      }
+
+      let imgBuffer = null;
+      if (Buffer.isBuffer(req.body)) {
+        imgBuffer = req.body;
+      } else if (isJsonBody && typeof req.body.imageDataUrl === 'string') {
+        const dataUrl = req.body.imageDataUrl.trim();
+        const m = /^data:image\/(?:jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/i.exec(dataUrl);
+        if (m && m[1]) {
+          imgBuffer = Buffer.from(m[1], 'base64');
+        }
+      }
+
+      if (!Buffer.isBuffer(imgBuffer) || imgBuffer.length < 256) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Vui lòng chọn một bức ảnh hợp lệ (.jpg, .png hoặc .webp) để tải lên.'
+        });
+      }
+      if (imgBuffer.length > 5 * 1024 * 1024) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Dung lượng ảnh tối đa 5MB. Vui lòng chọn ảnh nhỏ hơn.'
+        });
+      }
+
+      const imgFormat = detectValidImageBufferFormat(imgBuffer);
+      if (!imgFormat) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Định dạng tệp không hợp lệ — chỉ chấp nhận ảnh thật (.jpg, .png, .webp).'
+        });
+      }
+
+      const cookies = parseCookieHeader(req.headers.cookie);
+      const browserUid = verifySignedBrowserUid(cookies[BROWSER_UID_COOKIE_NAME]);
+      const callerPid =
+        (browserUid ? derivePublicPlayerIdFromBrowserUid(browserUid) : '') ||
+        (isJsonBody && typeof req.body.playerId === 'string' ? req.body.playerId.slice(0, 48) : '');
+
+      await fs.promises.mkdir(GOOD_DEEDS_DIR, { recursive: true });
+      const filename = `deed_${Date.now().toString(36)}_${crypto.randomBytes(6).toString('hex')}${imgFormat.ext}`;
+      const targetPath = path.join(GOOD_DEEDS_DIR, filename);
+      await fs.promises.writeFile(targetPath, imgBuffer);
+
+      const created = await createGoodDeedPost({
+        playerId: callerPid,
+        authorName: check.authorName,
+        story: check.story,
+        imageFile: filename,
+        status: 'pending',
+        ipHash,
+        createdAt: Date.now()
+      });
+
+      const pendingCount = await countPendingGoodDeeds();
+      if (hasAdminSockets()) {
+        io.to('admins').emit('admin:goodDeedPending', {
+          pendingCount,
+          post: created
+        });
+      }
+      pushRecentEvent(
+        'good_deed_pending',
+        `🌱 [Chờ duyệt Việc Tốt] ${created.authorName}: "${created.story}"`
+      );
+
+      const serializedCreated = serializeMyGoodDeedSubmission(created);
+      const successMsg =
+        '🌱 Cảm ơn bạn đã lan tỏa việc tốt! Ảnh và câu chuyện của bạn đã được gửi tới Admin chờ duyệt để treo lên Bức Tường Nhà Sinh Hoạt Giáo Xứ.';
+      return res.json({
+        ok: true,
+        submission: serializedCreated,
+        mySubmission: serializedCreated,
+        message: successMsg,
+        notice: successMsg
+      });
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        error: err.message || 'Không thể tải ảnh lên lúc này, vui lòng thử lại.'
+      });
+    } finally {
+      goodDeedInFlightIps.delete(ipHash);
+    }
+  }
+);
+
+app.get('/api/good-deeds', requireAdminApi, async (req, res) => {
+  try {
+    const result = await queryAdminGoodDeeds({
+      status: req.query.status || 'all',
+      q: req.query.q || '',
+      limit: req.query.limit || 120,
+      offset: req.query.offset || 0
+    });
+    return res.json({
+      ok: true,
+      ...result
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || String(err) });
+  }
+});
+
+app.post('/api/good-deeds/:id/approve', requireAdminApi, async (req, res) => {
+  try {
+    const existing = await getGoodDeedById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ ok: false, error: 'Không tìm thấy bài chia sẻ Việc Tốt' });
+    }
+    const wasAlreadyApproved = existing.status === 'approved';
+    const updated = await updateGoodDeedStatus(req.params.id, 'approved');
+    await emitGoodDeedsUpdated({ newlyApproved: wasAlreadyApproved ? null : updated });
+    pushRecentEvent(
+      'admin',
+      `✅ Admin đã duyệt ảnh Việc Tốt #${Number(req.params.id)} của "${updated.authorName}" lên Tường Nhà Sinh Hoạt`
+    );
+    return res.json({ ok: true, post: updated });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || String(err) });
+  }
+});
+
+app.delete('/api/good-deeds/:id', requireAdminApi, async (req, res) => {
+  try {
+    const deleted = await deleteGoodDeedPost(req.params.id);
+    if (deleted) {
+      if (deleted.imageFile && GOOD_DEED_FILENAME_RE.test(deleted.imageFile)) {
+        const imgPath = path.join(GOOD_DEEDS_DIR, path.basename(deleted.imageFile));
+        await fs.promises.unlink(imgPath).catch(() => {});
+      }
+      await emitGoodDeedsUpdated({ newlyApproved: null });
+      pushRecentEvent(
+        'admin',
+        `🗑️ Admin đã xóa bài Việc Tốt #${Number(req.params.id)} (${deleted.authorName})`
+      );
+    }
+    return res.json({ ok: true, deleted });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || String(err) });
+  }
+});
+
+app.post('/api/good-deeds/clear', requireAdminApi, async (req, res) => {
+  try {
+    const mode = req.query.mode === 'all' ? 'all' : 'pending';
+    const removedFiles = await clearGoodDeeds(mode);
+    await Promise.all(
+      removedFiles.map((f) => {
+        if (!GOOD_DEED_FILENAME_RE.test(f)) return Promise.resolve();
+        return fs.promises.unlink(path.join(GOOD_DEEDS_DIR, path.basename(f))).catch(() => {});
+      })
+    );
+    await emitGoodDeedsUpdated({ newlyApproved: null });
+    pushRecentEvent(
+      'admin',
+      mode === 'pending'
+        ? `🗑️ Admin đã xóa ${removedFiles.length} bài Việc Tốt chờ duyệt`
+        : `🗑️ Admin đã xóa toàn bộ (${removedFiles.length}) bài trên Bức Tường Việc Tốt`
+    );
+    return res.json({ ok: true, cleared: removedFiles.length });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || String(err) });
+  }
+});
+
+app.get('/api/good-deeds/export.csv', requireAdminApi, async (_req, res) => {
+  try {
+    const csv = await exportGoodDeedsAsCsv();
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="nha_sinh_hoat_viec_tot_nha_tho_web.csv"'
+    );
+    return res.send(csv);
+  } catch (err) {
+    return res.status(500).send(err.message || String(err));
+  }
+});
+
+// ============================================================================
+// ADMIN SECURITY LOGGING & ANOMALY DETECTION APIS
+// ============================================================================
+app.get('/api/admin/security-logs', requireAdminApi, (req, res) => {
+  try {
+    const snap = getSecurityMonitoringSnapshot({
+      mode: req.query.mode || 'all',
+      level: req.query.level || 'all',
+      q: req.query.q || '',
+      limit: req.query.limit || 100
+    });
+    return res.json({
+      ok: true,
+      ...snap
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || String(err) });
+  }
+});
+
+app.post('/api/admin/security-logs/clear', requireAdminApi, (req, res) => {
+  try {
+    const mode = req.query.mode === 'anomalies' ? 'anomalies' : 'all';
+    const cleared = clearSecurityLogs({ mode });
+    pushRecentEvent(
+      'admin',
+      mode === 'anomalies'
+        ? `🧹 Admin đã làm trống danh sách Cảnh báo Bất thường (${cleared} bản ghi)`
+        : `🧹 Admin đã làm trống toàn bộ Nhật ký Bảo mật & Hệ thống (${cleared} bản ghi)`
+    );
+    return res.json({ ok: true, cleared });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || String(err) });
+  }
+});
+
+app.get('/api/admin/security-logs/export.csv', requireAdminApi, (req, res) => {
+  try {
+    const mode = req.query.mode === 'anomalies' ? 'anomalies' : 'all';
+    const csv = exportSecurityLogsAsCsv({ mode });
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="nhat_ky_${mode === 'anomalies' ? 'bat_thuong' : 'he_thong'}_nha_tho_web.csv"`
+    );
+    return res.send(csv);
+  } catch (err) {
+    return res.status(500).send(err.message || String(err));
+  }
+});
+
+app.post('/api/admin/security-logs/test-alert', requireAdminApi, (req, res) => {
+  try {
+    const anomaly = triggerAnomaly({
+      severity: 'WARN',
+      ruleId: 'ADMIN_TEST_ALERT',
+      title: 'Kiểm tra hệ thống Giám sát & Cảnh báo Bất thường',
+      message: `Quản trị viên "${(req.admin && req.admin.username) || 'admin'}" đã kích hoạt kiểm tra cảnh báo thủ công.`,
+      ip: getRequestClientIp(req),
+      actor: (req.admin && req.admin.username) || 'admin',
+      count: 1,
+      forceExternalAlert: true
+    });
+    return res.json({ ok: true, anomaly });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || String(err) });
+  }
+});
+
 app.use('/api', (_req, res) => {
   res.status(404).json({ ok: false, error: 'API endpoint không tồn tại' });
 });
@@ -2926,7 +3482,10 @@ function createAndSpawnRealPlayer({
   if (hasAdminSockets()) {
     io.to('admins').emit('admin:trafficJoin', { ts: Date.now() });
   }
-  io.to('cathedral_viewers').emit('church:playerJoined', serializePublicPlayer(player));
+  const viewersTarget = socketId
+    ? io.to('cathedral_viewers').except(socketId)
+    : io.to('cathedral_viewers');
+  viewersTarget.emit('church:playerJoined', serializePublicPlayer(player));
   if (hasAdminSockets()) {
     io.to('admins').emit('church:playerJoined', serializeAdminPlayer(player));
   }
@@ -3680,9 +4239,9 @@ io.on('connection', (socket) => {
       kneelSlot: player.kneelSlot
     };
 
-    if (Number.isFinite(pkt.x)) player.x = Math.max(-17.2, Math.min(17.2, Number(pkt.x)));
+    if (Number.isFinite(pkt.x)) player.x = Math.max(-29.5, Math.min(27.5, Number(pkt.x)));
     if (Number.isFinite(pkt.y)) player.y = Math.max(0, Math.min(1.85, Number(pkt.y)));
-    if (Number.isFinite(pkt.z)) player.z = Math.max(-9.3, Math.min(47.8, Number(pkt.z)));
+    if (Number.isFinite(pkt.z)) player.z = Math.max(-9.3, Math.min(69.5, Number(pkt.z)));
     if (Number.isFinite(pkt.rotY)) player.rotY = Number(pkt.rotY);
 
     if (ALLOWED_PLAYER_POSES.has(pkt.pose)) {
@@ -4193,6 +4752,7 @@ io.on('connection', (socket) => {
     try {
       if (!(await requireSocketAdmin(socket, ack))) return;
       const prevTrack = state.settings.currentTrackFile;
+      const prevTimeMode = state.settings.timeOverrideMode || 'auto';
       const prevDonationEnabled = state.settings.donationEnabled;
       const prevDonationShowAmount = state.settings.donationShowAmount;
       state.settings = sanitizeSettings(partial, state.settings);
@@ -4200,6 +4760,18 @@ io.on('connection', (socket) => {
       syncAmbientBots();
       invalidatePublicRoomSnapshot();
       broadcastSettingsUpdated();
+      if (state.settings.timeOverrideMode !== prevTimeMode) {
+        const timeLabels = {
+          auto: '🔄 Chu kỳ Ngày & Đêm Tự Động (1 giờ = 1 ngày đêm)',
+          day: '☀️ Luôn Ban Ngày',
+          sunset: '🌇 Luôn Hoàng Hôn',
+          night: '🌙 Luôn Đêm Bêlem (Đèn nháy rực rỡ)'
+        };
+        pushRecentEvent(
+          'admin',
+          `🌤️ Admin đã chuyển thời gian Nhà Thờ sang: ${timeLabels[state.settings.timeOverrideMode] || timeLabels.auto}`
+        );
+      }
       if (
         state.settings.donationEnabled !== prevDonationEnabled ||
         state.settings.donationShowAmount !== prevDonationShowAmount
@@ -4365,6 +4937,25 @@ io.on('connection', (socket) => {
     }
   });
 
+  socket.on('admin:ringTowerBell', async (payloadOrAck, maybeAck) => {
+    const ack = typeof payloadOrAck === 'function' ? payloadOrAck : maybeAck;
+    try {
+      if (!(await requireSocketAdmin(socket, ack))) return;
+      const msg = '🔔 Đại Hồng Chung trên hai Tháp Chuông Nhà Thờ đang ngân vang!';
+      pushRecentEvent('mass', msg);
+      io.emit('church:massAnnouncement', {
+        type: 'tower_bell_ring',
+        title: state.settings.churchTitle || 'ĐẠI HỒNG CHUNG NHÀ THỜ',
+        message: msg,
+        bell: 'tower_pre_mass',
+        ttsText: ''
+      });
+      if (typeof ack === 'function') ack({ ok: true });
+    } catch (err) {
+      if (typeof ack === 'function') ack({ ok: false, error: err.message || String(err) });
+    }
+  });
+
   socket.on('admin:forceReleaseConfessional', async (payloadOrAck, maybeAck) => {
     const ack = typeof payloadOrAck === 'function' ? payloadOrAck : maybeAck;
     try {
@@ -4393,6 +4984,13 @@ async function startServer() {
   syncAmbientBots();
   refreshMassScheduleState(false);
   serverReady = true;
+  startRuntimeAnomalyMonitor({ io, checkInfraHealth: getHealthProbesCoalesced });
+  logServerEvent({
+    level: 'INFO',
+    category: 'lifecycle',
+    event: 'server_started',
+    message: `Nhà Thờ Online 3D khởi động thành công trên cổng ${PORT} (Logs: ${LOGS_DIR})`
+  });
   scheduleTrafficMetricFlush({ immediate: true });
   pruneOldTrafficMetrics(35).catch(() => {});
 
@@ -4462,6 +5060,13 @@ async function gracefulShutdown(signal, { exitProcess = true } = {}) {
 
   clearMassTimers();
   stopPrewarmQueue();
+  stopRuntimeAnomalyMonitor();
+  logServerEvent({
+    level: 'INFO',
+    category: 'lifecycle',
+    event: 'server_shutdown',
+    message: `Server nhận tín hiệu ${signal}, đang đóng kết nối an toàn`
+  });
   aiDirector.stop();
   confessionalManager.stop();
   try {

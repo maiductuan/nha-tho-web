@@ -261,6 +261,23 @@ const SCHEMA_SQL = `
     unique_joins INTEGER NOT NULL DEFAULT 0,
     updated_at BIGINT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS web_good_deeds (
+    id BIGSERIAL PRIMARY KEY,
+    player_id VARCHAR(64) DEFAULT '',
+    author_name VARCHAR(64) NOT NULL,
+    story VARCHAR(320) NOT NULL,
+    image_file VARCHAR(180) NOT NULL,
+    status VARCHAR(24) NOT NULL DEFAULT 'pending',
+    ip_hash VARCHAR(64) NOT NULL,
+    created_at BIGINT NOT NULL,
+    approved_at BIGINT DEFAULT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_web_good_deeds_status_approved
+    ON web_good_deeds(status, approved_at DESC, created_at DESC, id DESC);
+  CREATE INDEX IF NOT EXISTS idx_web_good_deeds_ip_hash
+    ON web_good_deeds(ip_hash);
 `;
 
 async function migrateFromLegacySqliteIfNeeded() {
@@ -502,50 +519,29 @@ async function migrateFromLegacySqliteIfNeeded() {
 }
 
 async function seedInitialDonationsIfNeeded() {
-  const flagRes = await pool.query(
-    `SELECT value_json FROM app_settings WHERE key = 'donations_seeded_v1' LIMIT 1`
-  );
-  if (flagRes.rowCount > 0) return;
-
-  const countRes = await pool.query(`SELECT COUNT(*) AS c FROM web_donations`);
-  const existingCount = Number(countRes.rows[0] && countRes.rows[0].c) || 0;
-  const now = Date.now();
-
-  if (existingCount === 0) {
-    await pool.query(
-      `INSERT INTO web_donations (
-         player_id, donor_name, amount, message, transfer_code, status, ip_hash, created_at, approved_at
-       )
-       VALUES
-         ($1, $2, $3, $4, $5, 'approved', '', $6, $7),
-         ($8, $9, $10, $11, $12, 'approved', '', $13, $14)`,
-      [
-        'seed_1',
-        'Gia đình Giuse Minh',
-        200000,
-        'Xin cầu bình an và sức khỏe cho gia đình',
-        'CONGICH101',
-        now - 3600 * 1000,
-        now - 3500 * 1000,
-        'seed_2',
-        'Maria Ngọc Lan',
-        100000,
-        'Tạ ơn Chúa, góp chút lòng thành xây dựng Nhà Thờ',
-        'CONGICH102',
-        now - 1800 * 1000,
-        now - 1700 * 1000
-      ]
-    );
-  }
-
+  // Never seed fake/sample or AI bot donations so Bảng Công Ích always shows 100% real user numbers!
+  // Also purge any legacy seeded rows (seed_1, seed_2, CONGICH101, CONGICH102) or bot_* / npc_* rows.
   await pool.query(
-    `INSERT INTO app_settings (key, value_json, updated_at)
-     VALUES ('donations_seeded_v1', $1::jsonb, $2)
-     ON CONFLICT (key) DO UPDATE SET
-       value_json = EXCLUDED.value_json,
-       updated_at = EXCLUDED.updated_at`,
-    [JSON.stringify({ seededAt: now }), now]
+    `DELETE FROM web_donations
+     WHERE player_id IN ('seed_1', 'seed_2')
+        OR transfer_code IN ('CONGICH101', 'CONGICH102')
+        OR player_id LIKE 'bot_%'
+        OR player_id LIKE 'npc_%'`
   );
+  await invalidateDonationsCache();
+
+  // Purge any AI bot / NPC chat or candle messages from PostgreSQL so Admin Chat History only stores real users
+  try {
+    const chatPurge = await pool.query(
+      `DELETE FROM web_chat_messages
+       WHERE player_id LIKE 'bot_%'
+          OR player_id LIKE 'npc_%'`
+    );
+    if (chatPurge && chatPurge.rowCount > 0) {
+      memTotalChatCount = null;
+      await invalidateChatsCache();
+    }
+  } catch (_e) {}
 }
 
 const SQLITE_FALLBACK_SCHEMA_SQL = `
@@ -633,6 +629,21 @@ const SQLITE_FALLBACK_SCHEMA_SQL = `
     unique_joins INTEGER NOT NULL DEFAULT 0,
     updated_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS web_good_deeds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    player_id TEXT DEFAULT '',
+    author_name TEXT NOT NULL,
+    story TEXT NOT NULL,
+    image_file TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    ip_hash TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    approved_at INTEGER DEFAULT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_web_good_deeds_status_approved
+    ON web_good_deeds(status, approved_at DESC, created_at DESC, id DESC);
+  CREATE INDEX IF NOT EXISTS idx_web_good_deeds_ip_hash
+    ON web_good_deeds(ip_hash);
 `;
 
 function retireLegacySqliteAfterPgReady() {
@@ -837,6 +848,10 @@ async function saveWebChatMessage({
   if (!cleanMsg) return null;
 
   const pId = String(playerId || '').slice(0, 64);
+  // Never persist AI bot / NPC chat or candle messages to PostgreSQL/Redis
+  if (/^(bot_|npc_)/i.test(pId)) {
+    return null;
+  }
   const nick = String(nickname || 'Giáo dân').slice(0, 32);
   const gen = gender === 'female' ? 'female' : 'male';
   const outId = Number(outfitId) || 0;
@@ -891,6 +906,7 @@ async function getRecentWebChats(limit = 40) {
   const res = await pool.query(
     `SELECT id, player_id, nickname, gender, outfit_id, message, msg_type, created_at
      FROM web_chat_messages
+     WHERE player_id NOT LIKE 'bot_%' AND player_id NOT LIKE 'npc_%'
      ORDER BY id DESC
      LIMIT $1`,
     [lim]
@@ -926,7 +942,11 @@ async function getUnfilteredChatTotalCount() {
     memTotalChatCountExp = now + 15000;
     return cached;
   }
-  const countRes = await pool.query(`SELECT COUNT(*) AS total FROM web_chat_messages`);
+  const countRes = await pool.query(
+    `SELECT COUNT(*) AS total
+     FROM web_chat_messages
+     WHERE player_id NOT LIKE 'bot_%' AND player_id NOT LIKE 'npc_%'`
+  );
   const total = Number(countRes.rows[0] && countRes.rows[0].total) || 0;
   memTotalChatCount = total;
   memTotalChatCountExp = Date.now() + 15000;
@@ -948,7 +968,8 @@ async function queryWebChatHistory({ q = '', limit = 50, offset = 0 } = {}) {
       pool.query(
         `SELECT id, player_id, nickname, gender, outfit_id, message, msg_type, created_at
          FROM web_chat_messages
-         WHERE nickname ILIKE $1 OR message ILIKE $1
+         WHERE player_id NOT LIKE 'bot_%' AND player_id NOT LIKE 'npc_%'
+           AND (nickname ILIKE $1 OR message ILIKE $1)
          ORDER BY id DESC
          LIMIT $2 OFFSET $3`,
         [pattern, lim, off]
@@ -956,7 +977,8 @@ async function queryWebChatHistory({ q = '', limit = 50, offset = 0 } = {}) {
       pool.query(
         `SELECT COUNT(*) AS total
          FROM web_chat_messages
-         WHERE nickname ILIKE $1 OR message ILIKE $1`,
+         WHERE player_id NOT LIKE 'bot_%' AND player_id NOT LIKE 'npc_%'
+           AND (nickname ILIKE $1 OR message ILIKE $1)`,
         [pattern]
       )
     ]);
@@ -967,6 +989,7 @@ async function queryWebChatHistory({ q = '', limit = 50, offset = 0 } = {}) {
       pool.query(
         `SELECT id, player_id, nickname, gender, outfit_id, message, msg_type, created_at
          FROM web_chat_messages
+         WHERE player_id NOT LIKE 'bot_%' AND player_id NOT LIKE 'npc_%'
          ORDER BY id DESC
          LIMIT $1 OFFSET $2`,
         [lim, off]
@@ -1026,6 +1049,7 @@ async function exportWebChatsAsCsv() {
   const res = await pool.query(
     `SELECT id, created_at, nickname, gender, msg_type, message
      FROM web_chat_messages
+     WHERE player_id NOT LIKE 'bot_%' AND player_id NOT LIKE 'npc_%'
      ORDER BY id DESC
      LIMIT 10000`
   );
@@ -1365,6 +1389,10 @@ async function createWebDonation({
   ipHash = '',
   createdAt = Date.now()
 } = {}) {
+  const cleanPid = String(playerId || '').trim().slice(0, 48);
+  if (/^(bot_|npc_|seed_)/i.test(cleanPid)) {
+    throw new Error('Không cho phép AI hoặc dữ liệu mẫu tạo bản ghi công ích');
+  }
   const cleanStatus = status === 'approved' ? 'approved' : 'pending';
   const now = Number(createdAt) || Date.now();
   const approvedAt = cleanStatus === 'approved' ? now : null;
@@ -1377,7 +1405,7 @@ async function createWebDonation({
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING id, player_id, donor_name, amount, message, transfer_code, status, created_at, approved_at`,
     [
-      String(playerId || '').slice(0, 48),
+      cleanPid,
       String(donorName || 'Giáo dân').trim().slice(0, 28),
       cleanAmount,
       String(message || '').trim().slice(0, 120),
@@ -2187,6 +2215,327 @@ async function exportTrafficTimelineAsCsv({ range = '24h', liveNow = null } = {}
   return '\uFEFF' + [header, ...lines].join('\r\n');
 }
 
+// ============================================================================
+// PARISH COMMUNITY HALL ("NHÀ SINH HOẠT GIÁO XỨ — BỨC TƯỜNG VIỆC TỐT")
+// ============================================================================
+
+const KEY_PUBLIC_GOOD_DEEDS = 'good_deeds:public:v1';
+const KEY_PENDING_GOOD_DEEDS_COUNT = 'good_deeds:pending_count';
+
+let cachedGoodDeedsSnapshot = null;
+let cachedGoodDeedsSnapshotAt = 0;
+
+function invalidateGoodDeedsCache() {
+  cachedGoodDeedsSnapshot = null;
+  cachedGoodDeedsSnapshotAt = 0;
+  cacheDel(KEY_PUBLIC_GOOD_DEEDS, KEY_PENDING_GOOD_DEEDS_COUNT).catch(() => {});
+}
+
+function mapGoodDeedRow(r) {
+  if (!r) return null;
+  const imageFile = String(r.image_file || '');
+  return {
+    id: Number(r.id),
+    playerId: String(r.player_id || ''),
+    authorName: String(r.author_name || 'Giáo dân'),
+    story: String(r.story || ''),
+    imageFile,
+    imageUrl: imageFile ? `/api/good-deeds/image/${encodeURIComponent(imageFile)}` : '',
+    status: String(r.status || 'pending'),
+    ipHash: String(r.ip_hash || ''),
+    createdAt: Number(r.created_at) || 0,
+    approvedAt: r.approved_at ? Number(r.approved_at) : null
+  };
+}
+
+async function createGoodDeedPost({
+  playerId = '',
+  authorName = 'Giáo dân',
+  story = '',
+  imageFile = '',
+  status = 'pending',
+  ipHash = '',
+  createdAt = Date.now(),
+  approvedAt = null
+}) {
+  const safeAuthor = String(authorName || 'Giáo dân').replace(/\s+/g, ' ').trim().slice(0, 32) || 'Giáo dân';
+  const safeStory = String(story || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+  const safeImageFile = String(imageFile || '').trim().slice(0, 160);
+  const safeStatus = status === 'approved' ? 'approved' : 'pending';
+  const safeApprovedAt = safeStatus === 'approved' ? approvedAt || createdAt : null;
+
+  const res = await pool.query(
+    `INSERT INTO web_good_deeds (
+       player_id, author_name, story, image_file, status, ip_hash, created_at, approved_at
+     )
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     RETURNING id`,
+    [
+      String(playerId || '').slice(0, 64),
+      safeAuthor,
+      safeStory,
+      safeImageFile,
+      safeStatus,
+      String(ipHash || '').slice(0, 64),
+      Number(createdAt) || Date.now(),
+      safeApprovedAt
+    ]
+  );
+
+  invalidateGoodDeedsCache();
+  return {
+    id: Number(res.rows[0] && res.rows[0].id),
+    playerId: String(playerId || '').slice(0, 64),
+    authorName: safeAuthor,
+    story: safeStory,
+    imageFile: safeImageFile,
+    imageUrl: safeImageFile ? `/api/good-deeds/image/${encodeURIComponent(safeImageFile)}` : '',
+    status: safeStatus,
+    ipHash: String(ipHash || '').slice(0, 64),
+    createdAt: Number(createdAt) || Date.now(),
+    approvedAt: safeApprovedAt
+  };
+}
+
+async function getGoodDeedById(id) {
+  const safeId = Number(id) || 0;
+  if (!safeId) return null;
+  const res = await pool.query(
+    `SELECT id, player_id, author_name, story, image_file, status, ip_hash, created_at, approved_at
+     FROM web_good_deeds
+     WHERE id = $1
+     LIMIT 1`,
+    [safeId]
+  );
+  return mapGoodDeedRow(res.rows[0]);
+}
+
+async function getGoodDeedByIpHash(ipHash) {
+  const safeIp = String(ipHash || '').trim().slice(0, 64);
+  if (!safeIp) return null;
+  const res = await pool.query(
+    `SELECT id, player_id, author_name, story, image_file, status, ip_hash, created_at, approved_at
+     FROM web_good_deeds
+     WHERE ip_hash = $1
+     ORDER BY created_at DESC, id DESC
+     LIMIT 1`,
+    [safeIp]
+  );
+  return mapGoodDeedRow(res.rows[0]);
+}
+
+async function getPublicGoodDeedsSnapshot({ limit = 24 } = {}) {
+  const safeLimit = Math.min(60, Math.max(4, Number(limit) || 24));
+  const now = Date.now();
+  if (cachedGoodDeedsSnapshot && now - cachedGoodDeedsSnapshotAt < 8000) {
+    return {
+      items: cachedGoodDeedsSnapshot.items.slice(0, safeLimit),
+      totalApprovedCount: cachedGoodDeedsSnapshot.totalApprovedCount
+    };
+  }
+
+  const fromRedis = await cacheGetJson(KEY_PUBLIC_GOOD_DEEDS);
+  if (fromRedis && Array.isArray(fromRedis.items)) {
+    cachedGoodDeedsSnapshot = fromRedis;
+    cachedGoodDeedsSnapshotAt = now;
+    return {
+      items: fromRedis.items.slice(0, safeLimit),
+      totalApprovedCount: Number(fromRedis.totalApprovedCount) || fromRedis.items.length
+    };
+  }
+
+  const [rowsRes, countRes] = await Promise.all([
+    pool.query(
+      `SELECT id, player_id, author_name, story, image_file, status, created_at, approved_at
+       FROM web_good_deeds
+       WHERE status = 'approved'
+       ORDER BY COALESCE(approved_at, created_at) DESC, id DESC
+       LIMIT 60`
+    ),
+    pool.query(
+      `SELECT COUNT(*) AS c FROM web_good_deeds WHERE status = 'approved'`
+    )
+  ]);
+
+  const items = rowsRes.rows.map((r) => ({
+    id: Number(r.id),
+    authorName: String(r.author_name || 'Giáo dân'),
+    story: String(r.story || ''),
+    imageFile: String(r.image_file || ''),
+    imageUrl: r.image_file ? `/api/good-deeds/image/${encodeURIComponent(r.image_file)}` : '',
+    createdAt: Number(r.created_at) || 0,
+    approvedAt: r.approved_at ? Number(r.approved_at) : null
+  }));
+  const totalApprovedCount = Number(countRes.rows[0] && countRes.rows[0].c) || items.length;
+
+  const snap = {
+    items,
+    totalApprovedCount
+  };
+  cachedGoodDeedsSnapshot = snap;
+  cachedGoodDeedsSnapshotAt = now;
+  cacheSetJson(KEY_PUBLIC_GOOD_DEEDS, snap, 60).catch(() => {});
+
+  return {
+    items: items.slice(0, safeLimit),
+    totalApprovedCount
+  };
+}
+
+async function countPendingGoodDeeds() {
+  const cached = await cacheGetJson(KEY_PENDING_GOOD_DEEDS_COUNT);
+  if (typeof cached === 'number') {
+    return cached;
+  }
+  const res = await pool.query(
+    `SELECT COUNT(*) AS c FROM web_good_deeds WHERE status = 'pending'`
+  );
+  const count = Number(res.rows[0] && res.rows[0].c) || 0;
+  cacheSetJson(KEY_PENDING_GOOD_DEEDS_COUNT, count, 45).catch(() => {});
+  return count;
+}
+
+async function queryAdminGoodDeeds({
+  status = 'all',
+  q = '',
+  limit = 120,
+  offset = 0
+} = {}) {
+  const safeLimit = Math.min(300, Math.max(1, Number(limit) || 120));
+  const safeOffset = Math.max(0, Number(offset) || 0);
+  const cleanQ = String(q || '').trim();
+  const cleanStatus = status === 'pending' || status === 'approved' ? status : 'all';
+
+  const conds = [];
+  const params = [];
+  if (cleanStatus !== 'all') {
+    params.push(cleanStatus);
+    conds.push(`status = $${params.length}`);
+  }
+  if (cleanQ) {
+    params.push(`%${cleanQ}%`);
+    const pIdx = params.length;
+    conds.push(`(LOWER(author_name) LIKE LOWER($${pIdx}) OR LOWER(story) LIKE LOWER($${pIdx}))`);
+  }
+
+  const whereClause = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
+  const limitParam = params.length + 1;
+  const offsetParam = params.length + 2;
+
+  const [rowsRes, countRes, statsRes] = await Promise.all([
+    pool.query(
+      `SELECT id, player_id, author_name, story, image_file, status, ip_hash, created_at, approved_at
+       FROM web_good_deeds
+       ${whereClause}
+       ORDER BY
+         CASE WHEN status = 'pending' THEN 0 ELSE 1 END ASC,
+         created_at DESC,
+         id DESC
+       LIMIT $${limitParam} OFFSET $${offsetParam}`,
+      [...params, safeLimit, safeOffset]
+    ),
+    pool.query(
+      `SELECT COUNT(*) AS c FROM web_good_deeds ${whereClause}`,
+      params
+    ),
+    pool.query(
+      `SELECT
+         COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_cnt,
+         COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved_cnt
+       FROM web_good_deeds`
+    )
+  ]);
+
+  const rows = rowsRes.rows.map(mapGoodDeedRow);
+  const total = Number(countRes.rows[0] && countRes.rows[0].c) || 0;
+  const st = statsRes.rows[0] || {};
+  return {
+    rows,
+    total,
+    pendingCount: Number(st.pending_cnt) || 0,
+    approvedCount: Number(st.approved_cnt) || 0
+  };
+}
+
+async function updateGoodDeedStatus(id, nextStatus = 'approved') {
+  const safeId = Number(id) || 0;
+  if (!safeId) return null;
+  const safeStatus = nextStatus === 'approved' ? 'approved' : 'pending';
+  const approvedAt = safeStatus === 'approved' ? Date.now() : null;
+
+  await pool.query(
+    `UPDATE web_good_deeds
+     SET status = $1, approved_at = $2
+     WHERE id = $3`,
+    [safeStatus, approvedAt, safeId]
+  );
+  invalidateGoodDeedsCache();
+  return getGoodDeedById(safeId);
+}
+
+async function deleteGoodDeedPost(id) {
+  const safeId = Number(id) || 0;
+  if (!safeId) return null;
+  const existing = await getGoodDeedById(safeId);
+  if (!existing) return null;
+  await pool.query(`DELETE FROM web_good_deeds WHERE id = $1`, [safeId]);
+  invalidateGoodDeedsCache();
+  return existing;
+}
+
+async function clearGoodDeeds(mode = 'pending') {
+  let rowsToDelete = [];
+  if (mode === 'all') {
+    const res = await pool.query(`SELECT id, image_file FROM web_good_deeds`);
+    rowsToDelete = res.rows || [];
+    await pool.query(`DELETE FROM web_good_deeds`);
+  } else {
+    const res = await pool.query(
+      `SELECT id, image_file FROM web_good_deeds WHERE status = 'pending'`
+    );
+    rowsToDelete = res.rows || [];
+    await pool.query(`DELETE FROM web_good_deeds WHERE status = 'pending'`);
+  }
+  invalidateGoodDeedsCache();
+  return rowsToDelete.map((r) => String(r.image_file || '')).filter(Boolean);
+}
+
+async function exportGoodDeedsAsCsv() {
+  const res = await pool.query(
+    `SELECT id, author_name, story, image_file, status, ip_hash, created_at, approved_at
+     FROM web_good_deeds
+     ORDER BY created_at DESC, id DESC
+     LIMIT 5000`
+  );
+  const header = [
+    'ID',
+    'Người Chia Sẻ',
+    'Câu Chuyện Việc Tốt',
+    'Tệp Ảnh',
+    'Trạng Thái',
+    'IP Hash',
+    'Thời Gian Gửi',
+    'Thời Gian Duyệt'
+  ].join(',');
+
+  const lines = res.rows.map((r) =>
+    [
+      r.id,
+      r.author_name,
+      r.story,
+      r.image_file,
+      r.status === 'approved' ? 'Đã duyệt lên tường' : 'Chờ duyệt',
+      (r.ip_hash || '').slice(0, 12),
+      formatViDateTime(r.created_at),
+      r.approved_at ? formatViDateTime(r.approved_at) : ''
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+
+  return '\uFEFF' + [header, ...lines].join('\r\n');
+}
+
 module.exports = {
   DATA_DIR,
   DB_PATH,
@@ -2240,5 +2589,15 @@ module.exports = {
   recordTrafficMetricPoint,
   pruneOldTrafficMetrics,
   queryTrafficTimeline,
-  exportTrafficTimelineAsCsv
+  exportTrafficTimelineAsCsv,
+  createGoodDeedPost,
+  getGoodDeedById,
+  getGoodDeedByIpHash,
+  getPublicGoodDeedsSnapshot,
+  countPendingGoodDeeds,
+  queryAdminGoodDeeds,
+  updateGoodDeedStatus,
+  deleteGoodDeedPost,
+  clearGoodDeeds,
+  exportGoodDeedsAsCsv
 };

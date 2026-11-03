@@ -26,6 +26,11 @@ const {
   cacheDel,
   incrementRateWindow
 } = require('./redis_cache');
+const {
+  logServerEvent,
+  recordSecuritySignal,
+  getSocketClientIp
+} = require('./logger');
 
 const SESSION_COOKIE_NAME = 'nha_tho_admin_sid';
 const DEFAULT_SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -173,8 +178,13 @@ function buildClearSessionCookie(req) {
 }
 
 function getClientIp(req) {
-  if (process.env.TRUST_PROXY === '1' && req && req.headers && req.headers['x-forwarded-for']) {
-    return String(req.headers['x-forwarded-for']).split(',')[0].trim();
+  if (process.env.TRUST_PROXY === '1' && req && req.headers) {
+    if (req.headers['cf-connecting-ip']) {
+      return String(req.headers['cf-connecting-ip']).split(',')[0].trim();
+    }
+    if (req.headers['x-forwarded-for']) {
+      return String(req.headers['x-forwarded-for']).split(',')[0].trim();
+    }
   }
   return String((req && req.socket && req.socket.remoteAddress) || 'unknown');
 }
@@ -328,13 +338,12 @@ setInterval(() => {
   }
 }, 60 * 1000).unref();
 
-const DEFAULT_ADMIN_USERNAME = 'admin@gmail.com';
-const DEFAULT_ADMIN_PASSWORD = '123456789';
+const DEFAULT_ADMIN_USERNAME = 'admin';
 
 function isStrongConfiguredAdminPassword(pw) {
   if (typeof pw !== 'string') return false;
   const trimmed = pw.trim();
-  if (trimmed.length < 8) return false;
+  if (trimmed.length < 10) return false;
   if (trimmed === 'change_me_strong_password' || /^<CHANGE_ME/i.test(trimmed)) return false;
   return true;
 }
@@ -348,7 +357,7 @@ function persistGeneratedInitialCredentials(username, generatedPassword) {
       fs.chmodSync(SECRETS_DIR, 0o700);
     } catch (_e) {}
     const content = [
-      '# TÀI KHOẢN QUẢN TRỊ VIÊN KHỞI TẠO MẶC ĐỊNH',
+      '# TÀI KHOẢN QUẢN TRỊ VIÊN KHỞI TẠO TỰ ĐỘNG (CSPRNG)',
       '# Vui lòng đăng nhập /admin và đổi mật khẩu ngay (tệp này sẽ tự động bị xóa sau khi đổi mật khẩu).',
       `USERNAME=${username}`,
       `PASSWORD=${generatedPassword}`,
@@ -370,12 +379,14 @@ async function ensureInitialAdminAccount() {
 
   const envUser =
     String(process.env.ADMIN_USERNAME || DEFAULT_ADMIN_USERNAME).trim() || DEFAULT_ADMIN_USERNAME;
-  const envPass = String(process.env.ADMIN_PASSWORD || '').trim();
+  const envPass = String(process.env.ADMIN_PASSWORD || '');
   const totalAdmins = await countAdminUsers();
 
   if (totalAdmins === 0) {
     const useEnvPass = isStrongConfiguredAdminPassword(envPass);
-    const initialPassword = useEnvPass ? envPass : DEFAULT_ADMIN_PASSWORD;
+    const initialPassword = useEnvPass
+      ? envPass
+      : crypto.randomBytes(18).toString('base64url');
     const salt = crypto.randomBytes(16).toString('hex');
     const hash = await hashPassword(initialPassword, salt);
     await createAdminUser({
@@ -385,12 +396,14 @@ async function ensureInitialAdminAccount() {
       role: 'admin'
     });
 
-    const credentialsFile = persistGeneratedInitialCredentials(envUser, initialPassword);
+    const credentialsFile = useEnvPass
+      ? null
+      : persistGeneratedInitialCredentials(envUser, initialPassword);
 
     return {
       created: true,
       username: envUser,
-      generatedPassword: initialPassword,
+      generatedPassword: useEnvPass ? null : initialPassword,
       credentialsFile
     };
   }
@@ -398,7 +411,7 @@ async function ensureInitialAdminAccount() {
   if (process.env.ADMIN_FORCE_RESET === '1') {
     if (!isStrongConfiguredAdminPassword(envPass)) {
       console.warn(
-        ' ⚠️ [Admin Security] Bỏ qua ADMIN_FORCE_RESET=1 vì ADMIN_PASSWORD chưa hợp lệ (yêu cầu >= 8 ký tự).'
+        ' ⚠️ [Admin Security] Bỏ qua ADMIN_FORCE_RESET=1 vì ADMIN_PASSWORD chưa đủ độ mạnh (yêu cầu >= 10 ký tự).'
       );
       return { created: false, reset: false, username: envUser };
     }
@@ -545,7 +558,15 @@ async function requireAdminApi(req, res, next) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
 
     const principal = await authenticateRequest(req);
+    const reqPath = String(req.originalUrl || req.url || '').split('?')[0];
     if (!principal) {
+      if (reqPath !== '/api/admin/me' || req.headers.authorization || req.headers['x-admin-key']) {
+        recordSecuritySignal('admin_unauth_probe', {
+          ip: getClientIp(req),
+          pathUrl: `${req.method} ${reqPath}`,
+          statusCode: 401
+        });
+      }
       return res.status(401).json({
         ok: false,
         code: 'UNAUTHORIZED',
@@ -554,6 +575,12 @@ async function requireAdminApi(req, res, next) {
     }
 
     if (principal.role !== 'admin') {
+      recordSecuritySignal('admin_unauth_probe', {
+        ip: getClientIp(req),
+        actor: principal.username || '',
+        pathUrl: `${req.method} ${reqPath}`,
+        statusCode: 403
+      });
       return res.status(403).json({
         ok: false,
         code: 'FORBIDDEN',
@@ -566,6 +593,12 @@ async function requireAdminApi(req, res, next) {
     );
     if (isMutating && principal.authMethod === 'cookie') {
       if (!isSameOriginHeader(req.headers)) {
+        recordSecuritySignal('csrf_or_origin_blocked', {
+          ip: getClientIp(req),
+          actor: principal.username || '',
+          pathUrl: `${req.method} ${reqPath}`,
+          detail: 'ORIGIN_MISMATCH'
+        });
         return res.status(403).json({
           ok: false,
           code: 'ORIGIN_MISMATCH',
@@ -574,6 +607,12 @@ async function requireAdminApi(req, res, next) {
       }
       const clientCsrf = String(req.headers['x-admin-csrf'] || '');
       if (!safeEqualStrings(clientCsrf, String(principal.csrfToken || ''))) {
+        recordSecuritySignal('csrf_or_origin_blocked', {
+          ip: getClientIp(req),
+          actor: principal.username || '',
+          pathUrl: `${req.method} ${reqPath}`,
+          detail: 'CSRF_INVALID'
+        });
         return res.status(403).json({
           ok: false,
           code: 'CSRF_INVALID',
@@ -652,6 +691,10 @@ async function requireSocketAdmin(socket, ack) {
   }
 
   if (!validPrincipal) {
+    recordSecuritySignal('admin_unauth_probe', {
+      ip: getSocketClientIp(socket),
+      detail: 'socket_admin_event_rejected'
+    });
     if (socket) {
       socket.leave('admins');
       if (socket.data) socket.data.adminPrincipal = null;
@@ -696,6 +739,10 @@ function registerAdminAuthRoutes(app, { io, onAuditLog } = {}) {
       const ip = getClientIp(req);
       const rate = await checkLoginRateLimit(ip);
       if (rate.blocked) {
+        recordSecuritySignal('admin_login_lockout', {
+          ip,
+          detail: `retryAfter=${rate.retryAfterSec}s`
+        });
         res.setHeader('Retry-After', String(rate.retryAfterSec));
         return res.status(429).json({
           ok: false,
@@ -722,6 +769,11 @@ function registerAdminAuthRoutes(app, { io, onAuditLog } = {}) {
         await runDummyPasswordVerify(password);
         const attempt = await recordFailedLoginAttempt(ip);
         const remaining = Math.max(0, MAX_LOGIN_ATTEMPTS - attempt.count);
+        recordSecuritySignal(remaining === 0 ? 'admin_login_lockout' : 'admin_login_fail', {
+          ip,
+          actor: username,
+          detail: `unknown_username (attempt ${attempt.count}/${MAX_LOGIN_ATTEMPTS})`
+        });
         return res.status(401).json({
           ok: false,
           code: 'INVALID_CREDENTIALS',
@@ -736,6 +788,11 @@ function registerAdminAuthRoutes(app, { io, onAuditLog } = {}) {
       if (!validPass || user.role !== 'admin') {
         const attempt = await recordFailedLoginAttempt(ip);
         const remaining = Math.max(0, MAX_LOGIN_ATTEMPTS - attempt.count);
+        recordSecuritySignal(remaining === 0 ? 'admin_login_lockout' : 'admin_login_fail', {
+          ip,
+          actor: username,
+          detail: `wrong_password (attempt ${attempt.count}/${MAX_LOGIN_ATTEMPTS})`
+        });
         return res.status(401).json({
           ok: false,
           code: 'INVALID_CREDENTIALS',
@@ -767,6 +824,14 @@ function registerAdminAuthRoutes(app, { io, onAuditLog } = {}) {
 
       res.setHeader('Set-Cookie', buildSessionCookie(rawSessionToken, Math.floor(ttlMs / 1000), req));
       logAudit(`🔐 Quản trị viên "${user.username}" đã đăng nhập`);
+      logServerEvent({
+        level: 'INFO',
+        category: 'admin_auth',
+        event: 'login_success',
+        message: `Quản trị viên "${user.username}" đăng nhập thành công`,
+        ip,
+        actor: user.username
+      });
 
       return res.json({
         ok: true,
@@ -868,6 +933,11 @@ function registerAdminAuthRoutes(app, { io, onAuditLog } = {}) {
       if (!(await verifyPassword(currentPassword, user.password_salt, user.password_hash))) {
         const attempt = await recordFailedLoginAttempt(ip);
         const remaining = Math.max(0, MAX_LOGIN_ATTEMPTS - attempt.count);
+        recordSecuritySignal(remaining === 0 ? 'admin_login_lockout' : 'admin_login_fail', {
+          ip,
+          actor: user.username,
+          detail: `change_password_wrong_current (attempt ${attempt.count}/${MAX_LOGIN_ATTEMPTS})`
+        });
         return res.status(401).json({
           ok: false,
           error:
@@ -933,6 +1003,14 @@ function registerAdminAuthRoutes(app, { io, onAuditLog } = {}) {
         buildSessionCookie(rotatedToken, Math.floor(DEFAULT_SESSION_TTL_MS / 1000), req)
       );
       logAudit(`🔑 Quản trị viên "${targetUsername}" đã cập nhật thông tin mật khẩu bảo mật`);
+      logServerEvent({
+        level: 'INFO',
+        category: 'admin_auth',
+        event: 'password_changed',
+        message: `Quản trị viên "${targetUsername}" đã đổi mật khẩu và thu hồi các phiên cũ`,
+        ip,
+        actor: targetUsername
+      });
 
       return res.json({
         ok: true,

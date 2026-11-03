@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/web.css?v=20261103grotto" />
+  <link rel="stylesheet" href="/css/web.css?v=20261103bellaudio2" />
   <script type="importmap">
     {
       "imports": {
@@ -61,6 +61,30 @@
         </div>
       </section>
 
+      <!-- Starter Onboarding Quests / Sacred Pilgrimage Checklist ("Nhiệm Vụ Khi Mới Vào") -->
+      <section id="quest-tracker-wrap" class="quest-tracker-card is-hidden" aria-label="Nhiệm vụ khi mới vào Nhà Thờ">
+        <div class="qt-header">
+          <button id="btn-quest-header-toggle" type="button" class="qt-header-main" title="Thu gọn / Mở rộng danh sách Nhiệm vụ (Phím Q)">
+            <span class="qt-icon" aria-hidden="true">📜</span>
+            <div class="qt-title-stack">
+              <div class="qt-title-row">
+                <span class="qt-title">NHIỆM VỤ KHI MỚI VÀO</span>
+                <span id="quest-progress-badge" class="qt-badge">0/9</span>
+              </div>
+              <span id="quest-sub-hint" class="qt-sub">Bấm vào nhiệm vụ để dẫn đường / thực hiện</span>
+            </div>
+          </button>
+          <div class="qt-header-actions">
+            <button id="btn-quest-reset" type="button" class="qt-action-btn is-hidden" title="Làm lại từ đầu các nhiệm vụ">↺</button>
+            <button id="btn-quest-collapse" type="button" class="qt-action-btn" title="Thu gọn / Mở rộng bảng nhiệm vụ (Phím Q)">▴</button>
+          </div>
+        </div>
+        <div class="qt-progress-bar">
+          <div id="quest-progress-fill" class="qt-progress-fill"></div>
+        </div>
+        <div id="quest-items-list" class="qt-list"></div>
+      </section>
+
       <!-- Optional Left 2D Honor Board (Toggled via Top-Right Split-Boards Icon, Hidden by Default for Clean View) -->
       <div id="honor-side-left-wrap" class="honor-side-wrap honor-left-wrap is-hidden">
         <button id="btn-expand-honor-left" type="button" class="honor-edge-tab honor-edge-left is-hidden" title="Mở Bảng Vàng Top Công Ích bên trái">
@@ -81,7 +105,7 @@
             </div>
           </div>
           <div class="hb-purpose-note">
-            ⛪ Chi phí sẽ duy trì Nhà Thờ, và nếu nhiều sẽ được làm từ thiện.
+            ⛪ Chi phí để duy trì server cho Nhà Thờ và ủng hộ tác giả.
           </div>
           <div id="honor-list-left" class="hb-list"></div>
           <div id="hb-left-pager" class="hb-pager-bar is-hidden">
@@ -121,13 +145,13 @@
           </div>
         </button>
         <span class="capsule-divider" aria-hidden="true"></span>
-        <button id="btn-daynight-toggle" type="button" class="daynight-pill" title="Chu kỳ Ngày &amp; Đêm tự động (1 giờ = 1 ngày đêm, ngày dài đêm ngắn) • Bấm để đổi: Tự động / Ban Ngày / Hoàng Hôn / Đêm Bêlem">
+        <div id="btn-daynight-toggle" class="daynight-pill is-readonly" title="Thời gian Ngày &amp; Đêm và Chuông Nhà Thờ đồng bộ toàn Nhà Thờ (Do Admin điều khiển)">
           <span id="daynight-icon" class="dn-icon" aria-hidden="true">☀️</span>
           <div class="dn-stack">
             <span id="daynight-clock-text" class="dn-clock">09:30</span>
             <span id="daynight-phase-text" class="dn-phase">Ban sáng</span>
           </div>
-        </button>
+        </div>
       </div>
 
       <!-- Online Parishioners Dropdown List (Centered Below Capsule) -->
@@ -231,7 +255,7 @@
         </div>
       </div>
       <div class="hb-purpose-note">
-        ⛪ Chi phí sẽ duy trì Nhà Thờ, và nếu nhiều sẽ được làm từ thiện.
+        ⛪ Chi phí để duy trì server cho Nhà Thờ và ủng hộ tác giả.
       </div>
       <div id="honor-list-right" class="hb-list"></div>
       <div id="hb-right-pager" class="hb-pager-bar">
@@ -294,6 +318,18 @@
         <span id="lbl-act-grotto" class="dock-lbl">Hang Đá</span>
       </button>
 
+      <button id="btn-act-community-hall" type="button" class="dock-item-btn" title="Tới Nhà Sinh Hoạt Giáo Xứ (Bên Trái Sân) — Xem &amp; Đăng Ảnh Việc Tốt lên Bức Tường Việc Tốt (Phím V)">
+        <span class="dock-icon-wrap">
+          <svg class="dock-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5"></path>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+            <rect x="8.5" y="12" width="7" height="5.5" rx="1"></rect>
+          </svg>
+          <span id="community-hall-dock-badge" class="dock-badge is-emerald is-hidden">0</span>
+        </span>
+        <span id="lbl-act-community-hall" class="dock-lbl">Việc Tốt</span>
+      </button>
+
       <button id="btn-act-confess" type="button" class="dock-item-btn" title="Vào Bục Xưng Tội 100% Ẩn Danh (Từng người 1) — Phím C">
         <span class="dock-icon-wrap">
           <svg class="dock-svg" viewBox="0 0 24 24" aria-hidden="true">
@@ -324,7 +360,7 @@
         <span class="dock-lbl">Bảng vàng</span>
       </button>
 
-      <button id="btn-act-donate" type="button" class="dock-item-btn" title="Đóng góp Công Ích (chi phí duy trì Nhà Thờ, nếu nhiều sẽ làm từ thiện) — Phím G">
+      <button id="btn-act-donate" type="button" class="dock-item-btn" title="Đóng góp Công Ích (chi phí để duy trì server cho Nhà Thờ và ủng hộ tác giả) — Phím G">
         <svg class="dock-svg" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
         </svg>
@@ -427,7 +463,7 @@
     <button id="proximity-prompt" type="button" class="proximity-prompt is-hidden"></button>
 
     <div id="controls-hint" class="controls-hint">
-      <b>WASD / ↑↓</b> di chuyển • <b>Kéo chuột / ←→</b> xoay hướng • <b>E</b> tương tác • <b>Enter</b> trò chuyện
+      <b>WASD / ↑↓</b> di chuyển • <b>Di chuột / ←→</b> xoay hướng nhìn • <b>E</b> tương tác • <b>Q</b> nhiệm vụ • <b>Enter</b> trò chuyện
     </div>
 
     <div id="quick-prayers-popover" class="quick-prayers-popover is-hidden">
@@ -523,7 +559,7 @@
             <h2 id="hbm-main-title" class="hbm-title">BẢNG VÀNG &amp; CÔNG ÍCH NHÀ THỜ</h2>
           </div>
           <p id="hbm-summary-sub" class="hbm-sub">
-            Vinh danh những tấm lòng đóng góp duy trì Nhà Thờ &amp; chia sẻ bác ái từ thiện.
+            Vinh danh những tấm lòng đóng góp để duy trì server cho Nhà Thờ và ủng hộ tác giả.
           </p>
         </div>
         <button id="btn-hbm-close" type="button" class="donate-close-btn" title="Đóng bảng (Esc)">✕</button>
@@ -532,7 +568,7 @@
       <div class="donate-purpose-banner hbm-purpose-banner" role="note">
         <span class="dpb-icon">⛪</span>
         <div class="dpb-text">
-          <b>Mục đích Công Ích:</b> Toàn bộ chi phí đóng góp sẽ dùng để <b>duy trì Nhà Thờ</b>, và nếu nhiều sẽ được dùng để <b>làm từ thiện</b>.
+          <b>Mục đích Công Ích:</b> Chi phí để <b>duy trì server cho Nhà Thờ</b> và <b>ủng hộ tác giả</b>.
         </div>
       </div>
 
@@ -591,7 +627,7 @@
       <div class="donate-purpose-banner" role="note">
         <span class="dpb-icon">⛪</span>
         <div class="dpb-text">
-          <b>Mục đích Công Ích:</b> Toàn bộ chi phí đóng góp sẽ dùng để <b>duy trì Nhà Thờ</b>, và nếu nhiều sẽ được dùng để <b>làm từ thiện</b>.
+          <b>Mục đích Công Ích:</b> Chi phí để <b>duy trì server cho Nhà Thờ</b> và <b>ủng hộ tác giả</b>.
         </div>
       </div>
 
@@ -836,6 +872,142 @@
     </div>
   </div>
 
+  <!-- Parish Community Hall Modal: Nhà Sinh Hoạt Giáo Xứ — Bức Tường Việc Tốt -->
+  <div id="community-hall-modal" class="modal-backdrop is-hidden">
+    <div class="community-hall-card">
+      <button id="btn-close-community-hall" type="button" class="modal-close-x" title="Đóng">✕</button>
+
+      <div class="ch-modal-header">
+        <div class="ch-header-badge">🌱 NHÀ SINH HOẠT GIÁO XỨ • BÊN TRÁI SÂN THÁNH ĐƯỜNG</div>
+        <h2 class="ch-modal-title">BỨC TƯỜNG VIỆC TỐT CỘNG ĐOÀN</h2>
+        <p class="ch-modal-subtitle">
+          Nơi lưu giữ và lan tỏa những tấm ảnh làm việc tốt cùng câu chuyện ý nghĩa của giáo dân. Khi được Admin duyệt, ảnh và câu chuyện sẽ hiển thị trực tiếp trên <b>Bức Tường Nhà Sinh Hoạt 3D</b>!
+        </p>
+        <div class="ch-header-actions-bar">
+          <span id="ch-approved-count-pill" class="ch-stat-pill">🖼️ 0 câu chuyện trên tường</span>
+          <button id="btn-walk-to-community-hall" type="button" class="ch-walk-btn" title="Đi bộ tới trước Bức Tường Nhà Sinh Hoạt 3D ở bên trái sân">
+            🚶 Đi tới Nhà Sinh Hoạt 3D
+          </button>
+        </div>
+      </div>
+
+      <div class="ch-modal-body-grid">
+        <!-- Left Column: Approved Good Deeds Wall Gallery -->
+        <section class="ch-gallery-section" aria-label="Bức Tường Việc Tốt">
+          <div class="ch-section-head">
+            <span class="ch-section-title">🖼️ Tường Việc Tốt Đã Duyệt</span>
+            <span class="ch-section-hint">Chạm vào thẻ để xem ảnh lớn</span>
+          </div>
+
+          <!-- Highlighted / Selected Good Deed Detail View -->
+          <div id="ch-spotlight-box" class="ch-spotlight-box is-hidden">
+            <div class="ch-spotlight-img-wrap">
+              <img id="ch-spotlight-img" src="" alt="Ảnh việc tốt" />
+              <span id="ch-spotlight-slot-badge" class="ch-spotlight-badge">Khung #1 trên tường 3D</span>
+            </div>
+            <div class="ch-spotlight-content">
+              <div class="ch-spotlight-meta">
+                <strong id="ch-spotlight-author" class="ch-spotlight-author">Giáo dân</strong>
+                <span id="ch-spotlight-date" class="ch-spotlight-date">Hôm nay</span>
+              </div>
+              <p id="ch-spotlight-story" class="ch-spotlight-story"></p>
+              <button id="btn-close-ch-spotlight" type="button" class="ch-spotlight-close-btn">
+                ← Xem tất cả trên tường
+              </button>
+            </div>
+          </div>
+
+          <div id="ch-wall-grid" class="ch-wall-grid"></div>
+        </section>
+
+        <!-- Right Column: Upload Good Deed Photo + Short Story (1 per IP, Admin Approval) -->
+        <aside class="ch-upload-section" aria-label="Đăng Ảnh Việc Tốt">
+          <div class="ch-section-head">
+            <span class="ch-section-title">🌱 Chia Sẻ Việc Tốt Của Bạn</span>
+            <span class="ch-ip-rule-tag">1 lần / IP • Cần duyệt</span>
+          </div>
+
+          <div class="ch-rule-notice">
+            <span>📌</span>
+            <div>
+              Mỗi địa chỉ IP được đăng <b>1 tấm ảnh việc tốt</b> kèm <b>1 đoạn câu chuyện ngắn (tối đa 200 ký tự)</b>. Sau khi gửi, bài viết sẽ chờ <b>Admin duyệt</b> để treo lên tường Nhà Sinh Hoạt.
+            </div>
+          </div>
+
+          <!-- Shown when this IP has already submitted their 1 allowed post -->
+          <div id="ch-my-submission-box" class="ch-my-submission-box is-hidden">
+            <div class="ch-my-sub-header">
+              <span id="ch-my-sub-status-badge" class="ch-sub-status-pill is-pending">⏳ Đang chờ Admin duyệt</span>
+              <span class="ch-my-sub-ip-note">Đã sử dụng lượt gửi (1/1) của IP này</span>
+            </div>
+            <div class="ch-my-sub-card">
+              <img id="ch-my-sub-img" class="ch-my-sub-thumb" src="" alt="Ảnh đã gửi" />
+              <div class="ch-my-sub-texts">
+                <strong id="ch-my-sub-author" class="ch-my-sub-author">Bạn</strong>
+                <p id="ch-my-sub-story" class="ch-my-sub-story"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upload Form (shown when this IP has not uploaded yet) -->
+          <form id="good-deed-upload-form" class="ch-upload-form" autocomplete="off">
+            <div class="ch-field">
+              <label for="inp-good-deed-photo">1. Chọn Ảnh Việc Tốt (JPG / PNG / WebP)</label>
+              <input
+                id="inp-good-deed-photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="sr-only"
+              />
+              <div id="good-deed-dropzone" class="ch-photo-dropzone" role="button" tabindex="0">
+                <div id="good-deed-dropzone-empty" class="ch-dropzone-empty">
+                  <span class="ch-dropzone-icon">📷</span>
+                  <span class="ch-dropzone-main">Bấm để chọn ảnh việc tốt</span>
+                  <span class="ch-dropzone-sub">Ảnh tự động tối ưu rõ nét (tối đa 5MB)</span>
+                </div>
+                <div id="good-deed-preview-wrap" class="ch-preview-wrap is-hidden">
+                  <img id="good-deed-preview-img" src="" alt="Xem trước ảnh việc tốt" />
+                  <span class="ch-change-photo-pill">🔄 Đổi ảnh khác</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="ch-field">
+              <label for="inp-good-deed-author">2. Tên Của Bạn / Người Thực Hiện</label>
+              <input
+                id="inp-good-deed-author"
+                type="text"
+                maxlength="28"
+                placeholder="VD: Gia đình Giuse Minh Tuấn..."
+                required
+              />
+            </div>
+
+            <div class="ch-field">
+              <div class="ch-label-row">
+                <label for="inp-good-deed-story">3. Câu Chuyện Ngắn Về Bức Ảnh</label>
+                <span id="good-deed-char-counter" class="ch-char-counter">0 / 200 ký tự</span>
+              </div>
+              <textarea
+                id="inp-good-deed-story"
+                rows="3"
+                maxlength="200"
+                placeholder="Kể ngắn gọn câu chuyện ấm áp đằng sau bức ảnh này (8 – 200 ký tự)..."
+                required
+              ></textarea>
+            </div>
+
+            <div id="good-deed-feedback" class="donate-feedback is-hidden"></div>
+
+            <button id="btn-submit-good-deed" type="submit" class="btn-primary ch-submit-btn">
+              🌱 Gửi Ảnh &amp; Câu Chuyện (Chờ Admin Duyệt)
+            </button>
+          </form>
+        </aside>
+      </div>
+    </div>
+  </div>
+
   <!-- Welcome / Enter Name & Gender Modal -->
   <div id="entry-modal" class="modal-backdrop">
     <div class="entry-card">
@@ -975,19 +1147,75 @@
     </div>
   </div>
 
-  <!-- Smooth Background-Tab Resync Loading Curtain (prevents frame-catchup UI stutter on tab switch) -->
-  <div id="tab-sync-overlay" class="tab-sync-overlay is-hidden" role="status" aria-live="polite">
+  <!-- Smooth Initial Boot & Background-Tab Resync Loading Curtain (Sacred Gothic Cathedral Theme) -->
+  <div id="tab-sync-overlay" class="tab-sync-overlay" role="status" aria-live="polite">
+    <div class="tab-sync-godrays" aria-hidden="true"></div>
     <div class="tab-sync-card">
-      <div class="tab-sync-spinner-wrap" aria-hidden="true">
-        <div class="tab-sync-spinner"></div>
-        <span class="tab-sync-cross">✟</span>
+      <div class="tab-sync-arch-frame" aria-hidden="true"></div>
+      <div class="tab-sync-motto">✦ PAX ET BONUM • THÁNH ĐƯỜNG 3D ✦</div>
+
+      <div class="tab-sync-sanctuary-emblem" aria-hidden="true">
+        <!-- Left Votive Altar Candle -->
+        <div class="tab-sync-candle tab-sync-candle-left">
+          <div class="tab-sync-flame-halo"></div>
+          <div class="tab-sync-flame"></div>
+          <div class="tab-sync-candle-wick"></div>
+          <div class="tab-sync-candle-wax"></div>
+          <div class="tab-sync-candle-holder"></div>
+        </div>
+
+        <!-- Central Stained-Glass Rose Window & Golden Monstrance Cross -->
+        <div class="tab-sync-spinner-wrap">
+          <svg class="tab-sync-rose-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="56" stroke="rgba(255, 214, 128, 0.35)" stroke-width="1.5" stroke-dasharray="4 3" />
+            <circle cx="60" cy="60" r="48" stroke="rgba(255, 214, 128, 0.55)" stroke-width="1.8" />
+            <!-- Stained Glass Rose Petals -->
+            <g opacity="0.85">
+              <path d="M60 12 L68 36 L60 44 L52 36 Z" fill="rgba(218, 68, 83, 0.55)" stroke="#ffd885" stroke-width="1"/>
+              <path d="M60 108 L68 84 L60 76 L52 84 Z" fill="rgba(218, 68, 83, 0.55)" stroke="#ffd885" stroke-width="1"/>
+              <path d="M12 60 L36 52 L44 60 L36 68 Z" fill="rgba(59, 130, 246, 0.55)" stroke="#ffd885" stroke-width="1"/>
+              <path d="M108 60 L84 52 L76 60 L84 68 Z" fill="rgba(59, 130, 246, 0.55)" stroke="#ffd885" stroke-width="1"/>
+              <path d="M26 26 L46 38 L46 46 L38 46 Z" fill="rgba(245, 184, 65, 0.55)" stroke="#ffd885" stroke-width="1"/>
+              <path d="M94 26 L82 46 L74 46 L74 38 Z" fill="rgba(46, 184, 114, 0.55)" stroke="#ffd885" stroke-width="1"/>
+              <path d="M26 94 L38 74 L46 74 L46 82 Z" fill="rgba(46, 184, 114, 0.55)" stroke="#ffd885" stroke-width="1"/>
+              <path d="M94 94 L74 82 L74 74 L82 74 Z" fill="rgba(245, 184, 65, 0.55)" stroke="#ffd885" stroke-width="1"/>
+            </g>
+          </svg>
+          <div class="tab-sync-spinner"></div>
+          <div class="tab-sync-halo-inner"></div>
+          <span class="tab-sync-cross">✟</span>
+        </div>
+
+        <!-- Right Votive Altar Candle -->
+        <div class="tab-sync-candle tab-sync-candle-right">
+          <div class="tab-sync-flame-halo"></div>
+          <div class="tab-sync-flame"></div>
+          <div class="tab-sync-candle-wick"></div>
+          <div class="tab-sync-candle-wax"></div>
+          <div class="tab-sync-candle-holder"></div>
+        </div>
       </div>
-      <div id="tab-sync-title" class="tab-sync-title">Đang đồng bộ Thánh Đường...</div>
-      <div id="tab-sync-subtext" class="tab-sync-sub">Đang cập nhật vị trí và trạng thái trực tuyến</div>
+
+      <div id="tab-sync-title" class="tab-sync-title">Đang mở cửa Đại Thánh Đường...</div>
+      <div id="tab-sync-subtext" class="tab-sync-sub">Đang thắp nến bàn thờ, nạp kính màu &amp; đồng bộ Giáo Xứ...</div>
+
+      <div id="tab-sync-progress-wrap" class="tab-sync-progress-wrap">
+        <div class="tab-sync-progress-track">
+          <div id="tab-sync-progress-fill" class="tab-sync-progress-fill" style="transform: scaleX(0.08);"></div>
+        </div>
+        <div class="tab-sync-progress-meta">
+          <span class="tab-sync-bell-tag">🔔 Chuông Thánh Đường</span>
+          <span id="tab-sync-pct" class="tab-sync-pct">8%</span>
+        </div>
+      </div>
+
+      <div class="tab-sync-verse">
+        “Nơi nào có hai hoặc ba người họp lại nhân danh Thầy, thì có Thầy ở giữa họ.” — Mt 18,20
+      </div>
     </div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script type="module" src="/js/web.js?v=20261103statues"></script>
+  <script type="module" src="/js/web.js?v=20261103bellaudio5"></script>
 </body>
 </html>

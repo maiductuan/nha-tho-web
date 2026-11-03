@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
-import { CathedralEnvironment } from './cathedral.js?v=20261103statues';
+import { CathedralEnvironment } from './cathedral.js?v=20261103bellaudio5';
 import {
   ParishionerCharacter,
   FEMALE_OUTFITS,
@@ -12,9 +12,9 @@ import {
   FEMALE_HAIR_STYLES,
   MALE_HAIR_STYLES,
   CHARACTER_ACCESSORIES
-} from './characters.js?v=20261103perf100';
+} from './characters.js?v=20261103benches';
 import { PriestCharacter, LectorCharacter } from './priest.js?v=20261102ambofix';
-import { CathedralAudio } from './audio.js?v=20261102perf2';
+import { CathedralAudio } from './audio.js?v=20261103bellaudio4';
 
 // ============================================================================
 // NHÀ THỜ ONLINE 3D — MULTIPLAYER WEB CLIENT (FREE-ROAM + LIVE CHAT)
@@ -174,6 +174,16 @@ if (massCardHeaderEl) {
   });
 }
 
+// Starter Onboarding Quests ("Nhiệm vụ khi mới vào") DOM Elements
+const questTrackerWrapEl = document.getElementById('quest-tracker-wrap');
+const btnQuestHeaderToggle = document.getElementById('btn-quest-header-toggle');
+const questProgressBadgeEl = document.getElementById('quest-progress-badge');
+const questSubHintEl = document.getElementById('quest-sub-hint');
+const btnQuestReset = document.getElementById('btn-quest-reset');
+const btnQuestCollapse = document.getElementById('btn-quest-collapse');
+const questProgressFillEl = document.getElementById('quest-progress-fill');
+const questItemsListEl = document.getElementById('quest-items-list');
+
 const bottomDock = document.getElementById('bottom-interaction-dock');
 const proximityPromptBtn = document.getElementById('proximity-prompt');
 const btnActSit = document.getElementById('btn-act-sit');
@@ -311,6 +321,39 @@ const inpCandlePrayer = document.getElementById('inp-candle-prayer');
 const btnCandleCancel = document.getElementById('btn-candle-cancel');
 const btnCandleConfirm = document.getElementById('btn-candle-confirm');
 
+// Parish Community Hall ("Nhà Sinh Hoạt Giáo Xứ — Bức Tường Việc Tốt") DOM Elements
+const btnActCommunityHall = document.getElementById('btn-act-community-hall');
+const lblActCommunityHall = document.getElementById('lbl-act-community-hall');
+const communityHallDockBadge = document.getElementById('community-hall-dock-badge');
+const communityHallModal = document.getElementById('community-hall-modal');
+const btnCloseCommunityHall = document.getElementById('btn-close-community-hall');
+const chApprovedCountPill = document.getElementById('ch-approved-count-pill');
+const btnWalkToCommunityHall = document.getElementById('btn-walk-to-community-hall');
+const chSpotlightBox = document.getElementById('ch-spotlight-box');
+const chSpotlightImg = document.getElementById('ch-spotlight-img');
+const chSpotlightSlotBadge = document.getElementById('ch-spotlight-slot-badge');
+const chSpotlightAuthor = document.getElementById('ch-spotlight-author');
+const chSpotlightDate = document.getElementById('ch-spotlight-date');
+const chSpotlightStory = document.getElementById('ch-spotlight-story');
+const btnCloseChSpotlight = document.getElementById('btn-close-ch-spotlight');
+const chWallGrid = document.getElementById('ch-wall-grid');
+const chMySubmissionBox = document.getElementById('ch-my-submission-box');
+const chMySubStatusBadge = document.getElementById('ch-my-sub-status-badge');
+const chMySubImg = document.getElementById('ch-my-sub-img');
+const chMySubAuthor = document.getElementById('ch-my-sub-author');
+const chMySubStory = document.getElementById('ch-my-sub-story');
+const goodDeedUploadForm = document.getElementById('good-deed-upload-form');
+const inpGoodDeedPhoto = document.getElementById('inp-good-deed-photo');
+const goodDeedDropzone = document.getElementById('good-deed-dropzone');
+const goodDeedDropzoneEmpty = document.getElementById('good-deed-dropzone-empty');
+const goodDeedPreviewWrap = document.getElementById('good-deed-preview-wrap');
+const goodDeedPreviewImg = document.getElementById('good-deed-preview-img');
+const inpGoodDeedAuthor = document.getElementById('inp-good-deed-author');
+const inpGoodDeedStory = document.getElementById('inp-good-deed-story');
+const goodDeedCharCounter = document.getElementById('good-deed-char-counter');
+const goodDeedFeedbackEl = document.getElementById('good-deed-feedback');
+const btnSubmitGoodDeed = document.getElementById('btn-submit-good-deed');
+
 const entryModal = document.getElementById('entry-modal');
 const entryModalHeading = document.getElementById('entry-modal-heading');
 const entryModalDesc = document.getElementById('entry-modal-desc');
@@ -341,6 +384,9 @@ const btnLeaveQueue = document.getElementById('btn-leave-queue');
 const tabSyncOverlay = document.getElementById('tab-sync-overlay');
 const tabSyncTitleEl = document.getElementById('tab-sync-title');
 const tabSyncSubtextEl = document.getElementById('tab-sync-subtext');
+const tabSyncProgressWrapEl = document.getElementById('tab-sync-progress-wrap');
+const tabSyncProgressFillEl = document.getElementById('tab-sync-progress-fill');
+const tabSyncPctEl = document.getElementById('tab-sync-pct');
 
 // ============================================================================
 // THREE.JS SCENE, RENDERER & SACRED GOLDEN BLOOM
@@ -364,13 +410,13 @@ renderer.toneMappingExposure = 1.12;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1b0e06);
-scene.fog = new THREE.FogExp2(0x261408, 0.0068);
+scene.fog = new THREE.FogExp2(0x261408, 0.0042);
 
 const camera = new THREE.PerspectiveCamera(
   52,
   initialViewW / initialViewH,
   0.2,
-  155
+  260
 );
 camera.position.set(0, 5.2, 25.5);
 camera.lookAt(0, 3.8, -9.0);
@@ -400,7 +446,7 @@ const bloomPass = new UnrealBloomPass(
 );
 composer.addPass(bloomPass);
 
-const cathedral = new CathedralEnvironment(scene);
+const cathedral = new CathedralEnvironment(scene, { deferBuild: true });
 const audio = new CathedralAudio();
 
 // Celebrant Priest & Lay Lector for Holy Mass
@@ -861,6 +907,7 @@ function setJoinedHudVisible(visible) {
   if (bottomLeftControls) bottomLeftControls.classList.toggle('is-hidden', !show);
   if (bottomDock) bottomDock.classList.toggle('is-hidden', !show);
   if (bottomRightAudio) bottomRightAudio.classList.toggle('is-hidden', !show);
+  if (questTrackerWrapEl) questTrackerWrapEl.classList.toggle('is-hidden', !show);
 }
 
 function scheduleControlsHintAutoFade() {
@@ -891,12 +938,19 @@ function completeEnterCathedral(player, { fromQueue = false, tookOverTab = false
 
   const localEntry = createOrUpdatePlayerEntity(player);
   if (localEntry) {
+    const inCourtyardInit = localEntry.char.group.position.z > 31.8;
+    localEntry._wasInCourtyard = inCourtyardInit;
+    audio.setInCourtyard(inCourtyardInit);
     camYaw = 0;
     camPitch = 0.28;
     cameraMode = 'follow';
     updateCameraModeLabel();
+    // Snap follow camera immediately behind local player so entering the church has zero camera swoop or frame hitch
+    updateCamera(clock.elapsedTime, 1.0);
+    clock.getDelta();
   }
   updateActionBarButtons();
+  updateProximityPrompt(true);
 
   if (tookOverTab) {
     audio.playCandleChime();
@@ -906,6 +960,15 @@ function completeEnterCathedral(player, { fromQueue = false, tookOverTab = false
     showCenterToast(`⛪ Đã tới lượt của bạn! Chào mừng bước vào ${lastServerSettings.churchTitle || 'Nhà Thờ'}`);
   } else if (lastServerSettings.welcomeNotice) {
     showCenterToast(`⛪ ${lastServerSettings.welcomeNotice}`);
+  }
+
+  // Announce Santa Claus if currently flying on the server-synchronized sky schedule
+  if (cathedral && cathedral.santaFlyState && cathedral.santaFlyState.active) {
+    setTimeout(() => {
+      if (hasJoined && cathedral.santaFlyState && cathedral.santaFlyState.active) {
+        announceSantaSkyAppearance();
+      }
+    }, 2800);
   }
 }
 
@@ -1252,6 +1315,20 @@ if (inpLocalVol) {
 if (btnMusicInfo) {
   btnMusicInfo.addEventListener('click', async () => {
     await audio.unlock().catch(() => {});
+    if (audio.inCourtyard) {
+      if (lastServerSettings.audioEnabled === false) {
+        showCenterToast('🔇 Nhạc nền hiện đang tạm tắt');
+        return;
+      }
+      audio.nextNoelTrack();
+      const noelTrack = audio.getCurrentNoelTrack();
+      if (noelTrack) {
+        showCenterToast(
+          `🎄 Nhạc Noel Sân Nhà Thờ (${audio.noelTrackIndex + 1}/${audio.noelPlaylist.length}): ${noelTrack.title}`
+        );
+      }
+      return;
+    }
     if (currentMassState && currentMassState.active) {
       showCenterToast(
         `🎵 Đang cử hành Thánh Lễ: ${currentMassState.riteTitle || currentMassState.sectionTitle || 'Phụng vụ Thánh Lễ'}`
@@ -1267,9 +1344,12 @@ if (btnMusicInfo) {
       showCenterToast('🎹 Đang phát: Đàn Đại Quản Cầm Nhà Thờ (Synth Organ)');
       return;
     }
-    const curFile = lastServerSettings.currentTrackFile || 'ave-maria-piano.mp3';
-    const cleanName = curFile.replace(/\.mp3$/i, '').replace(/[-_]+/g, ' ');
-    showCenterToast(`🎵 Thánh Ca đang phát: ${cleanName}`);
+    const curFile = audio.currentTrackFile || '01-ave-maria-hoa-tau.mp3';
+    const cleanName =
+      curFile === '01-ave-maria-hoa-tau.mp3'
+        ? 'Ave Maria Hòa Tấu (Nhạc nền không lời nhẹ nhàng)'
+        : curFile.replace(/\.(mp3|ogg)$/i, '').replace(/[-_]+/g, ' ');
+    showCenterToast(`🎹 Nhạc nền Thánh Đường: ${cleanName}`);
   });
 }
 
@@ -1430,6 +1510,17 @@ function getOccupiedKneelSlotsSet(excludePlayerId = null) {
   return set;
 }
 
+function getOccupiedCourtyardSeatsCoords(excludePlayerId = null) {
+  const coords = [];
+  for (const [pid, entry] of playersMap.entries()) {
+    if (pid === excludePlayerId) continue;
+    if (entry.char.poseState === 'seated' && entry.char.group.position.z > 32.8) {
+      coords.push({ x: entry.char.group.position.x, z: entry.char.group.position.z });
+    }
+  }
+  return coords;
+}
+
 function refreshKneelerFloorHalos() {
   const occ = getOccupiedKneelSlotsSet(null);
   const totalSlots = cathedral.kneelSlotPositions ? cathedral.kneelSlotPositions.length : 15;
@@ -1461,6 +1552,11 @@ function isTypingInInput() {
       } else {
         minimizeConfessionalModal();
       }
+      return;
+    }
+    if (isCommunityHallModalOpen()) {
+      e.preventDefault();
+      closeCommunityHallModal();
       return;
     }
     if (isDonateModalOpen()) {
@@ -1520,7 +1616,8 @@ function isTypingInInput() {
     candleModal.classList.contains('is-hidden') &&
     !isDonateModalOpen() &&
     !isHonorBoardModalOpen() &&
-    !isConfessionalModalOpen()
+    !isConfessionalModalOpen() &&
+    !isCommunityHallModalOpen()
   ) {
     if (!isTypingInInput()) {
       e.preventDefault();
@@ -1537,7 +1634,8 @@ function isTypingInInput() {
     !candleModal.classList.contains('is-hidden') ||
     isDonateModalOpen() ||
     isHonorBoardModalOpen() ||
-    isConfessionalModalOpen()
+    isConfessionalModalOpen() ||
+    isCommunityHallModalOpen()
   ) {
     return;
   }
@@ -1605,6 +1703,12 @@ function isTypingInInput() {
   } else if (e.code === 'KeyB') {
     e.preventDefault();
     handleVisitOrLeaveGrotto();
+  } else if (e.code === 'KeyV') {
+    e.preventDefault();
+    openCommunityHallModal();
+  } else if (e.code === 'KeyQ') {
+    e.preventDefault();
+    toggleQuestTrackerCard();
   }
 });
 
@@ -1614,6 +1718,9 @@ window.addEventListener('keyup', (e) => {
 
 window.addEventListener('blur', () => {
   keysDown.clear();
+  lastFreeMouseX = null;
+  lastFreeMouseY = null;
+  isMouseOverCanvas = false;
 });
 
 chatInput.addEventListener('focus', () => {
@@ -1713,6 +1820,19 @@ function hitTest3dDonationBoard(clientX, clientY) {
   return getHit3dDonationBoardSide(clientX, clientY) !== null;
 }
 
+function hitTest3dGrottoDonationBox(clientX, clientY) {
+  if (!hasJoined || lastServerSettings.donationEnabled === false) return false;
+  if (!cathedral.grottoDonationBoxHitMeshes || cathedral.grottoDonationBoxHitMeshes.length === 0) return false;
+  if (cathedral.grottoDonationBox && !cathedral.grottoDonationBox.group.visible) return false;
+  const rect = getCanvasRectFast();
+  if (!rect.width || !rect.height) return false;
+  boardPointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  boardPointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  boardRaycaster.setFromCamera(boardPointerNdc, camera);
+  const hits = boardRaycaster.intersectObjects(cathedral.grottoDonationBoxHitMeshes, false);
+  return hits.length > 0;
+}
+
 function hitTest3dConfessionalBooth(clientX, clientY) {
   if (!hasJoined) return false;
   if (!cathedral.confessionalHitMeshes || cathedral.confessionalHitMeshes.length === 0) return false;
@@ -1725,11 +1845,99 @@ function hitTest3dConfessionalBooth(clientX, clientY) {
   return hits.length > 0;
 }
 
+function getHit3dShrineType(clientX, clientY) {
+  if (!hasJoined) return null;
+  if (!cathedral.shrineHitMeshes || cathedral.shrineHitMeshes.length === 0) return null;
+  const rect = getCanvasRectFast();
+  if (!rect.width || !rect.height) return null;
+  boardPointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  boardPointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  boardRaycaster.setFromCamera(boardPointerNdc, camera);
+  const hits = boardRaycaster.intersectObjects(cathedral.shrineHitMeshes, false);
+  if (!hits.length) return null;
+  const shrineType = hits[0].object && hits[0].object.userData && hits[0].object.userData.shrineType;
+  return shrineType === 'mary' || shrineType === 'joseph' ? shrineType : null;
+}
+
+function getHit3dCommunityHall(clientX, clientY) {
+  if (!hasJoined) return null;
+  if (!cathedral.communityHallHitMeshes || cathedral.communityHallHitMeshes.length === 0) return null;
+  const rect = getCanvasRectFast();
+  if (!rect.width || !rect.height) return null;
+  boardPointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  boardPointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  boardRaycaster.setFromCamera(boardPointerNdc, camera);
+  const hits = boardRaycaster.intersectObjects(cathedral.communityHallHitMeshes, false);
+  if (!hits.length) return null;
+  for (const h of hits) {
+    if (h.object && h.object.userData && Number.isFinite(h.object.userData.goodDeedSlotIndex)) {
+      return { hit: true, slotIndex: h.object.userData.goodDeedSlotIndex };
+    }
+  }
+  return { hit: true, slotIndex: null };
+}
+
+function hitTest3dCommunityHall(clientX, clientY) {
+  return getHit3dCommunityHall(clientX, clientY) !== null;
+}
+
+function getHit3dCourtyardBench(clientX, clientY) {
+  if (!hasJoined) return null;
+  if (!cathedral.courtyardBenchHitMeshes || cathedral.courtyardBenchHitMeshes.length === 0) return null;
+  const rect = getCanvasRectFast();
+  if (!rect.width || !rect.height) return null;
+  boardPointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  boardPointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  boardRaycaster.setFromCamera(boardPointerNdc, camera);
+  const hits = boardRaycaster.intersectObjects(cathedral.courtyardBenchHitMeshes, false);
+  if (!hits.length) return null;
+  const bIdx = hits[0].object && hits[0].object.userData && hits[0].object.userData.benchIndex;
+  return Number.isFinite(bIdx) ? bIdx : null;
+}
+
+function hitTest3dCourtyardBench(clientX, clientY) {
+  return getHit3dCourtyardBench(clientX, clientY) !== null;
+}
+
 function getTwoPointerDistance() {
   const pts = Array.from(canvasPointers.values());
   if (pts.length < 2) return 0;
   return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
 }
+
+let lastFreeMouseX = null;
+let lastFreeMouseY = null;
+let lastFreeMouseMoveAt = 0;
+let isMouseOverCanvas = false;
+
+function isAnyModalBlockingWorldLook() {
+  return (
+    !hasJoined ||
+    !entryModal.classList.contains('is-hidden') ||
+    !candleModal.classList.contains('is-hidden') ||
+    isDonateModalOpen() ||
+    isHonorBoardModalOpen() ||
+    isConfessionalModalOpen() ||
+    isCommunityHallModalOpen()
+  );
+}
+
+canvas.addEventListener('pointerenter', (e) => {
+  if (e.pointerType === 'mouse') {
+    isMouseOverCanvas = true;
+    lastFreeMouseX = e.clientX;
+    lastFreeMouseY = e.clientY;
+    lastFreeMouseMoveAt = performance.now();
+  }
+});
+
+canvas.addEventListener('pointerleave', (e) => {
+  if (e.pointerType === 'mouse') {
+    isMouseOverCanvas = false;
+    lastFreeMouseX = null;
+    lastFreeMouseY = null;
+  }
+});
 
 canvas.addEventListener('contextmenu', (e) => {
   e.preventDefault();
@@ -1752,6 +1960,10 @@ canvas.addEventListener('pointerdown', (e) => {
     canvasPointers.clear();
     activeCamPointerId = null;
     lastPinchDist = 0;
+    lastFreeMouseX = e.clientX;
+    lastFreeMouseY = e.clientY;
+    lastFreeMouseMoveAt = performance.now();
+    isMouseOverCanvas = true;
   } else if (activeCamPointerId !== null && !canvasPointers.has(activeCamPointerId)) {
     activeCamPointerId = null;
   }
@@ -1794,26 +2006,41 @@ canvas.addEventListener('pointermove', (e) => {
         cameraMode = 'follow';
         updateCameraModeLabel();
       }
-      camDist = Math.max(2.1, Math.min(14.5, camDist + delta * 0.018));
+      const pinchScale = camDist > 18.0 ? 0.036 : 0.020;
+      camDist = Math.max(2.1, Math.min(68.0, camDist + delta * pinchScale));
     }
     lastPinchDist = newDist;
     return;
   }
 
-  if (e.pointerId !== activeCamPointerId) {
-    if (activeCamPointerId === null && e.pointerType === 'mouse' && hasJoined) {
-      const nowPerf = performance.now();
+  // PC HOVER RAYCAST ONLY (no free mouse-follow camera rotation when e.buttons === 0 so clicking 3D walls/objects is effortless!):
+  if (e.pointerType === 'mouse' && e.buttons === 0 && e.pointerId !== activeCamPointerId) {
+    isMouseOverCanvas = true;
+    const nowPerf = performance.now();
+
+    if (hasJoined && !isAnyModalBlockingWorldLook()) {
       if (nowPerf - lastHoverRaycastAt >= 55) {
         lastHoverRaycastAt = nowPerf;
         const hoverInteractive =
           hitTest3dConfessionalBooth(e.clientX, e.clientY) ||
-          hitTest3dDonationBoard(e.clientX, e.clientY);
+          hitTest3dGrottoDonationBox(e.clientX, e.clientY) ||
+          hitTest3dCommunityHall(e.clientX, e.clientY) ||
+          hitTest3dCourtyardBench(e.clientX, e.clientY) ||
+          hitTest3dDonationBoard(e.clientX, e.clientY) ||
+          getHit3dShrineType(e.clientX, e.clientY) !== null;
         const nextCursor = hoverInteractive ? 'pointer' : '';
         if (canvas.style.cursor !== nextCursor) {
           canvas.style.cursor = nextCursor;
         }
       }
+      lastFreeMouseX = e.clientX;
+      lastFreeMouseY = e.clientY;
+      lastFreeMouseMoveAt = nowPerf;
     }
+    return;
+  }
+
+  if (e.pointerId !== activeCamPointerId) {
     return;
   }
   const dx = e.clientX - lastCamDragX;
@@ -1821,6 +2048,11 @@ canvas.addEventListener('pointermove', (e) => {
   camPointerMovedDist += Math.hypot(dx, dy);
   lastCamDragX = e.clientX;
   lastCamDragY = e.clientY;
+  if (e.pointerType === 'mouse') {
+    lastFreeMouseX = e.clientX;
+    lastFreeMouseY = e.clientY;
+    lastFreeMouseMoveAt = performance.now();
+  }
 
   if (cameraMode !== 'follow' && hasJoined) {
     cameraMode = 'follow';
@@ -1838,7 +2070,7 @@ function releaseCanvasPointer(e, allowTap) {
   }
 
   if (e.pointerId === activeCamPointerId) {
-    const wasTap = allowTap && camPointerMovedDist < 9 && canvasPointers.size === 0;
+    const wasTap = allowTap && camPointerMovedDist < 18 && canvasPointers.size === 0;
     activeCamPointerId = null;
 
     if (canvasPointers.size === 1) {
@@ -1856,14 +2088,34 @@ function releaseCanvasPointer(e, allowTap) {
       candleModal.classList.contains('is-hidden') &&
       !isDonateModalOpen() &&
       !isHonorBoardModalOpen() &&
-      !isConfessionalModalOpen()
+      !isConfessionalModalOpen() &&
+      !isCommunityHallModalOpen()
     ) {
       if (hitTest3dConfessionalBooth(e.clientX, e.clientY)) {
         openOrJoinConfessional();
+      } else if (hitTest3dGrottoDonationBox(e.clientX, e.clientY)) {
+        openDonateModal();
       } else {
-        const boardSide = getHit3dDonationBoardSide(e.clientX, e.clientY);
-        if (boardSide) {
-          openHonorBoardModal(boardSide === 'right' ? 'recent' : 'top');
+        const chHit = getHit3dCommunityHall(e.clientX, e.clientY);
+        if (chHit) {
+          openCommunityHallModal({ slotIndex: chHit.slotIndex });
+        } else {
+          const shrineType = getHit3dShrineType(e.clientX, e.clientY);
+          if (shrineType === 'mary') {
+            handlePrayAtMarianShrine();
+          } else if (shrineType === 'joseph') {
+            handlePrayAtJosephShrine();
+          } else {
+            const benchIdx = getHit3dCourtyardBench(e.clientX, e.clientY);
+            if (benchIdx !== null) {
+              handleSitAtCourtyardBench(benchIdx);
+            } else {
+              const boardSide = getHit3dDonationBoardSide(e.clientX, e.clientY);
+              if (boardSide) {
+                openHonorBoardModal(boardSide === 'right' ? 'recent' : 'top');
+              }
+            }
+          }
         }
       }
     }
@@ -1889,7 +2141,12 @@ canvas.addEventListener(
   (e) => {
     if (!hasJoined) return;
     e.preventDefault();
-    camDist = Math.max(2.1, Math.min(14.5, camDist + e.deltaY * 0.0045));
+    if (cameraMode !== 'follow') {
+      cameraMode = 'follow';
+      updateCameraModeLabel();
+    }
+    const zoomStepScale = camDist > 18.0 ? 0.011 : camDist > 10.0 ? 0.0075 : 0.0048;
+    camDist = Math.max(2.1, Math.min(68.0, camDist + e.deltaY * zoomStepScale));
   },
   { passive: false }
 );
@@ -1947,17 +2204,20 @@ function updateActionBarButtons() {
 
   if (btnActPray) btnActPray.classList.toggle('is-active', isPraying);
 
-  [btnActSit, btnActKneel, btnActCandle, btnActGrotto, btnActPray, btnActDonate, btnDockHonor, btnBlSit, btnBlGrotto].forEach((btn) => {
+  [btnActSit, btnActKneel, btnActCandle, btnActGrotto, btnActCommunityHall, btnActPray, btnActDonate, btnDockHonor, btnBlSit, btnBlGrotto].forEach((btn) => {
     if (!btn) return;
     btn.classList.toggle('is-disabled', lockedInBooth);
     btn.disabled = lockedInBooth;
   });
 
   const inGrottoCourtyard = local.char.group.position.z > 33.2;
-  if (btnActGrotto) btnActGrotto.classList.toggle('is-active', inGrottoCourtyard);
+  const nearCommunityHallNow =
+    local.char.group.position.z > 33.2 && local.char.group.position.x < -5.5;
+  if (btnActGrotto) btnActGrotto.classList.toggle('is-active', inGrottoCourtyard && !nearCommunityHallNow);
   if (lblActGrotto) lblActGrotto.textContent = inGrottoCourtyard ? 'Vào Nhà Thờ' : 'Hang Đá';
   if (btnBlGrotto) btnBlGrotto.classList.toggle('is-active', inGrottoCourtyard);
   if (lblBlGrotto) lblBlGrotto.textContent = inGrottoCourtyard ? '⛪ Vào Nhà Thờ' : 'Hang Đá Bêlem';
+  if (btnActCommunityHall) btnActCommunityHall.classList.toggle('is-active', nearCommunityHallNow);
 
   const massLocked = isMassCurrentlyActive();
   const isConfessEngaged =
@@ -2042,6 +2302,830 @@ function guardBlockedWhileInConfessional() {
   return true;
 }
 
+// ============================================================================
+// STARTER ONBOARDING QUESTS ("NHIỆM VỤ KHI MỚI VÀO")
+// ============================================================================
+const STARTER_QUESTS_STORAGE_KEY = 'nhaThoWeb_starterQuests_v1';
+const STARTER_QUESTS_COLLAPSED_KEY = 'nhaThoWeb_starterQuestsCollapsed_v1';
+
+const STARTER_QUESTS = [
+  {
+    id: 'kneel',
+    icon: '🧎',
+    title: 'Quỳ lễ trang nghiêm',
+    sub: 'Bấm nút Quỳ lễ hoặc phím [E] trong Nhà Thờ',
+    cta: 'Quỳ ngay'
+  },
+  {
+    id: 'pray_church',
+    icon: '⛪',
+    title: 'Cầu nguyện ở chỗ Nhà Thờ',
+    sub: 'Quỳ tại bục Cung Thánh trước Bàn Thờ Chúa',
+    cta: 'Tới Bàn Thờ'
+  },
+  {
+    id: 'pray_mary',
+    icon: '🌹',
+    title: 'Lạy Đức Mẹ Maria',
+    sub: 'Đến Đền Đức Mẹ (cánh trái) quỳ cầu nguyện',
+    cta: 'Tới Đền Mẹ'
+  },
+  {
+    id: 'pray_joseph',
+    icon: '⚜️',
+    title: 'Lạy Ông Thánh Giuse',
+    sub: 'Đến Đền Thánh Giuse (cánh phải) quỳ cầu nguyện',
+    cta: 'Tới Đền Giuse'
+  },
+  {
+    id: 'pray_grotto',
+    icon: '🌟',
+    title: 'Lạy ở Hang Đá Bêlem',
+    sub: 'Ra sân Hang Đá Bêlem quỳ trước Chúa Hài Đồng',
+    cta: 'Ra Hang Đá'
+  },
+  {
+    id: 'light_candle',
+    icon: '🕯️',
+    title: 'Thắp nến cầu nguyện',
+    sub: 'Thắp sáng 1 ngọn nến dâng ý nguyện (Phím F)',
+    cta: 'Thắp nến'
+  },
+  {
+    id: 'join_mass',
+    icon: '🪑',
+    title: 'Tham gia Lễ & ngồi ghế',
+    sub: 'Ngồi vào hàng ghế gỗ hiệp thông Thánh Lễ',
+    cta: 'Ngồi ghế'
+  },
+  {
+    id: 'confess',
+    icon: '🔒',
+    title: 'Xưng tội tại Tòa Giải Tội',
+    sub: 'Vào Bục Xưng Tội 100% ẩn danh (Phím C)',
+    cta: 'Xưng tội'
+  },
+  {
+    id: 'chat',
+    icon: '💬',
+    title: 'Trò chuyện cùng cộng đoàn',
+    sub: 'Gửi lời chào hoặc lời cầu nguyện vào khung Chat',
+    cta: 'Mở Chat'
+  }
+];
+
+let completedQuestsSet = new Set();
+try {
+  const savedQ = JSON.parse(localStorage.getItem(STARTER_QUESTS_STORAGE_KEY) || '[]');
+  if (Array.isArray(savedQ)) {
+    savedQ.forEach((id) => {
+      if (STARTER_QUESTS.some((q) => q.id === id)) completedQuestsSet.add(id);
+    });
+  }
+} catch (_e) {}
+
+let questCardCollapsed = false;
+try {
+  questCardCollapsed = localStorage.getItem(STARTER_QUESTS_COLLAPSED_KEY) === '1';
+} catch (_e) {}
+
+function saveStarterQuestsLocal() {
+  try {
+    localStorage.setItem(
+      STARTER_QUESTS_STORAGE_KEY,
+      JSON.stringify(Array.from(completedQuestsSet))
+    );
+  } catch (_e) {}
+}
+
+function renderStarterQuestsUi() {
+  if (!questTrackerWrapEl) return;
+  const total = STARTER_QUESTS.length;
+  const doneCount = completedQuestsSet.size;
+  const allDone = doneCount >= total;
+
+  questTrackerWrapEl.classList.toggle('is-collapsed', questCardCollapsed);
+  questTrackerWrapEl.classList.toggle('is-all-done', allDone);
+
+  if (questProgressBadgeEl) {
+    questProgressBadgeEl.textContent = `${doneCount}/${total}`;
+  }
+  if (questProgressFillEl) {
+    questProgressFillEl.style.width = `${Math.round((doneCount / total) * 100)}%`;
+  }
+  if (questSubHintEl) {
+    questSubHintEl.textContent = allDone
+      ? '✨ Bạn đã hoàn thành trọn vẹn 9 nhiệm vụ hành hương!'
+      : 'Bấm vào nhiệm vụ để dẫn đường / thực hiện ngay';
+  }
+  if (btnQuestCollapse) {
+    btnQuestCollapse.textContent = questCardCollapsed ? '▾' : '▴';
+  }
+  if (btnQuestReset) {
+    btnQuestReset.classList.toggle('is-hidden', doneCount === 0);
+  }
+
+  if (!questItemsListEl) return;
+  questItemsListEl.innerHTML = '';
+
+  STARTER_QUESTS.forEach((q) => {
+    const isDone = completedQuestsSet.has(q.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `qt-item${isDone ? ' is-done' : ''}`;
+    btn.title = `${q.title} — ${q.sub}`;
+
+    const checkEl = document.createElement('span');
+    checkEl.className = 'qt-check';
+    checkEl.textContent = isDone ? '✓' : '';
+
+    const iconEl = document.createElement('span');
+    iconEl.className = 'qt-item-icon';
+    iconEl.textContent = q.icon;
+
+    const textWrap = document.createElement('div');
+    textWrap.className = 'qt-item-text';
+
+    const labelEl = document.createElement('div');
+    labelEl.className = 'qt-item-label';
+    labelEl.textContent = q.title;
+
+    const subEl = document.createElement('div');
+    subEl.className = 'qt-item-sub';
+    subEl.textContent = q.sub;
+
+    textWrap.appendChild(labelEl);
+    textWrap.appendChild(subEl);
+
+    const ctaEl = document.createElement('span');
+    ctaEl.className = 'qt-item-cta';
+    ctaEl.textContent = isDone ? 'Xong' : q.cta;
+
+    btn.appendChild(checkEl);
+    btn.appendChild(iconEl);
+    btn.appendChild(textWrap);
+    btn.appendChild(ctaEl);
+
+    btn.addEventListener('click', () => handleStarterQuestClick(q.id));
+    questItemsListEl.appendChild(btn);
+  });
+}
+
+function toggleQuestTrackerCard() {
+  questCardCollapsed = !questCardCollapsed;
+  try {
+    localStorage.setItem(STARTER_QUESTS_COLLAPSED_KEY, questCardCollapsed ? '1' : '0');
+  } catch (_e) {}
+  renderStarterQuestsUi();
+}
+
+function completeStarterQuest(questId) {
+  if (!questId || completedQuestsSet.has(questId)) return false;
+  const questDef = STARTER_QUESTS.find((q) => q.id === questId);
+  if (!questDef) return false;
+
+  completedQuestsSet.add(questId);
+  saveStarterQuestsLocal();
+  renderStarterQuestsUi();
+
+  const doneCount = completedQuestsSet.size;
+  const total = STARTER_QUESTS.length;
+  if (!document.hidden) {
+    audio.playCandleChime();
+  }
+  if (doneCount >= total) {
+    showCenterToast(
+      `🎉 Chúc mừng! Bạn đã hoàn thành trọn bộ ${total}/${total} Nhiệm Vụ Hành Hương Thánh Đường!`
+    );
+  } else {
+    showCenterToast(`✅ Hoàn thành nhiệm vụ (${doneCount}/${total}): ${questDef.title}`);
+  }
+  return true;
+}
+
+if (btnQuestHeaderToggle) {
+  btnQuestHeaderToggle.addEventListener('click', toggleQuestTrackerCard);
+}
+if (btnQuestCollapse) {
+  btnQuestCollapse.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleQuestTrackerCard();
+  });
+}
+if (btnQuestReset) {
+  btnQuestReset.addEventListener('click', (e) => {
+    e.stopPropagation();
+    completedQuestsSet.clear();
+    questCardCollapsed = false;
+    saveStarterQuestsLocal();
+    try {
+      localStorage.setItem(STARTER_QUESTS_COLLAPSED_KEY, '0');
+    } catch (_e) {}
+    renderStarterQuestsUi();
+    showCenterToast('📜 Đã làm mới danh sách 9 Nhiệm Vụ Khi Mới Vào');
+  });
+}
+
+renderStarterQuestsUi();
+
+function normalizeAngleRad(a) {
+  let r = a;
+  while (r > Math.PI) r -= Math.PI * 2;
+  while (r < -Math.PI) r += Math.PI * 2;
+  return r;
+}
+
+function cancelLocalAutoWalk() {
+  const local = getLocalEntry();
+  if (!local) return;
+  const char = local.char;
+  if (char.waypoints && char.waypoints.length > 0) {
+    char.waypoints = [];
+    char.onArriveCallback = null;
+    char.walkSpeed = 3.15;
+  }
+}
+
+function buildCathedralWalkWaypoints(
+  startX,
+  startZ,
+  destX,
+  destZ,
+  { startPewAisleZ = null, destPewAisleZ = null } = {}
+) {
+  const rawPts = [];
+  const pushPt = (x, z) => {
+    rawPts.push({ x, z });
+  };
+
+  let curX = startX;
+  let curZ = startZ;
+
+  // 1. If starting in the Exterior Courtyard (z > 32.5)
+  if (curZ > 32.5) {
+    if (destZ > 32.5) {
+      // Both start & destination are in the Exterior Courtyard
+      if (Math.abs(curX - destX) > 2.4 && (curZ > 35.8 || destZ > 35.8)) {
+        pushPt(curX, 35.2);
+        pushPt(destX, 35.2);
+      }
+      pushPt(destX, destZ);
+    } else {
+      // Walk from Courtyard through Central Portal into Cathedral Nave
+      if (curZ > 35.6 && Math.abs(curX) > 1.5) {
+        pushPt(curX < 0 ? Math.max(-15.2, curX) : Math.min(15.2, curX), 35.2);
+      }
+      pushPt(0, 35.2);
+      pushPt(0, 29.8);
+      curX = 0;
+      curZ = 29.8;
+    }
+  } else {
+    // Starting inside the Cathedral (z <= 32.5): step out of any pew row or corner into an open aisle
+    const inPewRowBand =
+      curZ >= 1.75 &&
+      curZ <= 22.9 &&
+      Math.abs(curX) > 1.35 &&
+      Math.abs(Math.abs(curX) - 5.95) > 0.55 &&
+      Math.abs(curX) < 11.1;
+
+    if (inPewRowBand) {
+      const rowIdx = Math.max(0, Math.min(13, Math.round((curZ - 1.70) / 1.55)));
+      const rowAisleZ = Number.isFinite(startPewAisleZ)
+        ? startPewAisleZ
+        : 1.70 + rowIdx * 1.55;
+      pushPt(curX, rowAisleZ);
+      const aisleX = Math.abs(curX) < 3.6 ? 0 : curX < 0 ? -5.95 : 5.95;
+      pushPt(aisleX, rowAisleZ);
+      curX = aisleX;
+      curZ = rowAisleZ;
+    } else if (curZ >= -6.6 && curZ <= 1.1 && Math.abs(curX) > 6.4) {
+      // Currently in Left/Right Transept (Đền Đức Mẹ / Đền Thánh Giuse)
+      const sameTranseptDest =
+        destZ >= -6.6 &&
+        destZ <= 1.1 &&
+        Math.abs(destX) > 6.4 &&
+        Math.sign(destX) === Math.sign(curX);
+      if (!sameTranseptDest) {
+        pushPt(curX, -2.8);
+        const aisleX = curX < 0 ? -5.95 : 5.95;
+        pushPt(aisleX, -2.8);
+        curX = aisleX;
+        curZ = -2.8;
+      }
+    } else if (curZ >= 24.0 && Math.abs(curX) > 6.4) {
+      // Currently in Rear Narthex side (e.g. Confessional Booth or Baptistery)
+      const aisleX = curX < 0 ? -5.95 : 5.95;
+      pushPt(aisleX, 24.4);
+      curX = aisleX;
+      curZ = 24.4;
+    } else if (Math.abs(curX) > 1.25 && Math.abs(Math.abs(curX) - 5.95) > 0.65) {
+      const safeZ = curZ <= -5.8 ? -6.55 : curZ <= 1.1 ? -2.8 : 24.4;
+      const aisleX = Math.abs(curX) < 3.6 ? 0 : curX < 0 ? -5.95 : 5.95;
+      pushPt(aisleX, safeZ);
+      curX = aisleX;
+      curZ = safeZ;
+    }
+  }
+
+  // 2. Route from current interior aisle position (curX, curZ) to Destination
+  if (rawPts.length === 0 || Math.hypot(rawPts[rawPts.length - 1].x - destX, rawPts[rawPts.length - 1].z - destZ) > 0.05) {
+    if (destZ > 32.5) {
+      // Going out to the Exterior Courtyard (e.g. Hang Đá Bêlem)
+      if (Math.abs(curX) > 1.2) {
+        const crossZ = curZ <= 1.2 ? -2.8 : 24.4;
+        pushPt(curX, crossZ);
+        pushPt(0, crossZ);
+        curX = 0;
+        curZ = crossZ;
+      }
+      pushPt(0, 29.8);
+      pushPt(0, 35.2);
+      if (Math.abs(destX) > 1.8) {
+        const approachX = destX > 0 ? Math.min(15.25, destX) : Math.max(-15.25, destX);
+        pushPt(approachX, 35.2);
+        if (Math.abs(destZ - 35.2) > 1.2) {
+          pushPt(approachX, destZ);
+        }
+      }
+      pushPt(destX, destZ);
+    } else if (destZ >= -6.6 && destZ <= 1.1 && Math.abs(destX) > 11.2) {
+      // Going to Đền Đức Mẹ Maria (left transept) or Đền Ông Thánh Giuse (right transept)
+      const sameTranseptNow =
+        curZ >= -6.6 &&
+        curZ <= 1.1 &&
+        Math.abs(curX) > 6.4 &&
+        Math.sign(curX) === Math.sign(destX);
+      if (!sameTranseptNow) {
+        pushPt(curX, -2.8);
+      }
+      pushPt(destX, -2.8);
+      pushPt(destX, destZ);
+    } else if (destX <= -7.2 && destZ >= 24.8) {
+      // Going to Tòa Giải Tội (Rear-left Narthex)
+      if (Math.abs(curX - (-5.95)) > 0.8) {
+        const crossZ = curZ <= 1.2 ? -2.8 : 24.4;
+        pushPt(curX, crossZ);
+        pushPt(-5.95, crossZ);
+        curX = -5.95;
+        curZ = crossZ;
+      }
+      pushPt(-5.95, 24.4);
+      pushPt(-7.85, 25.4);
+      pushPt(destX, destZ);
+    } else if (destZ <= -5.8) {
+      // Going to Sanctuary / Altar Kneelers / Sanctuary Votive Candle Stands
+      const targetAisleX = Math.abs(destX) < 3.2 ? 0 : destX < 0 ? -5.95 : 5.95;
+      if (Math.abs(curX - targetAisleX) > 0.8) {
+        const crossZ = curZ > 14.0 ? 24.4 : -2.8;
+        pushPt(curX, crossZ);
+        pushPt(targetAisleX, crossZ);
+        curX = targetAisleX;
+        curZ = crossZ;
+      }
+      pushPt(targetAisleX, -6.55);
+      pushPt(destX, destZ);
+    } else if (Number.isFinite(destPewAisleZ)) {
+      // Going to a Pew Seat
+      const targetAisleX = Math.abs(destX) < 3.6 ? 0 : destX < 0 ? -5.95 : 5.95;
+      if (Math.abs(curX - targetAisleX) > 0.8) {
+        const crossZ = curZ > 14.0 ? 24.4 : -2.8;
+        pushPt(curX, crossZ);
+        pushPt(targetAisleX, crossZ);
+        curX = targetAisleX;
+        curZ = crossZ;
+      }
+      pushPt(targetAisleX, destPewAisleZ);
+      pushPt(destX, destPewAisleZ);
+    } else {
+      // General interior destination
+      const targetAisleX = Math.abs(destX) < 3.6 ? 0 : destX < 0 ? -5.95 : 5.95;
+      if (Math.abs(curX - targetAisleX) > 0.8) {
+        const crossZ = curZ > 14.0 ? 24.4 : -2.8;
+        pushPt(curX, crossZ);
+        pushPt(targetAisleX, crossZ);
+      }
+      pushPt(targetAisleX, destZ);
+      pushPt(destX, destZ);
+    }
+  }
+
+  // Deduplicate consecutive points that are very close to start or to each other
+  const filtered = [];
+  let prevX = startX;
+  let prevZ = startZ;
+  for (const pt of rawPts) {
+    if (Math.hypot(pt.x - prevX, pt.z - prevZ) >= 0.18) {
+      const y = cathedral.getFloorElevationAt(pt.x, pt.z);
+      filtered.push(new THREE.Vector3(pt.x, y, pt.z));
+      prevX = pt.x;
+      prevZ = pt.z;
+    }
+  }
+  return filtered;
+}
+
+function walkLocalCharacterTo(
+  destX,
+  destZ,
+  onArrive,
+  { destPewAisleZ = null, walkSpeed = 4.35, walkToast = '' } = {}
+) {
+  const local = getLocalEntry();
+  if (!local) return;
+  const char = local.char;
+
+  let startPewAisleZ = null;
+  if (char.poseState === 'seated' && char.pewSeat !== null) {
+    const curSeat = cathedral.getPewSeatPosition(char.pewSeat);
+    if (curSeat) startPewAisleZ = curSeat.aisleZ;
+  }
+
+  if (
+    char.poseState === 'seated' ||
+    char.poseState === 'kneeling_altar' ||
+    char.poseState === 'kneeling_vip' ||
+    char.poseState === 'praying' ||
+    char.poseState === 'queuing_confession'
+  ) {
+    char.standUpForFreeRoam();
+    updateActionBarButtons();
+  }
+
+  const startX = char.group.position.x;
+  const startZ = char.group.position.z;
+  const effectiveDestZ = Number.isFinite(destPewAisleZ) ? destPewAisleZ : destZ;
+  const directDist = Math.hypot(startX - destX, startZ - effectiveDestZ);
+
+  if (directDist <= 1.25) {
+    char.waypoints = [];
+    char.onArriveCallback = null;
+    char.walkSpeed = 3.15;
+    if (typeof onArrive === 'function') onArrive();
+    return;
+  }
+
+  const waypoints = buildCathedralWalkWaypoints(startX, startZ, destX, destZ, {
+    startPewAisleZ,
+    destPewAisleZ
+  });
+
+  if (waypoints.length === 0) {
+    if (typeof onArrive === 'function') onArrive();
+    return;
+  }
+
+  cameraMode = 'follow';
+  updateCameraModeLabel();
+  char.walkSpeed = walkSpeed;
+  char.poseState = 'walking';
+  char.waypoints = waypoints;
+  char.onArriveCallback = () => {
+    char.walkSpeed = 3.15;
+    if (typeof onArrive === 'function') onArrive();
+  };
+
+  if (walkToast) {
+    showCenterToast(walkToast);
+  }
+  emitLocalMoveImmediate();
+  updateActionBarButtons();
+  updateProximityPrompt(true);
+}
+
+function handlePrayAtMarianShrine() {
+  if (guardBlockedWhileInConfessional()) return;
+  const local = getLocalEntry();
+  if (!local) return;
+  const char = local.char;
+  const spot = cathedral.findNearestMarianKneelSpot(
+    char.group.position.x,
+    char.group.position.z
+  ) || { x: -15.35, z: -2.8, rotY: -Math.PI / 2 };
+
+  walkLocalCharacterTo(
+    spot.x,
+    spot.z,
+    () => {
+      char.group.position.set(spot.x, 0, spot.z);
+      char.netTargetPos.set(spot.x, 0, spot.z);
+      char.kneelInPlace(-Math.PI / 2);
+      camYaw = Math.PI / 2;
+      cameraMode = 'follow';
+      updateCameraModeLabel();
+      audio.playAltarBell();
+      char.triggerCommentBubble('🌹 Lạy Đức Mẹ Maria đầy ơn phúc, xin cầu bầu cho chúng con!', 7500);
+      emitLocalMoveImmediate();
+      updateActionBarButtons();
+      updateProximityPrompt(true);
+      completeStarterQuest('kneel');
+      completeStarterQuest('pray_mary');
+      showCenterToast('🌹 Bạn đang quỳ lạy trước Đền Đức Mẹ Maria — Nhấn [E] để đứng dậy');
+    },
+    { walkToast: '🚶 Đang đi bộ tới Đền Đức Mẹ Maria (cánh trái)...' }
+  );
+}
+
+function handlePrayAtJosephShrine() {
+  if (guardBlockedWhileInConfessional()) return;
+  const local = getLocalEntry();
+  if (!local) return;
+  const char = local.char;
+  const spot = cathedral.findNearestJosephKneelSpot(
+    char.group.position.x,
+    char.group.position.z
+  ) || { x: 15.35, z: -2.8, rotY: Math.PI / 2 };
+
+  walkLocalCharacterTo(
+    spot.x,
+    spot.z,
+    () => {
+      char.group.position.set(spot.x, 0, spot.z);
+      char.netTargetPos.set(spot.x, 0, spot.z);
+      char.kneelInPlace(Math.PI / 2);
+      camYaw = -Math.PI / 2;
+      cameraMode = 'follow';
+      updateCameraModeLabel();
+      audio.playAltarBell();
+      char.triggerCommentBubble('⚜️ Lạy Ông Thánh Giuse, xin gìn giữ gia đình và công việc của con!', 7500);
+      emitLocalMoveImmediate();
+      updateActionBarButtons();
+      updateProximityPrompt(true);
+      completeStarterQuest('kneel');
+      completeStarterQuest('pray_joseph');
+      showCenterToast('⚜️ Bạn đang quỳ lạy trước Đền Ông Thánh Giuse — Nhấn [E] để đứng dậy');
+    },
+    { walkToast: '🚶 Đang đi bộ tới Đền Ông Thánh Giuse (cánh phải)...' }
+  );
+}
+
+function handlePrayAtGrotto() {
+  if (guardBlockedWhileInConfessional()) return;
+  const local = getLocalEntry();
+  if (!local) return;
+  const char = local.char;
+  const spot =
+    cathedral.findNearestGrottoKneelSpot(char.group.position.x, char.group.position.z) ||
+    { x: 16.15, z: 46.5 };
+
+  walkLocalCharacterTo(
+    spot.x,
+    spot.z,
+    () => {
+      char.group.position.set(spot.x, 0, spot.z);
+      char.netTargetPos.set(spot.x, 0, spot.z);
+      char.kneelInPlace(Math.PI / 2);
+      camYaw = -Math.PI / 2;
+      cameraMode = 'follow';
+      updateCameraModeLabel();
+      audio.playAltarBell();
+      char.triggerCommentBubble('🌟 Lạy Chúa Hài Đồng Bêlem, xin ban bình an cho gia đình con!', 7500);
+      emitLocalMoveImmediate();
+      updateActionBarButtons();
+      updateProximityPrompt(true);
+      completeStarterQuest('kneel');
+      completeStarterQuest('pray_grotto');
+      showCenterToast('🌟 Bạn đang quỳ lạy trước Hang Đá Bêlem — Nhấn [E] để đứng dậy');
+    },
+    { walkToast: '🚶 Đang đi bộ ra sân Hang Đá Bêlem...' }
+  );
+}
+
+function handleStarterQuestClick(questId) {
+  if (!hasJoined) return;
+  if (guardBlockedWhileInConfessional() && questId !== 'confess') return;
+  const local = getLocalEntry();
+  if (!local) return;
+  const char = local.char;
+
+  if (questId === 'kneel') {
+    if (char.poseState === 'kneeling_altar' || char.poseState === 'kneeling_vip') {
+      completeStarterQuest('kneel');
+      showCenterToast('🧎 Bạn đang quỳ lễ trang nghiêm');
+    } else if (char.group.position.z > 32.5 && !cathedral.isNearNativityGrotto(char.group.position.x, char.group.position.z, 3.8)) {
+      walkLocalCharacterTo(
+        0,
+        22.5,
+        () => {
+          handleToggleKneel();
+        },
+        { walkToast: '🚶 Đang đi bộ vào trong Nhà Thờ để quỳ lễ...' }
+      );
+    } else {
+      handleToggleKneel();
+    }
+    return;
+  }
+
+  if (questId === 'pray_church') {
+    const occupiedSlots = getOccupiedKneelSlotsSet(myPlayerId);
+    const chosen =
+      cathedral.findNearestKneelSlot(char.group.position.x, char.group.position.z, 35.0, occupiedSlots) ||
+      cathedral.findNearestKneelSlot(0, -7.35, 50.0, occupiedSlots);
+    const targetX = chosen && chosen.slot ? chosen.slot.x : 0;
+    const targetZ = chosen && chosen.slot ? chosen.slot.z : -7.35;
+
+    walkLocalCharacterTo(
+      targetX,
+      targetZ,
+      () => {
+        const occNow = getOccupiedKneelSlotsSet(myPlayerId);
+        const finalSlot =
+          cathedral.findNearestKneelSlot(char.group.position.x, char.group.position.z, 4.0, occNow) ||
+          chosen;
+        if (finalSlot) {
+          char.kneelAtAltarSlot(finalSlot.slotIndex);
+        } else {
+          char.kneelInPlace(Math.PI);
+        }
+        camYaw = 0;
+        cameraMode = 'follow';
+        updateCameraModeLabel();
+        audio.playAltarBell();
+        char.triggerCommentBubble('🙏 Lạy Chúa Giêsu Thánh Thể, con thờ lạy và cảm tạ Chúa!', 7500);
+        emitLocalMoveImmediate();
+        updateActionBarButtons();
+        updateProximityPrompt(true);
+        completeStarterQuest('kneel');
+        completeStarterQuest('pray_church');
+        showCenterToast('⛪ Bạn đang quỳ cầu nguyện trước Bàn Thờ Chúa tại Cung Thánh');
+      },
+      { walkToast: '🚶 Đang đi bộ tới bục Cung Thánh trước Bàn Thờ Chúa...' }
+    );
+    return;
+  }
+
+  if (questId === 'pray_mary') {
+    handlePrayAtMarianShrine();
+    return;
+  }
+
+  if (questId === 'pray_joseph') {
+    handlePrayAtJosephShrine();
+    return;
+  }
+
+  if (questId === 'pray_grotto') {
+    handlePrayAtGrotto();
+    return;
+  }
+
+  if (questId === 'light_candle') {
+    if (cathedral.isNearCandleStand(char.group.position.x, char.group.position.z, 2.6)) {
+      openCandleModal();
+      return;
+    }
+    const candleSpots = [
+      { x: -5.65, z: -7.05, rotY: Math.PI, camYaw: 0 },
+      { x: 5.65, z: -7.05, rotY: Math.PI, camYaw: 0 },
+      { x: -15.15, z: -4.20, rotY: -Math.PI / 2, camYaw: Math.PI / 2 },
+      { x: 15.15, z: -4.20, rotY: Math.PI / 2, camYaw: -Math.PI / 2 }
+    ];
+    let bestSpot = candleSpots[0];
+    let bestDist = Infinity;
+    for (const sp of candleSpots) {
+      const d = Math.hypot(char.group.position.x - sp.x, char.group.position.z - sp.z);
+      if (d < bestDist) {
+        bestDist = d;
+        bestSpot = sp;
+      }
+    }
+    walkLocalCharacterTo(
+      bestSpot.x,
+      bestSpot.z,
+      () => {
+        char.targetRotationY = bestSpot.rotY;
+        char.group.rotation.y = bestSpot.rotY;
+        camYaw = bestSpot.camYaw;
+        emitLocalMoveImmediate();
+        updateActionBarButtons();
+        updateProximityPrompt(true);
+        openCandleModal();
+      },
+      { walkToast: '🚶 Đang đi bộ tới giá nến cầu nguyện...' }
+    );
+    return;
+  }
+
+  if (questId === 'join_mass') {
+    if (char.poseState === 'seated') {
+      completeStarterQuest('join_mass');
+      showCenterToast('🪑 Bạn đang ngồi ghế hiệp thông Thánh Lễ');
+    } else {
+      handleToggleSit();
+    }
+    return;
+  }
+
+  if (questId === 'confess') {
+    if (isMassCurrentlyActive()) {
+      showCenterToast(MASS_NO_CONFESS_TOAST);
+      return;
+    }
+    if (
+      myConfessionalStatus !== 'idle' ||
+      cathedral.isNearConfessionalBooth(char.group.position.x, char.group.position.z, 2.8)
+    ) {
+      openOrJoinConfessional();
+      return;
+    }
+    walkLocalCharacterTo(
+      -8.25,
+      27.45,
+      () => {
+        char.targetRotationY = -Math.PI / 2;
+        char.group.rotation.y = -Math.PI / 2;
+        camYaw = Math.PI / 2;
+        emitLocalMoveImmediate();
+        updateActionBarButtons();
+        updateProximityPrompt(true);
+        openOrJoinConfessional();
+      },
+      { walkToast: '🚶 Đang đi bộ tới Tòa Giải Tội (cuối cánh trái Nhà Thờ)...' }
+    );
+    return;
+  }
+
+  if (questId === 'chat') {
+    if (isCleanHudHidden) setCleanHudHidden(false);
+    if (quickPrayersPopover) {
+      quickPrayersPopover.classList.remove('is-hidden');
+      if (btnQuickPrayerToggle) btnQuickPrayerToggle.classList.add('is-active');
+    }
+    if (chatInput) {
+      chatInput.focus();
+    }
+    showCenterToast('💬 Chọn nhanh 1 câu nguyện tắt hoặc nhập lời nhắn rồi nhấn Enter để gửi!');
+  }
+}
+
+function handleSitAtCourtyardBench(benchIndex = null) {
+  if (guardBlockedWhileInConfessional()) return;
+  const local = getLocalEntry();
+  if (!local) return;
+  const char = local.char;
+
+  const occCoords = getOccupiedCourtyardSeatsCoords(myPlayerId);
+  const found =
+    benchIndex !== null && Number.isFinite(benchIndex)
+      ? cathedral.findCourtyardBenchSeatByBenchIndex(
+          benchIndex,
+          char.group.position.x,
+          char.group.position.z,
+          occCoords
+        )
+      : cathedral.findNearestCourtyardBenchSeat(
+          char.group.position.x,
+          char.group.position.z,
+          45.0,
+          occCoords
+        );
+
+  if (!found || !found.seat) {
+    showCenterToast('Hiện các ghế đá ngoài sân đều đã có người ngồi');
+    return;
+  }
+
+  const targetSeat = found.seat;
+  if (found.dist <= 2.15) {
+    char.sitAtCourtyardBench(targetSeat);
+    emitLocalMoveImmediate();
+    updateActionBarButtons();
+    updateProximityPrompt(true);
+    showCenterToast('🪑 Bạn đang ngồi nghỉ mát trên ghế đá sân Nhà Thờ');
+    return;
+  }
+
+  walkLocalCharacterTo(
+    targetSeat.aisleX,
+    targetSeat.aisleZ,
+    () => {
+      const occNow = getOccupiedCourtyardSeatsCoords(myPlayerId);
+      const finalFound =
+        benchIndex !== null && Number.isFinite(benchIndex)
+          ? cathedral.findCourtyardBenchSeatByBenchIndex(
+              benchIndex,
+              char.group.position.x,
+              char.group.position.z,
+              occNow
+            )
+          : cathedral.findNearestCourtyardBenchSeat(
+              char.group.position.x,
+              char.group.position.z,
+              8.0,
+              occNow
+            );
+      const finalSeat = (finalFound && finalFound.seat) || targetSeat;
+      char.sitAtCourtyardBench(finalSeat);
+      emitLocalMoveImmediate();
+      updateActionBarButtons();
+      updateProximityPrompt(true);
+      showCenterToast('🪑 Bạn đang ngồi nghỉ mát trên ghế đá sân Nhà Thờ');
+    },
+    { walkToast: '🚶 Đang đi bộ tới ghế đá sân Nhà Thờ...' }
+  );
+}
+
 function handleToggleSit() {
   if (guardBlockedWhileInConfessional()) return;
   const local = getLocalEntry();
@@ -2056,20 +3140,55 @@ function handleToggleSit() {
     return;
   }
 
+  // If the player is outside in the courtyard plaza, sit on the nearest courtyard stone bench!
+  if (char.group.position.z > 32.8) {
+    handleSitAtCourtyardBench(null);
+    return;
+  }
+
   const occupied = getOccupiedPewSeatsSet(myPlayerId);
   const nearest =
     cathedral.findNearestPewSeat(char.group.position.x, char.group.position.z, 3.8, occupied) ||
-    cathedral.findNearestPewSeat(char.group.position.x, char.group.position.z, 42.0, occupied);
+    cathedral.findNearestPewSeat(char.group.position.x, char.group.position.z, 45.0, occupied);
 
-  if (nearest) {
+  if (!nearest) {
+    showCenterToast('Hiện các hàng ghế đều đã kín chỗ');
+    return;
+  }
+
+  if (nearest.dist <= 2.0) {
     char.sitAtPewSeat(nearest.seatIndex);
     camYaw = 0; // Face camera smoothly toward High Altar
     emitLocalMoveImmediate();
     updateActionBarButtons();
     updateProximityPrompt();
-  } else {
-    showCenterToast('Hiện các hàng ghế đều đã kín chỗ');
+    completeStarterQuest('join_mass');
+    return;
   }
+
+  walkLocalCharacterTo(
+    nearest.seat.x,
+    nearest.seat.z,
+    () => {
+      const occNow = getOccupiedPewSeatsSet(myPlayerId);
+      const finalSeat =
+        !occNow.has(nearest.seatIndex)
+          ? nearest
+          : cathedral.findNearestPewSeat(char.group.position.x, char.group.position.z, 8.0, occNow);
+      if (finalSeat) {
+        char.sitAtPewSeat(finalSeat.seatIndex);
+        camYaw = 0;
+        emitLocalMoveImmediate();
+        updateActionBarButtons();
+        updateProximityPrompt();
+        completeStarterQuest('join_mass');
+      }
+    },
+    {
+      destPewAisleZ: nearest.seat.aisleZ,
+      walkToast: '🚶 Đang đi bộ tới hàng ghế gỗ...'
+    }
+  );
 }
 
 function handleToggleKneel() {
@@ -2086,6 +3205,41 @@ function handleToggleKneel() {
     return;
   }
 
+  if (cathedral.isNearMarianShrine(char.group.position.x, char.group.position.z, 3.8)) {
+    handlePrayAtMarianShrine();
+    return;
+  }
+
+  if (cathedral.isNearJosephShrine(char.group.position.x, char.group.position.z, 3.8)) {
+    handlePrayAtJosephShrine();
+    return;
+  }
+
+  // If player is in the courtyard near Hang Đá Bêlem, snap to nearest Grotto kneeling cushion & face Baby Jesus (+X)
+  if (
+    cathedral.isNearNativityGrotto(char.group.position.x, char.group.position.z, 3.8) ||
+    (char.group.position.z > 33.2 && char.group.position.x > 3.2)
+  ) {
+    const spot = cathedral.findNearestGrottoKneelSpot(
+      char.group.position.x,
+      char.group.position.z
+    );
+    if (spot && Math.hypot(char.group.position.x - spot.x, char.group.position.z - spot.z) <= 3.8) {
+      char.group.position.set(spot.x, 0, spot.z);
+      char.netTargetPos.set(spot.x, 0, spot.z);
+    }
+    char.kneelInPlace(Math.PI / 2);
+    camYaw = -Math.PI / 2;
+    audio.playAltarBell();
+    emitLocalMoveImmediate();
+    updateActionBarButtons();
+    updateProximityPrompt(true);
+    completeStarterQuest('kneel');
+    completeStarterQuest('pray_grotto');
+    showCenterToast('🌟 Bạn đang quỳ cầu nguyện trước Hang Đá Bêlem — Nhấn [E] hoặc nút Đứng dậy để đứng lên');
+    return;
+  }
+
   const occupiedSlots = getOccupiedKneelSlotsSet(myPlayerId);
   const nearAltarSlot = cathedral.findNearestKneelSlot(
     char.group.position.x,
@@ -2097,8 +3251,14 @@ function handleToggleKneel() {
   if (nearAltarSlot) {
     char.kneelAtAltarSlot(nearAltarSlot.slotIndex);
     camYaw = 0;
+    completeStarterQuest('kneel');
+    completeStarterQuest('pray_church');
   } else {
     char.kneelInPlace();
+    completeStarterQuest('kneel');
+    if (char.group.position.z < 31.5) {
+      completeStarterQuest('pray_church');
+    }
   }
   emitLocalMoveImmediate();
   updateActionBarButtons();
@@ -2109,9 +3269,22 @@ function handlePrayAmen() {
   if (guardBlockedWhileInConfessional()) return;
   const local = getLocalEntry();
   if (!local) return;
-  local.char.prayStandingAmen();
+  const char = local.char;
+  char.prayStandingAmen();
   emitLocalMoveImmediate();
   updateActionBarButtons();
+
+  const px = char.group.position.x;
+  const pz = char.group.position.z;
+  if (cathedral.isNearMarianShrine(px, pz, 4.2)) {
+    completeStarterQuest('pray_mary');
+  } else if (cathedral.isNearJosephShrine(px, pz, 4.2)) {
+    completeStarterQuest('pray_joseph');
+  } else if (cathedral.isNearNativityGrotto(px, pz, 4.5) || pz > 33.2) {
+    completeStarterQuest('pray_grotto');
+  } else {
+    completeStarterQuest('pray_church');
+  }
 }
 
 function handleVisitOrLeaveGrotto() {
@@ -2119,76 +3292,172 @@ function handleVisitOrLeaveGrotto() {
   const local = getLocalEntry();
   if (!local) return;
   const char = local.char;
-  char.standUpForFreeRoam();
 
   if (char.group.position.z > 33.2) {
-    // Return inside the Cathedral Nave facing the High Altar (-z)
-    const offset = ((Math.random() - 0.5) * 1.4);
-    char.group.position.set(offset, 0, 24.5);
-    char.targetPosition.set(offset, 0, 24.5);
-    char.targetRotationY = Math.PI;
-    char.group.rotation.y = Math.PI;
-    camYaw = 0;
-    cameraMode = 'follow';
-    updateCameraModeLabel();
-    showCenterToast('⛪ Bạn đã bước vào trong Đại Thánh Đường');
+    // Walk back inside the Cathedral Nave facing the High Altar (-z)
+    const offset = (Math.random() - 0.5) * 1.4;
+    walkLocalCharacterTo(
+      offset,
+      24.5,
+      () => {
+        char.targetRotationY = Math.PI;
+        char.group.rotation.y = Math.PI;
+        camYaw = 0;
+        cameraMode = 'follow';
+        updateCameraModeLabel();
+        emitLocalMoveImmediate();
+        updateActionBarButtons();
+        updateProximityPrompt(true);
+        showCenterToast('⛪ Bạn đã bước vào trong Đại Thánh Đường');
+      },
+      { walkToast: '🚶 Đang đi bộ vào trong Đại Thánh Đường...' }
+    );
   } else {
-    // Step out into the Courtyard in front of the right-side Hang Đá Bêlem facing Baby Jesus (+x)
-    const spot = cathedral.findNearestGrottoKneelSpot(7.65, 41.2 + (Math.random() - 0.5) * 2.8);
-    const gx = 7.65;
-    const gz = spot ? spot.z : 41.2;
-    char.group.position.set(gx, 0, gz);
-    char.targetPosition.set(gx, 0, gz);
-    char.targetRotationY = Math.PI / 2;
-    char.group.rotation.y = Math.PI / 2;
-    camYaw = -Math.PI / 2; // Camera stands at -x behind player, looking toward +x into the Hang Đá Bêlem
-    cameraMode = 'follow';
-    updateCameraModeLabel();
-    showCenterToast('🌟 Bạn đang đứng trước Hang Đá Bêlem — Nhấn [E] để Quỳ cầu nguyện trước Chúa Hài Đồng');
+    // Walk out into the Courtyard in front of the right-side Hang Đá Bêlem facing Baby Jesus (+x)
+    const spot = cathedral.findNearestGrottoKneelSpot(15.25, 46.5 + (Math.random() - 0.5) * 2.8);
+    const gx = 15.25;
+    const gz = spot ? spot.z : 46.5;
+    walkLocalCharacterTo(
+      gx,
+      gz,
+      () => {
+        char.targetRotationY = Math.PI / 2;
+        char.group.rotation.y = Math.PI / 2;
+        camYaw = -Math.PI / 2;
+        cameraMode = 'follow';
+        updateCameraModeLabel();
+        emitLocalMoveImmediate();
+        updateActionBarButtons();
+        updateProximityPrompt(true);
+        showCenterToast('🌟 Bạn đang đứng trước Hang Đá Bêlem — Nhấn [E] để Quỳ cầu nguyện hoặc bấm Hòm Công Đức để Dâng lễ');
+      },
+      { walkToast: '🚶 Đang đi bộ ra sân Hang Đá Bêlem...' }
+    );
   }
-
-  emitLocalMoveImmediate();
-  updateActionBarButtons();
-  updateProximityPrompt(true);
 }
 
 let lastDayNightHudKey = '';
 
+function computeBellTowerVolumeScale() {
+  const local = getLocalEntry();
+  if (!local || !local.char || !local.char.group) return 1.0;
+  const pz = local.char.group.position.z;
+  // Full majestic resonance in the exterior courtyard (z > 31) near the Twin Bell Towers;
+  // warm cathedral roof resonance when inside the nave.
+  return pz > 31.0 ? 1.15 : 0.90;
+}
+
+cathedral.onHourlyBellTrigger = (hour, ringState) => {
+  syncDayNightHudBadge(true);
+  const mode = ringState && ringState.mode ? ringState.mode : 'hourly';
+  const durationSec = ringState && ringState.totalDuration ? ringState.totalDuration : 20;
+  audio.playCathedralBellAudioFile(mode, {
+    durationSec,
+    offsetSec: 0,
+    volumeScale: computeBellTowerVolumeScale()
+  });
+};
+
+cathedral.onBellStrike = (ev) => {
+  audio.playSingleTowerBellStrike(ev, {
+    volumeScale: computeBellTowerVolumeScale()
+  });
+};
+
+let lastSantaAnnouncedAt = 0;
+
+function announceSantaSkyAppearance() {
+  if (!hasJoined) return;
+  const now = Date.now();
+  if (now - lastSantaAnnouncedAt < 15000) return;
+  lastSantaAnnouncedAt = now;
+
+  syncDayNightHudBadge(true);
+  audio.playCandleChime();
+
+  const local = getLocalEntry();
+  const inCourtyardNow = Boolean(
+    local && local.char && local.char.group && local.char.group.position.z > 31.8
+  );
+
+  if (inCourtyardNow) {
+    showCenterToast(
+      '🎅 Ho Ho Ho! Ông Già Noel cưỡi đàn tuần lộc vừa xuất hiện trên bầu trời Quảng Trường — hãy ngước lên xem!',
+      7500
+    );
+  } else {
+    showCenterToast(
+      '🎅 Chuông tuần lộc ngân vang! Ông Già Noel vừa xuất hiện trên bầu trời Quảng Trường — mau đi ra sân hoặc bấm [Ra Hang Đá] để ngắm!',
+      8000
+    );
+  }
+
+  appendChatMessageUI(
+    {
+      id: `santa_sky_${now}`,
+      playerId: '__system_santa__',
+      nickname: 'Sự Kiện Giáng Sinh',
+      msgType: 'system',
+      message:
+        '🎅 Ông Già Noel cưỡi đàn tuần lộc vừa xuất hiện trên bầu trời Quảng Trường! Mọi người hãy bước ra sân Hang Đá Bêlem để chiêm ngưỡng nhé.',
+      createdAt: new Date(now).toISOString()
+    },
+    { playSound: false, countUnread: true }
+  );
+}
+
+cathedral.onSantaAppear = () => {
+  announceSantaSkyAppearance();
+};
+
+cathedral.onSantaDepart = () => {
+  syncDayNightHudBadge(true);
+};
+
+// Unlock WebAudio & pending HTML5 Bell audio on the very first user gesture anywhere in the 3D scene or UI
+function handleGlobalAudioGestureUnlock() {
+  if (!audio.unlocked || audio.pendingBellTrack || (audio.ctx && audio.ctx.state === 'suspended')) {
+    audio.unlock().catch(() => {});
+  }
+}
+window.addEventListener('pointerdown', handleGlobalAudioGestureUnlock, { passive: true });
+window.addEventListener('keydown', handleGlobalAudioGestureUnlock, { passive: true });
+window.addEventListener('touchstart', handleGlobalAudioGestureUnlock, { passive: true });
+
 function syncDayNightHudBadge(force = false) {
   const st = cathedral.dayNightState;
   if (!st) return;
-  const key = `${st.icon}|${st.clockText}|${st.phaseLabel}|${st.mode}`;
+  const key = `${st.icon}|${st.clockText}|${st.phaseLabel}|${st.mode}|${st.bellRinging ? `${st.bellMode}_${st.bellHour}` : 'idle'}|${st.santaFlying ? 'santa' : 'nosanta'}`;
   if (!force && key === lastDayNightHudKey) return;
   lastDayNightHudKey = key;
 
-  if (daynightIconEl) daynightIconEl.textContent = st.icon;
+  if (daynightIconEl) {
+    daynightIconEl.textContent = st.bellRinging ? '🔔' : st.santaFlying ? '🎅' : st.icon;
+  }
   if (daynightClockTextEl) daynightClockTextEl.textContent = st.clockText;
   if (daynightPhaseTextEl) {
-    daynightPhaseTextEl.textContent =
-      st.mode === 'auto' ? st.phaseLabel : `${st.phaseLabel} (Cố định)`;
+    if (st.bellRinging) {
+      if (st.bellMode === 'pre_mass') {
+        daynightPhaseTextEl.textContent = 'Chuông Báo Lễ';
+      } else if (st.bellMode === 'midnight') {
+        daynightPhaseTextEl.textContent = 'Chuông Nửa Đêm (12 tiếng)';
+      } else {
+        const strikeNum = st.bellHour % 12 === 0 ? 12 : st.bellHour % 12;
+        daynightPhaseTextEl.textContent = `Chuông điểm ${strikeNum} tiếng`;
+      }
+    } else if (st.santaFlying) {
+      daynightPhaseTextEl.textContent = 'Ông Già Noel đang bay!';
+    } else {
+      daynightPhaseTextEl.textContent =
+        st.mode === 'auto' ? st.phaseLabel : `${st.phaseLabel} (Cố định)`;
+    }
   }
   if (btnDaynightToggle) {
     btnDaynightToggle.classList.toggle('is-manual', st.mode !== 'auto');
+    btnDaynightToggle.classList.toggle('is-bell-ringing', Boolean(st.bellRinging));
   }
 }
 
-function handleToggleDayNightMode() {
-  const nextMode = cathedral.cycleTimeOverrideMode();
-  cathedral.updateDayNightAndGrottoLights(clock.elapsedTime);
-  syncDayNightHudBadge(true);
-
-  const modeLabels = {
-    auto: '🔄 Thời gian Ngày & Đêm: Tự động trôi (1 tiếng = 1 ngày đêm • Ngày dài, Đêm ngắn)',
-    day: '☀️ Đã chuyển sang chế độ: Luôn Ban Ngày',
-    sunset: '🌇 Đã chuyển sang chế độ: Luôn Hoàng Hôn',
-    night: '🌙 Đã chuyển sang chế độ: Luôn Đêm Bêlem (Đèn nháy rực rỡ)'
-  };
-  showCenterToast(modeLabels[nextMode] || modeLabels.auto);
-}
-
-if (btnDaynightToggle) {
-  btnDaynightToggle.addEventListener('click', handleToggleDayNightMode);
-}
 if (btnActGrotto) {
   btnActGrotto.addEventListener('click', handleVisitOrLeaveGrotto);
 }
@@ -2215,7 +3484,9 @@ function submitLightCandle() {
   socket.emit('player:lightCandle', { prayer }, (res) => {
     if (res && !res.ok && res.error) {
       showCenterToast(res.error);
+      return;
     }
+    completeStarterQuest('light_candle');
   });
 }
 
@@ -2248,6 +3519,8 @@ function triggerProximityOrSitAction() {
         emitLocalMoveImmediate();
         updateActionBarButtons();
         updateProximityPrompt();
+        completeStarterQuest('kneel');
+        completeStarterQuest('pray_church');
         return;
       }
     } else if (currentProximityAction.type === 'sit') {
@@ -2258,6 +3531,17 @@ function triggerProximityOrSitAction() {
         emitLocalMoveImmediate();
         updateActionBarButtons();
         updateProximityPrompt();
+        completeStarterQuest('join_mass');
+        return;
+      }
+    } else if (currentProximityAction.type === 'courtyard_sit') {
+      const local = getLocalEntry();
+      if (local && currentProximityAction.seat) {
+        local.char.sitAtCourtyardBench(currentProximityAction.seat);
+        emitLocalMoveImmediate();
+        updateActionBarButtons();
+        updateProximityPrompt(true);
+        showCenterToast('🪑 Bạn đang ngồi nghỉ mát trên ghế đá sân Nhà Thờ');
         return;
       }
     } else if (currentProximityAction.type === 'candle') {
@@ -2275,26 +3559,25 @@ function triggerProximityOrSitAction() {
     } else if (currentProximityAction.type === 'confess_blocked_mass') {
       showCenterToast(MASS_NO_CONFESS_TOAST);
       return;
+    } else if (currentProximityAction.type === 'mary_pray') {
+      handlePrayAtMarianShrine();
+      return;
+    } else if (currentProximityAction.type === 'joseph_pray') {
+      handlePrayAtJosephShrine();
+      return;
     } else if (currentProximityAction.type === 'grotto_pray') {
+      handlePrayAtGrotto();
+      return;
+    } else if (currentProximityAction.type === 'community_hall') {
+      openCommunityHallModal();
+      return;
+    } else if (currentProximityAction.type === 'stand_up') {
       const local = getLocalEntry();
       if (local) {
-        const spot = cathedral.findNearestGrottoKneelSpot(
-          local.char.group.position.x,
-          local.char.group.position.z
-        );
-        if (spot) {
-          local.char.group.position.set(spot.x, 0, spot.z);
-          local.char.targetPosition.set(spot.x, 0, spot.z);
-        }
-        local.char.kneelInPlace();
-        local.char.targetRotationY = Math.PI / 2; // Face +x into the right-side Hang Đá Bêlem
-        local.char.group.rotation.y = Math.PI / 2;
-        camYaw = -Math.PI / 2;
-        audio.playAltarBell();
+        local.char.standUpForFreeRoam();
         emitLocalMoveImmediate();
         updateActionBarButtons();
-        updateProximityPrompt();
-        showCenterToast('🌟 Bạn đang quỳ cầu nguyện trước Hang Đá Bêlem — Nhấn [E] để đứng dậy');
+        updateProximityPrompt(true);
         return;
       }
     }
@@ -2319,6 +3602,24 @@ function triggerProximityOrSitAction() {
     return;
   }
 
+  if (char.group.position.z > 32.8) {
+    const occBenchCoords = getOccupiedCourtyardSeatsCoords(myPlayerId);
+    const nearBench = cathedral.findNearestCourtyardBenchSeat(
+      char.group.position.x,
+      char.group.position.z,
+      2.15,
+      occBenchCoords
+    );
+    if (nearBench && nearBench.seat) {
+      char.sitAtCourtyardBench(nearBench.seat);
+      emitLocalMoveImmediate();
+      updateActionBarButtons();
+      updateProximityPrompt(true);
+      showCenterToast('🪑 Bạn đang ngồi nghỉ mát trên ghế đá sân Nhà Thờ');
+      return;
+    }
+  }
+
   const occupied = getOccupiedPewSeatsSet(myPlayerId);
   const nearPew = cathedral.findNearestPewSeat(
     char.group.position.x,
@@ -2332,6 +3633,7 @@ function triggerProximityOrSitAction() {
     emitLocalMoveImmediate();
     updateActionBarButtons();
     updateProximityPrompt();
+    completeStarterQuest('join_mass');
   }
 }
 
@@ -2371,10 +3673,8 @@ function updateProximityPrompt(force = true) {
   }
 
   const char = local.char;
+  const touchUi = isTouchCapable() || cachedViewW <= MOBILE_UI_MAX_WIDTH;
   if (
-    char.poseState === 'seated' ||
-    char.poseState === 'kneeling_altar' ||
-    char.poseState === 'kneeling_vip' ||
     char.poseState === 'confessing' ||
     myConfessionalStatus === 'active'
   ) {
@@ -2382,9 +3682,53 @@ function updateProximityPrompt(force = true) {
     return;
   }
 
+  if (
+    char.poseState === 'kneeling_altar' ||
+    char.poseState === 'kneeling_vip'
+  ) {
+    if (char.group.position.z > 33.2) {
+      syncProximityPromptDom({
+        type: 'stand_up',
+        label: touchUi
+          ? '🧎 Đang quỳ trước Hang Đá • Chạm để Đứng dậy (hoặc bấm Hòm Công Đức để Dâng lễ)'
+          : '🧎 Đang quỳ trước Hang Đá • Nhấn [E] để Đứng dậy (hoặc bấm Hòm Công Đức để Dâng lễ)'
+      });
+    } else if (cathedral.isNearMarianShrine(char.group.position.x, char.group.position.z, 2.8)) {
+      syncProximityPromptDom({
+        type: 'stand_up',
+        label: touchUi
+          ? '🌹 Đang quỳ trước Đền Đức Mẹ Maria • Chạm để Đứng dậy'
+          : '🌹 Đang quỳ trước Đền Đức Mẹ Maria • Nhấn [E] để Đứng dậy'
+      });
+    } else if (cathedral.isNearJosephShrine(char.group.position.x, char.group.position.z, 2.8)) {
+      syncProximityPromptDom({
+        type: 'stand_up',
+        label: touchUi
+          ? '⚜️ Đang quỳ trước Đền Ông Thánh Giuse • Chạm để Đứng dậy'
+          : '⚜️ Đang quỳ trước Đền Ông Thánh Giuse • Nhấn [E] để Đứng dậy'
+      });
+    } else {
+      syncProximityPromptDom(null);
+    }
+    return;
+  }
+
+  if (char.poseState === 'seated') {
+    if (char.courtyardSeat || char.group.position.z > 32.8) {
+      syncProximityPromptDom({
+        type: 'stand_up',
+        label: touchUi
+          ? '🪑 Đang ngồi ghế đá sân Nhà Thờ • Chạm để Đứng dậy'
+          : '🪑 Đang ngồi ghế đá sân Nhà Thờ • Nhấn [E] để Đứng dậy'
+      });
+    } else {
+      syncProximityPromptDom(null);
+    }
+    return;
+  }
+
   const px = char.group.position.x;
   const pz = char.group.position.z;
-  const touchUi = isTouchCapable() || cachedViewW <= MOBILE_UI_MAX_WIDTH;
   const massActiveNow = isMassCurrentlyActive();
   const stateKey = `${char.poseState}|${myConfessionalStatus}|${myConfessQueuePos}|${massActiveNow ? 1 : 0}|${publicConfessionalState.busy ? 1 : 0}|${publicConfessionalState.queueCount || 0}|${lastServerSettings.donationEnabled !== false ? 1 : 0}|${touchUi ? 1 : 0}`;
   const nowPerf = performance.now();
@@ -2441,6 +3785,26 @@ function updateProximityPrompt(force = true) {
     return;
   }
 
+  if (cathedral.isNearMarianShrine(px, pz, 2.85)) {
+    syncProximityPromptDom({
+      type: 'mary_pray',
+      label: touchUi
+        ? '🌹 Chạm để Quỳ lạy trước Đền Đức Mẹ Maria'
+        : '🌹 Nhấn [E] hoặc chạm để Quỳ lạy trước Đền Đức Mẹ Maria'
+    });
+    return;
+  }
+
+  if (cathedral.isNearJosephShrine(px, pz, 2.85)) {
+    syncProximityPromptDom({
+      type: 'joseph_pray',
+      label: touchUi
+        ? '⚜️ Chạm để Quỳ lạy trước Đền Ông Thánh Giuse'
+        : '⚜️ Nhấn [E] hoặc chạm để Quỳ lạy trước Đền Ông Thánh Giuse'
+    });
+    return;
+  }
+
   const nearBoardSide =
     lastServerSettings.donationEnabled !== false
       ? cathedral.getNearestDonationBoardSide(px, pz, 2.05)
@@ -2471,12 +3835,35 @@ function updateProximityPrompt(force = true) {
     return;
   }
 
-  if (cathedral.isNearNativityGrotto(px, pz, 2.75)) {
+  if (
+    lastServerSettings.donationEnabled !== false &&
+    cathedral.isNearGrottoDonationBox(px, pz, 1.55)
+  ) {
+    syncProximityPromptDom({
+      type: 'donate',
+      label: touchUi
+        ? '💛 Chạm để Bỏ Hòm Công Đức Hang Đá • Quét Mã QR'
+        : '💛 Nhấn [E] hoặc chạm để Bỏ Hòm Công Đức Hang Đá • Quét Mã QR'
+    });
+    return;
+  }
+
+  if (cathedral.isNearNativityGrotto(px, pz, 2.95)) {
     syncProximityPromptDom({
       type: 'grotto_pray',
       label: touchUi
-        ? '🌟 Chạm để Quỳ cầu nguyện trước Hang Đá Bêlem'
+        ? '🌟 Chạm để Quỳ cầu nguyện trước Hang Đá Bêlem (Bấm Hòm Công Đức để Dâng lễ)'
         : '🌟 Nhấn [E] hoặc chạm để Quỳ cầu nguyện trước Hang Đá Bêlem'
+    });
+    return;
+  }
+
+  if (cathedral.isNearCommunityHall(px, pz, 3.45)) {
+    syncProximityPromptDom({
+      type: 'community_hall',
+      label: touchUi
+        ? '🏠 Chạm để Xem & Đăng Ảnh Việc Tốt lên Tường Nhà Sinh Hoạt Giáo Xứ'
+        : '🏠 Nhấn [E] hoặc chạm vào Tường Nhà Sinh Hoạt để Xem & Đăng Ảnh Việc Tốt'
     });
     return;
   }
@@ -2494,7 +3881,460 @@ function updateProximityPrompt(force = true) {
     return;
   }
 
+  if (pz > 32.8) {
+    const occBenchCoords = getOccupiedCourtyardSeatsCoords(myPlayerId);
+    const nearBench = cathedral.findNearestCourtyardBenchSeat(px, pz, 1.65, occBenchCoords);
+    if (nearBench && nearBench.seat) {
+      syncProximityPromptDom({
+        type: 'courtyard_sit',
+        seat: nearBench.seat,
+        label: touchUi
+          ? '🪑 Chạm để Ngồi ghế đá sân Nhà Thờ'
+          : '🪑 Nhấn [E] hoặc chạm để Ngồi ghế đá sân Nhà Thờ'
+      });
+      return;
+    }
+  }
+
   syncProximityPromptDom(null);
+}
+
+// ============================================================================
+// PARISH COMMUNITY HALL ("NHÀ SINH HOẠT GIÁO XỨ — BỨC TƯỜNG VIỆC TỐT")
+// ============================================================================
+let currentGoodDeeds = {
+  items: [],
+  totalApprovedCount: 0,
+  maxStoryLength: 200
+};
+let myGoodDeedIpState = {
+  canUpload: true,
+  mySubmission: null,
+  loaded: false
+};
+let selectedGoodDeedDataUrl = '';
+let isUploadingGoodDeed = false;
+
+function isCommunityHallModalOpen() {
+  return Boolean(communityHallModal && !communityHallModal.classList.contains('is-hidden'));
+}
+
+function formatShortViDate(isoOrDate) {
+  if (!isoOrDate) return 'Mới đây';
+  const d = new Date(isoOrDate);
+  if (Number.isNaN(d.getTime())) return 'Mới đây';
+  return d.toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  });
+}
+
+function setGoodDeedFeedback(msg, isError = false) {
+  if (!goodDeedFeedbackEl) return;
+  if (!msg) {
+    goodDeedFeedbackEl.textContent = '';
+    goodDeedFeedbackEl.classList.add('is-hidden');
+    goodDeedFeedbackEl.classList.remove('is-error', 'is-ok');
+    return;
+  }
+  goodDeedFeedbackEl.textContent = msg;
+  goodDeedFeedbackEl.classList.remove('is-hidden');
+  goodDeedFeedbackEl.classList.toggle('is-error', Boolean(isError));
+  goodDeedFeedbackEl.classList.toggle('is-ok', !isError);
+}
+
+function showGoodDeedSpotlight(item, slotIdx = null) {
+  if (!chSpotlightBox || !item) return;
+  chSpotlightBox.classList.remove('is-hidden');
+  if (chSpotlightImg) chSpotlightImg.src = item.imageUrl || '';
+  if (chSpotlightSlotBadge) {
+    const resolvedIdx =
+      Number.isFinite(slotIdx) && slotIdx >= 0
+        ? slotIdx
+        : currentGoodDeeds.items.findIndex((x) => Number(x.id) === Number(item.id));
+    chSpotlightSlotBadge.textContent =
+      resolvedIdx >= 0 && resolvedIdx < 6
+        ? `🖼️ Đang treo ở Khung #${resolvedIdx + 1} trên Tường 3D`
+        : '🌱 Câu chuyện Việc Tốt đã duyệt';
+  }
+  if (chSpotlightAuthor) chSpotlightAuthor.textContent = `👤 ${item.authorName || 'Giáo dân'}`;
+  if (chSpotlightDate) chSpotlightDate.textContent = formatShortViDate(item.approvedAt || item.createdAt);
+  if (chSpotlightStory) chSpotlightStory.textContent = item.story || '';
+}
+
+function hideGoodDeedSpotlight() {
+  if (chSpotlightBox) chSpotlightBox.classList.add('is-hidden');
+}
+
+function renderCommunityHallModalContent() {
+  const items = Array.isArray(currentGoodDeeds.items) ? currentGoodDeeds.items : [];
+  const totalCount = Math.max(items.length, Number(currentGoodDeeds.totalApprovedCount) || 0);
+
+  if (chApprovedCountPill) {
+    chApprovedCountPill.textContent = `🖼️ ${totalCount} câu chuyện trên tường`;
+  }
+  if (communityHallDockBadge) {
+    if (totalCount > 0) {
+      communityHallDockBadge.textContent = String(totalCount > 99 ? '99+' : totalCount);
+      communityHallDockBadge.classList.remove('is-hidden');
+    } else {
+      communityHallDockBadge.classList.add('is-hidden');
+    }
+  }
+
+  // Render Approved Wall Grid
+  if (chWallGrid) {
+    chWallGrid.innerHTML = '';
+    if (items.length === 0) {
+      const emptyEl = document.createElement('div');
+      emptyEl.className = 'ch-wall-empty';
+      emptyEl.textContent =
+        '🌱 Bức Tường Việc Tốt đang chờ những tấm ảnh và câu chuyện đầu tiên của giáo dân! Hãy chia sẻ một việc tốt ở khung bên phải nhé.';
+      chWallGrid.appendChild(emptyEl);
+    } else {
+      items.forEach((item, idx) => {
+        const card = document.createElement('article');
+        card.className = 'ch-wall-card';
+        card.title = 'Bấm để phóng to ảnh và đọc trọn câu chuyện';
+
+        const imgWrap = document.createElement('div');
+        imgWrap.className = 'ch-wall-card-img-wrap';
+
+        const img = document.createElement('img');
+        img.className = 'ch-wall-card-img';
+        img.loading = 'lazy';
+        img.src = item.imageUrl || '';
+        img.alt = `Ảnh việc tốt của ${item.authorName || 'Giáo dân'}`;
+        imgWrap.appendChild(img);
+
+        if (idx < 6) {
+          const slotTag = document.createElement('span');
+          slotTag.className = 'ch-wall-slot-tag';
+          slotTag.textContent = `Khung 3D #${idx + 1}`;
+          imgWrap.appendChild(slotTag);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'ch-wall-card-body';
+
+        const meta = document.createElement('div');
+        meta.className = 'ch-wall-card-meta';
+
+        const authorEl = document.createElement('span');
+        authorEl.className = 'ch-wall-card-author';
+        authorEl.textContent = `👤 ${item.authorName || 'Giáo dân'}`;
+
+        const dateEl = document.createElement('span');
+        dateEl.className = 'ch-wall-card-date';
+        dateEl.textContent = formatShortViDate(item.approvedAt || item.createdAt);
+
+        meta.appendChild(authorEl);
+        meta.appendChild(dateEl);
+
+        const storyEl = document.createElement('p');
+        storyEl.className = 'ch-wall-card-story';
+        storyEl.textContent = item.story || '';
+
+        body.appendChild(meta);
+        body.appendChild(storyEl);
+
+        card.appendChild(imgWrap);
+        card.appendChild(body);
+        card.addEventListener('click', () => {
+          showGoodDeedSpotlight(item, idx);
+        });
+        chWallGrid.appendChild(card);
+      });
+    }
+  }
+
+  // Render Caller IP's Submission Status vs Upload Form (strictly 1 upload per IP)
+  const mySub = myGoodDeedIpState.mySubmission;
+  const alreadyUsedIpQuota = !myGoodDeedIpState.canUpload || Boolean(mySub);
+
+  if (chMySubmissionBox) {
+    chMySubmissionBox.classList.toggle('is-hidden', !alreadyUsedIpQuota);
+    if (alreadyUsedIpQuota && mySub) {
+      const isApproved = mySub.status === 'approved';
+      if (chMySubStatusBadge) {
+        chMySubStatusBadge.className = `ch-sub-status-pill ${isApproved ? 'is-approved' : 'is-pending'}`;
+        chMySubStatusBadge.textContent = isApproved
+          ? '✅ Đã được Admin duyệt & hiển thị trên tường'
+          : '⏳ Đang chờ Admin duyệt lên tường';
+      }
+      if (chMySubImg) chMySubImg.src = mySub.imageUrl || '';
+      if (chMySubAuthor) chMySubAuthor.textContent = `👤 ${mySub.authorName || 'Bạn'}`;
+      if (chMySubStory) chMySubStory.textContent = mySub.story || '';
+    }
+  }
+
+  if (goodDeedUploadForm) {
+    goodDeedUploadForm.classList.toggle('is-hidden', alreadyUsedIpQuota);
+  }
+}
+
+function syncCommunityHallWallAndUi() {
+  cathedral.updateCommunityHallWall(currentGoodDeeds.items || []);
+  renderCommunityHallModalContent();
+}
+
+async function fetchGoodDeedsPublicState() {
+  try {
+    const res = await fetch('/api/good-deeds/public', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || !data.ok) return;
+
+    currentGoodDeeds = {
+      items: Array.isArray(data.items) ? data.items : [],
+      totalApprovedCount: Number(data.totalApprovedCount) || 0,
+      maxStoryLength: Number(data.maxStoryLength) || 200
+    };
+    myGoodDeedIpState = {
+      canUpload: Boolean(data.canUpload),
+      mySubmission: data.mySubmission || null,
+      loaded: true
+    };
+    syncCommunityHallWallAndUi();
+  } catch (_e) {}
+}
+
+function openCommunityHallModal({ slotIndex = null } = {}) {
+  if (!hasJoined) return;
+  if (guardBlockedWhileInConfessional()) return;
+  if (!communityHallModal) return;
+
+  setGoodDeedFeedback('');
+  if (inpGoodDeedAuthor && !inpGoodDeedAuthor.value.trim() && myProfile && myProfile.nickname) {
+    inpGoodDeedAuthor.value = myProfile.nickname;
+  }
+
+  syncCommunityHallWallAndUi();
+  if (
+    Number.isFinite(slotIndex) &&
+    slotIndex >= 0 &&
+    Array.isArray(currentGoodDeeds.items) &&
+    currentGoodDeeds.items[slotIndex]
+  ) {
+    showGoodDeedSpotlight(currentGoodDeeds.items[slotIndex], slotIndex);
+  } else {
+    hideGoodDeedSpotlight();
+  }
+
+  communityHallModal.classList.remove('is-hidden');
+  fetchGoodDeedsPublicState();
+}
+
+function closeCommunityHallModal() {
+  if (!communityHallModal) return;
+  communityHallModal.classList.add('is-hidden');
+}
+
+function handleVisitCommunityHall() {
+  if (guardBlockedWhileInConfessional()) return;
+  closeCommunityHallModal();
+  const local = getLocalEntry();
+  if (!local) return;
+  const char = local.char;
+  char.standUpForFreeRoam();
+
+  // Teleport inside the open front entrance of the Parish Community House facing -X toward the 14.8m Good Deeds Wall!
+  const hx = -17.6;
+  const hz = 46.5 + (Math.random() - 0.5) * 1.6;
+  const hy = cathedral.getFloorElevationAt(hx, hz);
+  char.group.position.set(hx, hy, hz);
+  char.netTargetPos.set(hx, hy, hz);
+  char.targetRotationY = -Math.PI / 2;
+  char.group.rotation.y = -Math.PI / 2;
+  camYaw = Math.PI / 2; // Camera stands at +X behind player, looking toward -X at the 3D Good Deeds Wall!
+  camPitch = 0.08;
+  cameraMode = 'follow';
+  updateCameraModeLabel();
+
+  emitLocalMoveImmediate();
+  updateActionBarButtons();
+  updateProximityPrompt(true);
+  showCenterToast(
+    '🏠 Bạn đang đứng trước Nhà Sinh Hoạt Giáo Xứ — Chạm vào Bức Tường Việc Tốt hoặc nhấn [E] để xem & đăng ảnh!'
+  );
+}
+
+function compressGoodDeedPhotoToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type || !file.type.startsWith('image/')) {
+      reject(new Error('Vui lòng chọn tệp hình ảnh hợp lệ (JPG, PNG hoặc WebP)'));
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      reject(new Error('Ảnh gốc quá lớn (tối đa 12MB)'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Không thể đọc tệp ảnh đã chọn'));
+    reader.onload = () => {
+      const rawDataUrl = String(reader.result || '');
+      const img = new Image();
+      img.onerror = () => reject(new Error('Tệp ảnh bị lỗi hoặc không đúng định dạng'));
+      img.onload = () => {
+        const maxDim = 1280;
+        let w = img.naturalWidth || img.width || 800;
+        let h = img.naturalHeight || img.height || 600;
+        if (w > maxDim || h > maxDim) {
+          const ratio = Math.min(maxDim / w, maxDim / h);
+          w = Math.max(1, Math.round(w * ratio));
+          h = Math.max(1, Math.round(h * ratio));
+        }
+        const off = document.createElement('canvas');
+        off.width = w;
+        off.height = h;
+        const ctx = off.getContext('2d');
+        ctx.fillStyle = '#140f0a';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const compressed = off.toDataURL('image/jpeg', 0.86);
+        resolve(compressed);
+      };
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+if (btnActCommunityHall) {
+  btnActCommunityHall.addEventListener('click', () => {
+    const local = getLocalEntry();
+    if (
+      local &&
+      !cathedral.isNearCommunityHall(local.char.group.position.x, local.char.group.position.z, 5.0)
+    ) {
+      handleVisitCommunityHall();
+    }
+    openCommunityHallModal();
+  });
+}
+
+if (btnCloseCommunityHall) {
+  btnCloseCommunityHall.addEventListener('click', closeCommunityHallModal);
+}
+if (communityHallModal) {
+  communityHallModal.addEventListener('click', (e) => {
+    if (e.target === communityHallModal) closeCommunityHallModal();
+  });
+}
+if (btnWalkToCommunityHall) {
+  btnWalkToCommunityHall.addEventListener('click', handleVisitCommunityHall);
+}
+if (btnCloseChSpotlight) {
+  btnCloseChSpotlight.addEventListener('click', hideGoodDeedSpotlight);
+}
+
+if (goodDeedDropzone && inpGoodDeedPhoto) {
+  goodDeedDropzone.addEventListener('click', () => inpGoodDeedPhoto.click());
+  goodDeedDropzone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      inpGoodDeedPhoto.click();
+    }
+  });
+
+  inpGoodDeedPhoto.addEventListener('change', async () => {
+    const file = inpGoodDeedPhoto.files && inpGoodDeedPhoto.files[0];
+    if (!file) return;
+    setGoodDeedFeedback('');
+    try {
+      const dataUrl = await compressGoodDeedPhotoToDataUrl(file);
+      selectedGoodDeedDataUrl = dataUrl;
+      if (goodDeedPreviewImg) goodDeedPreviewImg.src = dataUrl;
+      if (goodDeedDropzoneEmpty) goodDeedDropzoneEmpty.classList.add('is-hidden');
+      if (goodDeedPreviewWrap) goodDeedPreviewWrap.classList.remove('is-hidden');
+    } catch (err) {
+      selectedGoodDeedDataUrl = '';
+      setGoodDeedFeedback(err.message || 'Không thể xử lý ảnh này', true);
+    }
+  });
+}
+
+if (inpGoodDeedStory && goodDeedCharCounter) {
+  inpGoodDeedStory.addEventListener('input', () => {
+    const len = Array.from(inpGoodDeedStory.value).length;
+    goodDeedCharCounter.textContent = `${len} / 200 ký tự`;
+  });
+}
+
+if (goodDeedUploadForm) {
+  goodDeedUploadForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (isUploadingGoodDeed) return;
+    if (!myGoodDeedIpState.canUpload) {
+      setGoodDeedFeedback('Mỗi địa chỉ IP chỉ được gửi 1 lần duy nhất.', true);
+      return;
+    }
+    if (!selectedGoodDeedDataUrl) {
+      setGoodDeedFeedback('Vui lòng chọn 1 tấm ảnh làm việc tốt trước khi gửi.', true);
+      return;
+    }
+
+    const authorName = (inpGoodDeedAuthor ? inpGoodDeedAuthor.value : '').trim();
+    const story = (inpGoodDeedStory ? inpGoodDeedStory.value : '').trim();
+    if (Array.from(authorName).length < 2) {
+      setGoodDeedFeedback('Vui lòng nhập tên của bạn (tối thiểu 2 ký tự).', true);
+      return;
+    }
+    const storyLen = Array.from(story).length;
+    if (storyLen < 8 || storyLen > 200) {
+      setGoodDeedFeedback('Câu chuyện ngắn cần từ 8 đến tối đa 200 ký tự.', true);
+      return;
+    }
+
+    isUploadingGoodDeed = true;
+    if (btnSubmitGoodDeed) {
+      btnSubmitGoodDeed.disabled = true;
+      btnSubmitGoodDeed.textContent = '⏳ Đang tải ảnh lên...';
+    }
+    setGoodDeedFeedback('');
+
+    try {
+      const resp = await fetch('/api/good-deeds/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          playerId: myPlayerId || '',
+          authorName,
+          story,
+          imageDataUrl: selectedGoodDeedDataUrl
+        })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.ok) {
+        if (data && data.existing) {
+          myGoodDeedIpState.canUpload = false;
+          myGoodDeedIpState.mySubmission = data.existing;
+          renderCommunityHallModalContent();
+        }
+        setGoodDeedFeedback(data.error || 'Không thể gửi bài viết lúc này.', true);
+        return;
+      }
+
+      myGoodDeedIpState.canUpload = false;
+      myGoodDeedIpState.mySubmission = data.submission || null;
+      renderCommunityHallModalContent();
+      setGoodDeedFeedback(
+        data.message ||
+          '🌱 Đã gửi ảnh & câu chuyện việc tốt! Bài viết sẽ hiển thị trên tường Nhà Sinh Hoạt sau khi được Admin duyệt.',
+        false
+      );
+      showCenterToast('🌱 Đã gửi ảnh Việc Tốt! Đang chờ Admin duyệt lên Tường Nhà Sinh Hoạt.');
+    } catch (_err) {
+      setGoodDeedFeedback('Lỗi kết nối mạng khi tải ảnh lên. Vui lòng thử lại.', true);
+    } finally {
+      isUploadingGoodDeed = false;
+      if (btnSubmitGoodDeed) {
+        btnSubmitGoodDeed.disabled = false;
+        btnSubmitGoodDeed.textContent = '🌱 Gửi Ảnh & Câu Chuyện (Chờ Admin Duyệt)';
+      }
+    }
+  });
 }
 
 // ============================================================================
@@ -2746,7 +4586,7 @@ function renderHonorBoardModal() {
           : `Đã vinh danh ${totalCount} lượt đóng góp Công Ích Nhà Thờ`;
     } else {
       hbmSummarySub.textContent =
-        'Vinh danh những tấm lòng đóng góp duy trì Nhà Thờ & chia sẻ bác ái từ thiện.';
+        'Vinh danh những tấm lòng đóng góp để duy trì server cho Nhà Thờ và ủng hộ tác giả.';
     }
   }
 
@@ -3610,7 +5450,9 @@ function sendChatMessage(text) {
   socket.emit('player:chat', { message: clean }, (res) => {
     if (res && !res.ok && res.error) {
       showCenterToast(res.error);
+      return;
     }
+    completeStarterQuest('chat');
   });
 }
 
@@ -3998,6 +5840,7 @@ function openOrJoinConfessional() {
       showCenterToast((res && res.error) || 'Không thể kết nối Tòa Giải Tội.');
       return;
     }
+    completeStarterQuest('confess');
 
     if (res.status === 'active' && res.session) {
       myConfessionalStatus = 'active';
@@ -4244,13 +6087,32 @@ document.querySelectorAll('.cfs-chip').forEach((chip) => {
 // ============================================================================
 // ONLINE DIRECTORY & TOASTS
 // ============================================================================
-function showCenterToast(text) {
+let lastCenterToastText = '';
+let lastCenterToastAt = 0;
+
+function showCenterToast(text, durationMs = 4300) {
   if (!text || document.hidden) return;
+  const clean = String(text).trim();
+  const now = Date.now();
+  if (clean === lastCenterToastText && now - lastCenterToastAt < 2800) {
+    return;
+  }
+  if (toastLayer) {
+    const existing = toastLayer.querySelectorAll('.sacred-toast');
+    for (let i = 0; i < existing.length; i++) {
+      if (existing[i].textContent === clean) {
+        return;
+      }
+    }
+  }
+  lastCenterToastText = clean;
+  lastCenterToastAt = now;
   const el = document.createElement('div');
   el.className = 'sacred-toast';
-  el.textContent = text;
+  el.textContent = clean;
   toastLayer.appendChild(el);
-  setTimeout(() => el.remove(), 4300);
+  const ttl = Number.isFinite(durationMs) && durationMs >= 1500 ? durationMs : 4300;
+  setTimeout(() => el.remove(), ttl);
 }
 
 function poseToVietnameseLabel(pose) {
@@ -4308,7 +6170,29 @@ function renderOnlineHeaderAndPopover() {
 // ============================================================================
 function applySettingsToClient(settings = {}) {
   if (!settings || typeof settings !== 'object') return;
+  const prevTimeMode = lastServerSettings.timeOverrideMode || 'auto';
   lastServerSettings = { ...lastServerSettings, ...settings };
+  const nextTimeMode = ['auto', 'day', 'sunset', 'night'].includes(lastServerSettings.timeOverrideMode)
+    ? lastServerSettings.timeOverrideMode
+    : 'auto';
+
+  if (cathedral.timeOverrideMode !== nextTimeMode || prevTimeMode !== nextTimeMode) {
+    cathedral.setTimeOverrideMode(nextTimeMode);
+    if (cathedral.isBuilt) {
+      cathedral.updateDayNightAndGrottoLights(clock.elapsedTime);
+      syncDayNightHudBadge(true);
+    }
+    if (hasJoined && prevTimeMode !== nextTimeMode) {
+      const modeLabels = {
+        auto: '🔄 Admin đã đặt thời gian Nhà Thờ: Chu kỳ Ngày & Đêm Tự Động',
+        day: '☀️ Admin đã chuyển không gian Nhà Thờ sang: Ban Ngày',
+        sunset: '🌇 Admin đã chuyển không gian Nhà Thờ sang: Hoàng Hôn',
+        night: '🌙 Admin đã chuyển không gian Nhà Thờ sang: Đêm Bêlem (Đèn nháy rực rỡ)'
+      };
+      showCenterToast(modeLabels[nextTimeMode] || modeLabels.auto);
+    }
+  }
+
   if (Number.isFinite(Number(settings.maxRealPlayers)) && Number(settings.maxRealPlayers) >= 1) {
     maxRealPlayersLimit = Math.round(Number(settings.maxRealPlayers));
   }
@@ -4341,7 +6225,10 @@ function applySettingsToClient(settings = {}) {
 
 function playMassBellByType(bellType) {
   if (!bellType || bellType === 'none') return;
-  if (bellType === 'procession') {
+  if (bellType === 'tower_pre_mass' || bellType === 'tower') {
+    cathedral.triggerPreMassBellRing(clock.elapsedTime);
+    syncDayNightHudBadge(true);
+  } else if (bellType === 'procession') {
     audio.playVipCathedralBells();
   } else if (bellType === 'sanctus' || bellType === 'consecration') {
     audio.playSanctusConsecrationBells();
@@ -4452,6 +6339,9 @@ function applyMassStateUpdate(
   const prevMassActive = Boolean(currentMassState && currentMassState.active);
   currentMassState = { ...currentMassState, ...massPayload };
   const nextMassActive = Boolean(currentMassState.active);
+  if (nextMassActive && hasJoined) {
+    completeStarterQuest('join_mass');
+  }
   if (prevMassActive !== nextMassActive || publicConfessionalState.massActive !== nextMassActive) {
     publicConfessionalState.massActive = nextMassActive;
     sync3dConfessionalBoothState();
@@ -4734,6 +6624,16 @@ function applyRoomSnapshot(snapshot = {}, { isTabResync = false } = {}) {
   }
   renderHonorBoards();
 
+  // Sync Parish Community Hall ("Nhà Sinh Hoạt Giáo Xứ — Bức Tường Việc Tốt")
+  if (snapshot.goodDeeds && typeof snapshot.goodDeeds === 'object') {
+    currentGoodDeeds = {
+      items: Array.isArray(snapshot.goodDeeds.items) ? snapshot.goodDeeds.items : [],
+      totalApprovedCount: Number(snapshot.goodDeeds.totalApprovedCount) || 0,
+      maxStoryLength: Number(snapshot.goodDeeds.maxStoryLength) || 200
+    };
+  }
+  syncCommunityHallWallAndUi();
+
   if (snapshot.mass) {
     applyMassStateUpdate(snapshot.mass, {
       instant: true,
@@ -4760,8 +6660,23 @@ function applyRoomSnapshot(snapshot = {}, { isTabResync = false } = {}) {
   }
 }
 
+let initialInitResolver = null;
+let initialInitReceived = false;
+let pendingInitialSnapshot = null;
+const initialInitPromise = new Promise((resolve) => {
+  initialInitResolver = resolve;
+});
+
 socket.on('church:init', (snapshot) => {
-  applyRoomSnapshot(snapshot, { isTabResync: false });
+  if (!cathedral.isBuilt) {
+    pendingInitialSnapshot = snapshot;
+  } else {
+    applyRoomSnapshot(snapshot, { isTabResync: false });
+  }
+  if (!initialInitReceived) {
+    initialInitReceived = true;
+    if (initialInitResolver) initialInitResolver(snapshot);
+  }
 });
 
 socket.on('church:settingsUpdated', (settings) => {
@@ -4800,6 +6715,26 @@ socket.on('church:donationsUpdated', (payload = {}) => {
   }
 });
 
+socket.on('church:goodDeedsUpdated', (payload = {}) => {
+  currentGoodDeeds = {
+    items: Array.isArray(payload.items) ? payload.items : [],
+    totalApprovedCount: Number(payload.totalApprovedCount) || 0,
+    maxStoryLength: Number(payload.maxStoryLength) || 200
+  };
+  syncCommunityHallWallAndUi();
+  if (myGoodDeedIpState.mySubmission && myGoodDeedIpState.mySubmission.status === 'pending') {
+    fetchGoodDeedsPublicState();
+  }
+  if (payload.newlyApproved && payload.newlyApproved.authorName) {
+    if (!document.hidden) audio.playCandleChime();
+    if (hasJoined) {
+      showCenterToast(
+        `🌱 Nhà Sinh Hoạt Giáo Xứ: Ảnh & câu chuyện việc tốt của ${payload.newlyApproved.authorName} vừa được treo lên tường!`
+      );
+    }
+  }
+});
+
 socket.on('church:playlistUpdated', (tracks) => {
   audio.setPlaylist(tracks);
 });
@@ -4812,16 +6747,27 @@ socket.on('church:trackChanged', ({ filename, title } = {}) => {
     localMasterVolume: localVolPct / 100,
     currentTrackFile: filename
   });
-  if (!localMuted && localVolPct > 0 && title && hasJoined) {
+  if (!audio.inCourtyard && !localMuted && localVolPct > 0 && title && hasJoined) {
     showCenterToast(`🎵 Thánh Ca: ${title}`);
   }
 });
 
+const recentJoinToastByPlayer = new Map();
+
 socket.on('church:playerJoined', (player) => {
+  if (!player) return;
   createOrUpdatePlayerEntity(player);
   refreshKneelerFloorHalos();
-  if (player.playerId !== myPlayerId && !player.isBot) {
-    showCenterToast(`⛪ ${player.nickname} vừa bước vào Nhà Thờ`);
+  const isSelf =
+    (myPlayerId && player.playerId === myPlayerId) ||
+    (!myPlayerId && myProfile && myProfile.nickname && player.nickname === myProfile.nickname);
+  if (hasJoined && !isSelf && !player.isBot) {
+    const now = Date.now();
+    const prevAt = recentJoinToastByPlayer.get(player.playerId) || 0;
+    if (now - prevAt > 6000) {
+      recentJoinToastByPlayer.set(player.playerId, now);
+      showCenterToast(`⛪ ${player.nickname} vừa bước vào Nhà Thờ`);
+    }
   }
 });
 
@@ -4988,6 +6934,9 @@ socket.on('church:candleLit', ({ candle, playerId, nickname, totalCandlesLit, ch
   if (candle && Number.isFinite(candle.index)) {
     cathedral.igniteVotiveCandle(candle.index);
   }
+  if (myPlayerId && playerId === myPlayerId) {
+    completeStarterQuest('light_candle');
+  }
   if (Number.isFinite(totalCandlesLit)) {
     totalCandlesLitCount = Math.max(totalCandlesLitCount, totalCandlesLit);
     renderOnlineHeaderAndPopover();
@@ -5013,9 +6962,19 @@ socket.on('church:massState', (massPayload) => {
   applyMassStateUpdate(massPayload, { instant: false });
 });
 
-socket.on('church:massAnnouncement', ({ message, bell } = {}) => {
+socket.on('church:massAnnouncement', ({ type, message, bell } = {}) => {
   if (message) showCenterToast(message);
-  if (bell && !document.hidden) playMassBellByType(bell);
+  const isPreMassTowerBell =
+    bell === 'tower_pre_mass' ||
+    bell === 'tower' ||
+    type === 'pre_mass_notice' ||
+    type === 'pre_mass_1m' ||
+    type === 'pre_mass_5m';
+  if (isPreMassTowerBell) {
+    playMassBellByType('tower_pre_mass');
+  } else if (bell && !document.hidden) {
+    playMassBellByType(bell);
+  }
 });
 
 socket.on('church:confessionalState', (st = {}) => {
@@ -5253,6 +7212,7 @@ function updateLocalFreeRoam(dt) {
     !isDonateModalOpen() &&
     !isHonorBoardModalOpen() &&
     !isConfessionalModalOpen() &&
+    !isCommunityHallModalOpen() &&
     myConfessionalStatus !== 'active'
   ) {
     if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) forward += 1;
@@ -5300,6 +7260,7 @@ function updateLocalFreeRoam(dt) {
     !isConfessionalModalOpen() &&
     !isDonateModalOpen() &&
     !isHonorBoardModalOpen() &&
+    !isCommunityHallModalOpen() &&
     Math.hypot(joyVector.x, joyVector.y) > 0.12
   ) {
     right += joyVector.x;
@@ -5309,6 +7270,9 @@ function updateLocalFreeRoam(dt) {
   const inputLen = Math.hypot(right, forward);
 
   if (inputLen > 0.05) {
+    if (char.waypoints && char.waypoints.length > 0) {
+      cancelLocalAutoWalk();
+    }
     const normF = forward / Math.max(1, inputLen);
     const normR = right / Math.max(1, inputLen);
     const speedMag = Math.min(1, inputLen);
@@ -5353,6 +7317,19 @@ function updateLocalFreeRoam(dt) {
     if (nowMs - lastNetMoveSentAt >= 62) {
       emitLocalMoveImmediate();
     }
+  } else if (char.waypoints && char.waypoints.length > 0) {
+    if (
+      cameraMode === 'follow' &&
+      nowMs - lastFreeMouseMoveAt > 750 &&
+      activeCamPointerId === null
+    ) {
+      const desiredCamYaw = normalizeAngleRad(char.targetRotationY + Math.PI);
+      const diff = normalizeAngleRad(desiredCamYaw - camYaw);
+      camYaw = normalizeAngleRad(camYaw + diff * Math.min(1, dt * 3.4));
+    }
+    if (nowMs - lastNetMoveSentAt >= 68) {
+      emitLocalMoveImmediate();
+    }
   } else if (char.poseState === 'walking') {
     char.poseState = 'standing';
     emitLocalMoveImmediate();
@@ -5380,9 +7357,15 @@ function updateCamera(elapsedSec, dt) {
   }
 
   if (cameraMode === 'overview') {
-    const swayX = Math.sin(elapsedSec * 0.12) * 2.1;
-    tmpDesiredCamPos.set(swayX, 8.2, 24.8);
-    tmpDesiredCamLook.set(0, 3.6, -9.2);
+    const swayX = Math.sin(elapsedSec * 0.12) * 2.4;
+    if (local.char.group.position.z > 32.8) {
+      // Exterior Courtyard Panoramic Overview: frames Twin Bell Towers, Rose Window, Grand Plaza & Hang Đá Bêlem
+      tmpDesiredCamPos.set(swayX * 1.8, 15.5, 75.5);
+      tmpDesiredCamLook.set(0, 14.0, 34.5);
+    } else {
+      tmpDesiredCamPos.set(swayX, 8.2, 24.8);
+      tmpDesiredCamLook.set(0, 3.6, -9.2);
+    }
     smoothCamPos.lerp(tmpDesiredCamPos, Math.min(1, dt * 4.5));
     smoothCamLook.lerp(tmpDesiredCamLook, Math.min(1, dt * 4.5));
     camera.position.copy(smoothCamPos);
@@ -5390,43 +7373,48 @@ function updateCamera(elapsedSec, dt) {
     return;
   }
 
-  // Smooth Third-Person Follow Camera around Local Player (with upward gaze into the 26.8m Basilica Dome!)
+  // Smooth Third-Person Follow Camera around Local Player (with upward gaze into the 26.8m Basilica Dome, 40.6m Twin Bell Towers & Mouse-Wheel Panoramic Zoom!)
   const p = local.char.group.position;
-  const upLookBoost = camPitch < 0 ? -camPitch * 2.6 : 0;
+  const isPanoramicZoom = camDist > 15.0;
+  const panoramicLookLift = Math.max(0, (camDist - 12.0) * 0.16);
+  const panoramicHeightBoost = Math.max(0, (camDist - 12.0) * 0.42);
+  const upLookBoost = camPitch < 0 ? -camPitch * (p.z > 32.8 ? 4.4 : 2.6) : 0;
   const baseEyeY = p.y + (local.char.poseState === 'seated' ? 1.08 : 1.28);
-  const lookY = baseEyeY + upLookBoost;
+  const lookY = baseEyeY + upLookBoost + panoramicLookLift;
   tmpDesiredCamLook.set(p.x, lookY, p.z);
 
   const horizDist = Math.cos(camPitch) * camDist;
   const vertDist = Math.sin(camPitch) * camDist;
 
-  // Spring-arm ray clamp inside Cross-shaped Grand Basilica walls so camYaw
-  // rotates freely 360° everywhere without skewing or locking near walls
+  // Spring-arm ray clamp inside Cross-shaped Grand Basilica walls when zoomed in (< 15m);
+  // when scrolling the mouse wheel out (camDist > 15m), seamlessly expands into a full 3D panoramic view!
   const sinYaw = Math.sin(camYaw);
   const cosYaw = Math.cos(camYaw);
   let maxArmDist = horizDist;
 
-  const minCamZ = -15.5;
-  const inExteriorOrPortal =
-    p.z > 30.2 ||
-    Math.abs(p.x) < 1.65 ||
-    (Math.abs(p.x) > 4.75 && Math.abs(p.x) < 6.85);
-  const maxCamZ = inExteriorOrPortal ? 54.0 : 32.15;
-  if (cosYaw > 0.0001 && p.z + cosYaw * maxArmDist > maxCamZ) {
-    maxArmDist = Math.min(maxArmDist, Math.max(0, (maxCamZ - p.z) / cosYaw));
-  } else if (cosYaw < -0.0001 && p.z + cosYaw * maxArmDist < minCamZ) {
-    maxArmDist = Math.min(maxArmDist, Math.max(0, (minCamZ - p.z) / cosYaw));
-  }
+  if (!isPanoramicZoom) {
+    const minCamZ = -15.5;
+    const inExteriorOrPortal =
+      p.z > 30.2 ||
+      Math.abs(p.x) < 1.65 ||
+      (Math.abs(p.x) > 4.75 && Math.abs(p.x) < 6.85);
+    const maxCamZ = inExteriorOrPortal ? 105.0 : 32.15;
+    if (cosYaw > 0.0001 && p.z + cosYaw * maxArmDist > maxCamZ) {
+      maxArmDist = Math.min(maxArmDist, Math.max(0, (maxCamZ - p.z) / cosYaw));
+    } else if (cosYaw < -0.0001 && p.z + cosYaw * maxArmDist < minCamZ) {
+      maxArmDist = Math.min(maxArmDist, Math.max(0, (minCamZ - p.z) / cosYaw));
+    }
 
-  const probeZ = p.z + cosYaw * maxArmDist;
-  const inTranseptBand =
-    p.z >= -6.8 && p.z <= 1.3 && probeZ >= -6.8 && probeZ <= 1.3;
-  const inCourtyardBand = p.z > 32.8 && probeZ > 32.8;
-  const maxCamX = inCourtyardBand ? 19.5 : inTranseptBand ? 17.8 : 13.04;
-  if (sinYaw > 0.0001 && p.x + sinYaw * maxArmDist > maxCamX) {
-    maxArmDist = Math.min(maxArmDist, Math.max(0, (maxCamX - p.x) / sinYaw));
-  } else if (sinYaw < -0.0001 && p.x + sinYaw * maxArmDist < -maxCamX) {
-    maxArmDist = Math.min(maxArmDist, Math.max(0, (-maxCamX - p.x) / sinYaw));
+    const probeZ = p.z + cosYaw * maxArmDist;
+    const inTranseptBand =
+      p.z >= -6.8 && p.z <= 1.3 && probeZ >= -6.8 && probeZ <= 1.3;
+    const inCourtyardBand = p.z > 32.8 && probeZ > 32.8;
+    const maxCamX = inCourtyardBand ? 62.0 : inTranseptBand ? 17.8 : 13.04;
+    if (sinYaw > 0.0001 && p.x + sinYaw * maxArmDist > maxCamX) {
+      maxArmDist = Math.min(maxArmDist, Math.max(0, (maxCamX - p.x) / sinYaw));
+    } else if (sinYaw < -0.0001 && p.x + sinYaw * maxArmDist < -maxCamX) {
+      maxArmDist = Math.min(maxArmDist, Math.max(0, (-maxCamX - p.x) / sinYaw));
+    }
   }
 
   const effectiveArmDist = Math.max(0.36, maxArmDist);
@@ -5436,7 +7424,7 @@ function updateCamera(elapsedSec, dt) {
   const desiredZ = p.z + cosYaw * effectiveArmDist;
   const desiredY = Math.max(
     Math.max(0.62, p.y + 0.42),
-    Math.min(22.5, baseEyeY + vertDist * Math.max(0.45, armRatio))
+    Math.min(56.0, baseEyeY + vertDist * Math.max(0.45, armRatio) + panoramicHeightBoost)
   );
 
   tmpDesiredCamPos.set(desiredX, desiredY, desiredZ);
@@ -5633,9 +7621,22 @@ function clearTabBackgroundTimers() {
   }
 }
 
+function setTabSyncProgress(progressPct = null) {
+  if (!tabSyncProgressWrapEl || !tabSyncProgressFillEl) return;
+  if (typeof progressPct === 'number' && Number.isFinite(progressPct)) {
+    const pct = Math.max(5, Math.min(100, Math.round(progressPct)));
+    tabSyncProgressWrapEl.classList.remove('is-hidden');
+    tabSyncProgressFillEl.style.transform = `scaleX(${(pct / 100).toFixed(3)})`;
+    if (tabSyncPctEl) tabSyncPctEl.textContent = `${pct}%`;
+  } else {
+    tabSyncProgressWrapEl.classList.add('is-hidden');
+  }
+}
+
 function showTabSyncOverlay(
   title = 'Đang đồng bộ Thánh Đường...',
-  subtext = 'Đang cập nhật vị trí và trạng thái trực tuyến'
+  subtext = 'Đang cập nhật vị trí và trạng thái trực tuyến',
+  { progressPct = null } = {}
 ) {
   if (!tabSyncOverlay) return;
   if (tabOverlayFadeTimer) {
@@ -5644,6 +7645,7 @@ function showTabSyncOverlay(
   }
   if (tabSyncTitleEl) tabSyncTitleEl.textContent = title;
   if (tabSyncSubtextEl) tabSyncSubtextEl.textContent = subtext;
+  setTabSyncProgress(progressPct);
   tabSyncOverlay.classList.remove('is-fading-out', 'is-hidden');
 }
 
@@ -5669,7 +7671,7 @@ function hideTabSyncOverlaySmooth() {
       tabSyncOverlay.classList.add('is-hidden');
       tabSyncOverlay.classList.remove('is-fading-out');
     }
-  }, 260);
+  }, 480);
 }
 
 function clearTransientInputsOnBlur() {
@@ -5891,7 +7893,10 @@ function handleTabHidden() {
   }
 }
 
+let isInitialBooting = true;
+
 async function handleTabVisible() {
+  if (isInitialBooting) return;
   clearTabBackgroundTimers();
   const now = Date.now();
   const hiddenDurationMs = tabHiddenSinceMs > 0 ? Math.max(0, now - tabHiddenSinceMs) : 0;
@@ -5998,13 +8003,25 @@ function animate() {
     syncDayNightHudBadge(false);
     const local = getLocalEntry();
     if (local) {
-      const inCourtyardNow = local.char.group.position.z > 33.2;
+      const inCourtyardNow = local.char.group.position.z > 31.8;
       if (scene.fog) {
-        scene.fog.density = inCourtyardNow ? 0.0032 : 0.0068;
+        scene.fog.density = inCourtyardNow || camDist > 15.0 ? 0.0018 : 0.0068;
       }
       if (local._wasInCourtyard !== inCourtyardNow) {
+        const hadPrev = local._wasInCourtyard !== undefined;
         local._wasInCourtyard = inCourtyardNow;
+        audio.setInCourtyard(inCourtyardNow);
         updateActionBarButtons();
+        if (hadPrev && hasJoined) {
+          if (inCourtyardNow) {
+            const noelTrack = audio.getCurrentNoelTrack();
+            showCenterToast(
+              `🎄 Bạn đã ra khuôn viên sân Nhà Thờ — Đang phát: ${noelTrack ? noelTrack.title : 'Danh sách Nhạc Noel Giáng Sinh'}`
+            );
+          } else {
+            showCenterToast('⛪ Bạn đã bước vào trong Đại Thánh Đường');
+          }
+        }
       }
     }
   }
@@ -6050,5 +8067,143 @@ function animate() {
   updateProjectedOverlays(performance.now());
 }
 
-handleResize();
-animate();
+function collectAllSceneTextures() {
+  const uniqueTextures = new Set();
+  if (cathedral && cathedral.textures) {
+    for (const tex of Object.values(cathedral.textures)) {
+      if (tex && tex.isTexture) uniqueTextures.add(tex);
+    }
+  }
+  if (cathedral && cathedral.donationBoards) {
+    for (const board of Object.values(cathedral.donationBoards)) {
+      if (board && board.texture && board.texture.isTexture) uniqueTextures.add(board.texture);
+    }
+  }
+  if (cathedral && Array.isArray(cathedral.communityHallFrames)) {
+    for (const frame of cathedral.communityHallFrames) {
+      if (frame && frame.texture && frame.texture.isTexture) uniqueTextures.add(frame.texture);
+    }
+  }
+  if (cathedral && cathedral.confessionalBooth && cathedral.confessionalBooth.signTexture) {
+    uniqueTextures.add(cathedral.confessionalBooth.signTexture);
+  }
+  scene.traverse((obj) => {
+    if (!obj || !obj.material) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const m of mats) {
+      if (!m) continue;
+      if (m.map && m.map.isTexture) uniqueTextures.add(m.map);
+      if (m.emissiveMap && m.emissiveMap.isTexture) uniqueTextures.add(m.emissiveMap);
+      if (m.alphaMap && m.alphaMap.isTexture) uniqueTextures.add(m.alphaMap);
+    }
+  });
+  return Array.from(uniqueTextures);
+}
+
+async function prewarmGpuSceneAndTexturesAsync() {
+  const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
+  try {
+    // 1. Pre-upload textures in small batches of 5 per frame so WebGL texImage2D never stalls a frame
+    if (typeof renderer.initTexture === 'function') {
+      const allTextures = collectAllSceneTextures();
+      const batchSize = 5;
+      for (let i = 0; i < allTextures.length; i += batchSize) {
+        const end = Math.min(allTextures.length, i + batchSize);
+        for (let j = i; j < end; j++) {
+          renderer.initTexture(allTextures[j]);
+        }
+        const pct = 84 + Math.round((end / Math.max(1, allTextures.length)) * 8);
+        setTabSyncProgress(pct);
+        await nextFrame();
+      }
+    }
+
+    // 2. Compile all scene materials & shaders in an isolated frame (prefer compileAsync if available)
+    setTabSyncProgress(94);
+    await nextFrame();
+    if (typeof renderer.compileAsync === 'function') {
+      await renderer.compileAsync(scene, camera);
+    } else if (typeof renderer.compile === 'function') {
+      renderer.compile(scene, camera);
+    }
+    await nextFrame();
+
+    // 3. Render 1 warm-up frame looking across the Exterior Courtyard, Hang Đá Bêlem & Nhà Sinh Hoạt Giáo Xứ
+    setTabSyncProgress(97);
+    const savedPos = camera.position.clone();
+    const savedQuat = camera.quaternion.clone();
+    camera.position.set(0, 6.2, 62);
+    camera.lookAt(-6, 3.4, 42);
+    camera.updateMatrixWorld();
+    renderer.render(scene, camera);
+    await nextFrame();
+
+    // 4. Restore and render clean Interior Sanctuary overview frame
+    camera.position.copy(savedPos);
+    camera.quaternion.copy(savedQuat);
+    camera.updateMatrixWorld();
+    snapSceneAndRenderCleanFrame();
+    setTabSyncProgress(100);
+  } catch (_err) {
+    snapSceneAndRenderCleanFrame();
+    setTabSyncProgress(100);
+  }
+}
+
+async function runSmoothInitialBoot() {
+  const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
+
+  showTabSyncOverlay(
+    'Đang mở cửa Đại Thánh Đường...',
+    'Đang thắp nến bàn thờ, nạp kính màu & khuôn viên Giáo Xứ...',
+    { progressPct: 8 }
+  );
+
+  // Let the browser paint Frame 0 of the Sacred Cathedral Loading Curtain before building 3D geometry
+  await nextFrame();
+  await nextFrame();
+
+  // Build 26 procedural textures + 20 3D cathedral architectural sections across 60fps time-sliced frames
+  await cathedral.buildAsync((pct, subLabel) => {
+    if (tabSyncSubtextEl && subLabel) tabSyncSubtextEl.textContent = subLabel;
+    setTabSyncProgress(pct);
+  });
+
+  handleResize();
+  await nextFrame();
+
+  // Wait briefly (up to 350ms) if the initial `church:init` socket snapshot hasn't arrived yet
+  if (!initialInitReceived) {
+    await Promise.race([
+      initialInitPromise,
+      new Promise((r) => setTimeout(r, 350))
+    ]);
+  }
+
+  if (pendingInitialSnapshot) {
+    const snap = pendingInitialSnapshot;
+    pendingInitialSnapshot = null;
+    applyRoomSnapshot(snap, { isTabResync: false });
+    await nextFrame();
+  }
+
+  showTabSyncOverlay(
+    'Đang ngân chuông & chuẩn bị Cung Thánh...',
+    'Đang đồng bộ giáo dân, Bảng Công Đức & Nhà Sinh Hoạt Giáo Xứ...',
+    { progressPct: 84 }
+  );
+  await nextFrame();
+
+  await prewarmGpuSceneAndTexturesAsync();
+
+  // Wait 2 clean animation frames so the GPU command buffer is 100% idle before starting the fade-out
+  await nextFrame();
+  await nextFrame();
+
+  isInitialBooting = false;
+  clock.getDelta();
+  animate();
+  hideTabSyncOverlaySmooth();
+}
+
+runSmoothInitialBoot();

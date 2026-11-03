@@ -89,7 +89,6 @@ const CHAT_ADMIRE_LINES = [
   'Ghé qua Đền Đức Mẹ và Đền Thánh Giuse thắp nén hương lòng thấy ấm áp lạ thường 🕯️',
   'Không gian Đại Thánh Đường rộng rãi, thoáng đãng và bình yên quá 🙏',
   'Mỗi lần ghé Nhà Thờ Bình An nghe tiếng chuông ngân là thấy vơi hết mệt mỏi.',
-  'Nhìn Bảng Vàng Công Ích ngay quảng trường trung tâm thấy ấm lòng vì sự sẻ chia của cộng đoàn 💛',
   'Hang Đá Bêlem bên ngoài sân nhà thờ trang trí đèn nháy lung linh và ấm áp quá 🌟✨',
   'Đứng trước Hang Đá Bêlem ngắm Chúa Hài Đồng, Đức Mẹ và Thánh Giuse thấy bình an lạ thường 🙏🌟'
 ];
@@ -343,32 +342,10 @@ function createAiParishionerDirector({
 
     bot.messagesCount = (bot.messagesCount || 0) + 1;
 
-    if (hasConnectedViewers() && typeof saveWebChatMessage === 'function') {
-      try {
-        const saved = await Promise.resolve(
-          saveWebChatMessage({
-            playerId: bot.playerId,
-            nickname: bot.nickname,
-            gender: bot.gender,
-            outfitId: bot.outfitId,
-            message: cleanMsg,
-            msgType: 'chat',
-            createdAt: now
-          })
-        );
-        if (saved) {
-          io.emit('church:chatMessage', saved);
-          if (typeof pushRecentEvent === 'function') {
-            pushRecentEvent('chat', `💬 ${bot.nickname} [AI]: "${cleanMsg}"`);
-          }
-          broadcastOnlineStats({ adminOnly: true });
-          return;
-        }
-      } catch (_e) {}
-    }
-
+    // Emit AI ambiance chat ONLY to 3D cathedral viewers in memory.
+    // Never persist AI bot messages to PostgreSQL/Redis or pollute Admin monitoring logs.
     if (hasConnectedViewers()) {
-      io.emit('church:chatMessage', {
+      io.to('cathedral_viewers').emit('church:chatMessage', {
         id: `bot_${now}_${Math.random().toString(36).slice(2, 6)}`,
         playerId: bot.playerId,
         nickname: bot.nickname,
@@ -376,9 +353,9 @@ function createAiParishionerDirector({
         outfitId: bot.outfitId,
         message: cleanMsg,
         msgType: 'chat',
+        isBot: true,
         createdAt: now
       });
-      broadcastOnlineStats({ adminOnly: true });
     }
   }
 
@@ -402,7 +379,6 @@ function createAiParishionerDirector({
       }
     }
     state.nextCandleCursor = (state.nextCandleCursor + 1) % totalCandles;
-    state.totalCandlesLit += 1;
     bot.candlesLitCount = (bot.candlesLitCount || 0) + 1;
     bot.holdingCandle = true;
 
@@ -415,6 +391,7 @@ function createAiParishionerDirector({
       index: chosenIdx,
       litBy: bot.nickname,
       playerId: bot.playerId,
+      isBot: true,
       litAt: now
     };
     state.candles[chosenIdx] = candleObj;
@@ -422,49 +399,30 @@ function createAiParishionerDirector({
     const note = pickAntiRepeat(CANDLE_PRAYER_NOTES, recentCandleNotes, 6);
     const chatNote = `🕯️ Đã thắp nến cầu nguyện: "${note}"`;
 
-    let savedChat = null;
-    if (hasConnectedViewers() && typeof saveWebChatMessage === 'function') {
-      try {
-        savedChat = await Promise.resolve(
-          saveWebChatMessage({
-            playerId: bot.playerId,
-            nickname: bot.nickname,
-            gender: bot.gender,
-            outfitId: bot.outfitId,
-            message: chatNote,
-            msgType: 'candle',
-            createdAt: now
-          })
-        );
-      } catch (_e) {}
-    }
-
-    if (!savedChat) {
-      savedChat = {
-        id: `bot_candle_${now}`,
-        playerId: bot.playerId,
-        nickname: bot.nickname,
-        gender: bot.gender,
-        outfitId: bot.outfitId,
-        message: chatNote,
-        msgType: 'candle',
-        createdAt: now
-      };
-    }
-
-    io.emit('church:candleLit', {
-      candle: candleObj,
+    const botCandleChat = {
+      id: `bot_candle_${now}`,
       playerId: bot.playerId,
       nickname: bot.nickname,
       gender: bot.gender,
-      totalCandlesLit: state.totalCandlesLit,
-      chat: savedChat
-    });
+      outfitId: bot.outfitId,
+      message: chatNote,
+      msgType: 'candle',
+      isBot: true,
+      createdAt: now
+    };
 
-    if (typeof pushRecentEvent === 'function') {
-      pushRecentEvent('candle', `🕯️ ${bot.nickname} [AI] vừa thắp nến cầu nguyện (ô #${chosenIdx + 1})`);
+    // Emit AI candle visual only to 3D viewers; do not save to PostgreSQL or increment Admin real user candle stats.
+    if (hasConnectedViewers()) {
+      io.to('cathedral_viewers').emit('church:candleLit', {
+        candle: candleObj,
+        playerId: bot.playerId,
+        nickname: bot.nickname,
+        gender: bot.gender,
+        isBot: true,
+        totalCandlesLit: state.totalCandlesLit,
+        chat: botCandleChat
+      });
     }
-    broadcastOnlineStats({ adminOnly: true });
   }
 
   // ==========================================================================
@@ -919,14 +877,7 @@ function createAiParishionerDirector({
       });
     }
 
-    if (state.settings.donationEnabled !== false && ctrl.lastTaskType !== 'admire_board') {
-      choices.push({
-        weight: 11,
-        task: { type: 'admire_board', side: Math.random() < 0.5 ? -1 : 1 }
-      });
-    }
-
-    if (ctrl.lastTaskType !== 'pray_standing') {
+        if (ctrl.lastTaskType !== 'pray_standing') {
       choices.push({
         weight: 13,
         task: { type: 'pray_standing' }

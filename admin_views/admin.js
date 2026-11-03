@@ -27,6 +27,12 @@
   const statTotalOnline = document.getElementById('stat-total-online');
   const statCandles = document.getElementById('stat-candles');
   const playersTbody = document.getElementById('players-tbody');
+  const btnPlayersFilterReal = document.getElementById('btn-players-filter-real');
+  const btnPlayersFilterBots = document.getElementById('btn-players-filter-bots');
+  const playersTabRealCount = document.getElementById('players-tab-real-count');
+  const playersTabBotCount = document.getElementById('players-tab-bot-count');
+  let playersFilterMode = 'real'; // 'real' (default: only real human users) | 'bots' (separate AI view)
+  let lastOnlinePlayersSnapshot = null;
 
   const inpBroadcast = document.getElementById('inp-broadcast');
   const btnSendBroadcast = document.getElementById('btn-send-broadcast');
@@ -40,6 +46,8 @@
 
   const cfgChurchTitle = document.getElementById('cfg-church-title');
   const cfgWelcomeNotice = document.getElementById('cfg-welcome-notice');
+  const cfgTimeOverrideMode = document.getElementById('cfg-time-override-mode');
+  const adminTimeModeBtns = Array.from(document.querySelectorAll('[data-admin-time-mode]'));
   const cfgMusicMode = document.getElementById('cfg-music-mode');
   const cfgCurrentTrack = document.getElementById('cfg-current-track');
   const btnAdminPrevTrack = document.getElementById('btn-admin-prev-track');
@@ -88,6 +96,8 @@
   const btnChatRefresh = document.getElementById('btn-chat-refresh');
   const btnClearChats = document.getElementById('btn-clear-chats');
   const chatsTbody = document.getElementById('chats-tbody');
+  const chatShownCountEl = document.getElementById('chat-shown-count');
+  const chatTotalCountEl = document.getElementById('chat-total-count');
 
   // Two-Sided Honor Boards & Bank Transfer / QR Donation Elements
   let currentSettingsCache = {};
@@ -131,6 +141,18 @@
   const btnClearPendingDon = document.getElementById('btn-clear-pending-don');
   const btnClearAllDon = document.getElementById('btn-clear-all-don');
   const donationsTbody = document.getElementById('donations-tbody');
+
+  // Parish Community Hall — Good Deeds Photo + Story Elements
+  const statPendingDeedsChip = document.getElementById('stat-pending-deeds-chip');
+  const statPendingDeeds = document.getElementById('stat-pending-deeds');
+  const gdStatApproved = document.getElementById('gd-stat-approved');
+  const gdStatPendingInline = document.getElementById('gd-stat-pending-inline');
+  const selGdFilter = document.getElementById('sel-gd-filter');
+  const inpGdSearch = document.getElementById('inp-gd-search');
+  const btnGdRefresh = document.getElementById('btn-gd-refresh');
+  const btnClearPendingGd = document.getElementById('btn-clear-pending-gd');
+  const btnClearAllGd = document.getElementById('btn-clear-all-gd');
+  const goodDeedsTbody = document.getElementById('good-deeds-tbody');
 
   // Confessional Booth Admin Monitor & Confession Logs Elements
   const cfStatTotal = document.getElementById('cf-stat-total');
@@ -249,34 +271,64 @@
   function renderOnlinePlayers(
     players = [],
     realCount = 0,
-    totalCandles = 4,
+    totalCandles = 0,
     maxRealPlayers = 100,
     waitingQueueCount = 0
   ) {
-    statRealOnline.textContent = String(realCount);
+    lastOnlinePlayersSnapshot = {
+      players,
+      realCount,
+      totalCandles,
+      maxRealPlayers,
+      waitingQueueCount
+    };
+
+    const realPlayers = players.filter(
+      (p) => p && !p.isBot && !/^(bot_|npc_)/i.test(String(p.playerId || ''))
+    );
+    const botPlayers = players.filter(
+      (p) => p && (p.isBot || /^(bot_|npc_)/i.test(String(p.playerId || '')))
+    );
+
+    statRealOnline.textContent = String(realCount ?? realPlayers.length);
     if (statMaxOnline) statMaxOnline.textContent = String(maxRealPlayers || 100);
     if (statQueueOnline) statQueueOnline.textContent = String(waitingQueueCount || 0);
-    statTotalOnline.textContent = String(players.length);
-    statCandles.textContent = String(totalCandles);
+    statTotalOnline.textContent = String(botPlayers.length);
+    statCandles.textContent = String(totalCandles || 0);
+
+    if (playersTabRealCount) playersTabRealCount.textContent = String(realPlayers.length);
+    if (playersTabBotCount) playersTabBotCount.textContent = String(botPlayers.length);
+
+    if (btnPlayersFilterReal && btnPlayersFilterBots) {
+      const showingReal = playersFilterMode !== 'bots';
+      btnPlayersFilterReal.className = showingReal ? 'btn-gold btn-sm' : 'btn-outline btn-sm';
+      btnPlayersFilterBots.className = !showingReal ? 'btn-gold btn-sm' : 'btn-outline btn-sm';
+    }
 
     syncTrafficLiveFromOnlineStats(
-      realCount,
+      realCount ?? realPlayers.length,
       waitingQueueCount || 0,
       players.length,
       maxRealPlayers || 100
     );
 
-    if (!players.length) {
-      playersTbody.innerHTML = '<tr><td colspan="5" class="empty-cell">Chưa có người dùng trực tuyến</td></tr>';
+    const visibleList = playersFilterMode === 'bots' ? botPlayers : realPlayers;
+
+    if (!visibleList.length) {
+      const emptyMsg =
+        playersFilterMode === 'bots'
+          ? 'Hiện không có Giáo dân AI nền nào đang hoạt động'
+          : 'Chưa có người dùng thật trực tuyến trong nhà thờ';
+      playersTbody.innerHTML = `<tr><td colspan="5" class="empty-cell">${emptyMsg}</td></tr>`;
       return;
     }
 
-    playersTbody.innerHTML = players
+    playersTbody.innerHTML = visibleList
       .map((p) => {
         const gIcon = p.gender === 'female' ? '👩 Nữ' : '👨 Nam';
-        const botTag = p.isBot ? ' <small style="color:#c8b08c">[AI]</small>' : '';
+        const botTag = p.isBot ? ' <small style="color:#c8b08c">[AI nền]</small>' : '';
         const kickBtn = p.isBot
-          ? '—'
+          ? '<small style="color:#a89272">Tự động</small>'
           : `<button type="button" class="btn-danger btn-sm" data-kick-id="${escapeHtml(p.playerId)}">Mời ra</button>`;
         return `
           <tr>
@@ -289,6 +341,26 @@
         `;
       })
       .join('');
+  }
+
+  function setPlayersFilterMode(mode = 'real') {
+    playersFilterMode = mode === 'bots' ? 'bots' : 'real';
+    if (lastOnlinePlayersSnapshot) {
+      renderOnlinePlayers(
+        lastOnlinePlayersSnapshot.players,
+        lastOnlinePlayersSnapshot.realCount,
+        lastOnlinePlayersSnapshot.totalCandles,
+        lastOnlinePlayersSnapshot.maxRealPlayers,
+        lastOnlinePlayersSnapshot.waitingQueueCount
+      );
+    }
+  }
+
+  if (btnPlayersFilterReal) {
+    btnPlayersFilterReal.addEventListener('click', () => setPlayersFilterMode('real'));
+  }
+  if (btnPlayersFilterBots) {
+    btnPlayersFilterBots.addEventListener('click', () => setPlayersFilterMode('bots'));
   }
 
   playersTbody.addEventListener('click', (e) => {
@@ -571,6 +643,16 @@
     currentSettingsCache = { ...currentSettingsCache, ...s };
     cfgChurchTitle.value = s.churchTitle || 'NHÀ THỜ BÌNH AN';
     cfgWelcomeNotice.value = s.welcomeNotice || '';
+    const activeTimeMode = ['auto', 'day', 'sunset', 'night'].includes(s.timeOverrideMode)
+      ? s.timeOverrideMode
+      : 'auto';
+    if (cfgTimeOverrideMode) {
+      cfgTimeOverrideMode.value = activeTimeMode;
+    }
+    adminTimeModeBtns.forEach((btn) => {
+      const m = btn.getAttribute('data-admin-time-mode');
+      btn.className = m === activeTimeMode ? 'btn-gold btn-sm' : 'btn-outline btn-sm';
+    });
     cfgMusicMode.value = s.musicMode || 'mp3';
     if (s.currentTrackFile && currentTracks.length) {
       renderTrackOptions(currentTracks, s.currentTrackFile);
@@ -655,6 +737,7 @@
     const payload = {
       churchTitle: cfgChurchTitle.value.trim(),
       welcomeNotice: cfgWelcomeNotice.value.trim(),
+      timeOverrideMode: cfgTimeOverrideMode ? cfgTimeOverrideMode.value : 'auto',
       musicMode: cfgMusicMode.value,
       currentTrackFile: cfgCurrentTrack.value,
       musicVolume: Number(cfgMusicVol.value),
@@ -716,6 +799,16 @@
   }
   cfgCurrentTrack.addEventListener('change', () => saveAllSettings(btnSaveSettings));
   cfgMusicMode.addEventListener('change', () => saveAllSettings(btnSaveSettings));
+  if (cfgTimeOverrideMode) {
+    cfgTimeOverrideMode.addEventListener('change', () => saveAllSettings(btnSaveSettings));
+  }
+  adminTimeModeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-admin-time-mode') || 'auto';
+      if (cfgTimeOverrideMode) cfgTimeOverrideMode.value = mode;
+      saveAllSettings(btn);
+    });
+  });
   cfgAmbientBots.addEventListener('change', () => saveAllSettings(btnSaveSettings));
 
   // Smart Mass Schedule Builder Interactions
@@ -957,9 +1050,15 @@
     }
   }, 1000);
 
+  const btnRingTowerBell = document.getElementById('btn-ring-tower-bell');
   btnMassStart.addEventListener('click', () => emitAdmin('admin:startMass'));
   btnMassNext.addEventListener('click', () => emitAdmin('admin:nextMassStep'));
   btnMassCountdown.addEventListener('click', () => emitAdmin('admin:scheduleMassCountdown', { seconds: 60 }));
+  if (btnRingTowerBell) {
+    btnRingTowerBell.addEventListener('click', () => {
+      emitAdmin('admin:ringTowerBell', {}, () => {});
+    });
+  }
   btnMassStop.addEventListener('click', () => emitAdmin('admin:stopMass'));
 
   // Upload MP3 (CSRF-protected Admin API)
@@ -990,17 +1089,28 @@
     inpUploadMusic.value = '';
   });
 
-  // SQLite Chat History (Authenticated Admin API)
+  // PostgreSQL Chat History (Authenticated Admin API — Strictly Real Users & Official System Notices)
   async function loadChatsTable() {
     const q = inpChatSearch.value.trim();
     try {
       const res = await adminFetch(`/api/chats?limit=80&q=${encodeURIComponent(q)}`);
       const data = await res.json();
-      if (!data.ok || !Array.isArray(data.rows) || !data.rows.length) {
-        chatsTbody.innerHTML = '<tr><td colspan="4" class="empty-cell">Không có tin nhắn nào</td></tr>';
+      const rawRows = data && data.ok && Array.isArray(data.rows) ? data.rows : [];
+      const realRows = rawRows.filter(
+        (r) => r && !/^(bot_|npc_)/i.test(String(r.player_id || r.playerId || ''))
+      );
+      if (chatShownCountEl) chatShownCountEl.textContent = String(realRows.length);
+      if (chatTotalCountEl) {
+        chatTotalCountEl.textContent = String(
+          Math.max(realRows.length, Number(data && data.total) || 0)
+        );
+      }
+      if (!realRows.length) {
+        chatsTbody.innerHTML =
+          '<tr><td colspan="4" class="empty-cell">Chưa có tin nhắn hay lời cầu nguyện nào từ người dùng thật</td></tr>';
         return;
       }
-      chatsTbody.innerHTML = data.rows
+      chatsTbody.innerHTML = realRows
         .map((r) => {
           const t = new Date(r.created_at).toLocaleString('vi-VN', { hour12: false });
           const icon = r.msg_type === 'system' ? '⛪' : r.gender === 'female' ? '👩' : '👨';
@@ -1262,6 +1372,138 @@
     });
   }
 
+  // ==========================================================================
+  // PARISH COMMUNITY HALL — GOOD DEEDS PHOTO + STORY ADMIN MANAGEMENT
+  // ==========================================================================
+  function updateGoodDeedsStatsBadges({ pendingCount, approvedCount } = {}) {
+    if (pendingCount !== undefined) {
+      const p = Math.max(0, Number(pendingCount) || 0);
+      if (statPendingDeeds) statPendingDeeds.textContent = String(p);
+      if (gdStatPendingInline) gdStatPendingInline.textContent = String(p);
+      if (statPendingDeedsChip) statPendingDeedsChip.classList.toggle('has-pending', p > 0);
+    }
+    if (approvedCount !== undefined && gdStatApproved) {
+      gdStatApproved.textContent = String(Math.max(0, Number(approvedCount) || 0));
+    }
+  }
+
+  async function loadGoodDeedsTable() {
+    if (!goodDeedsTbody) return;
+    const status = (selGdFilter && selGdFilter.value) || 'all';
+    const q = (inpGdSearch && inpGdSearch.value.trim()) || '';
+    try {
+      const res = await adminFetch(
+        `/api/good-deeds?limit=150&status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}`
+      );
+      const data = await res.json();
+      if (!data || !data.ok) return;
+
+      updateGoodDeedsStatsBadges({
+        pendingCount: data.pendingCount,
+        approvedCount: data.approvedCount
+      });
+
+      const rows = Array.isArray(data.rows) ? data.rows : [];
+      if (!rows.length) {
+        goodDeedsTbody.innerHTML =
+          '<tr><td colspan="6" class="empty-cell">Chưa có bài chia sẻ Ảnh Việc Tốt nào khớp bộ lọc</td></tr>';
+        return;
+      }
+
+      goodDeedsTbody.innerHTML = rows
+        .map((r) => {
+          const t = new Date(r.createdAt || Date.now()).toLocaleString('vi-VN', { hour12: false });
+          const isPending = r.status !== 'approved';
+          const statusBadge = isPending
+            ? '<span class="status-pill is-pending">⏳ Chờ duyệt</span>'
+            : '<span class="status-pill is-approved">✅ Đã treo tường</span>';
+          const approveBtn = isPending
+            ? `<button type="button" class="btn-success" data-approve-gd-id="${Number(r.id)}">✓ Duyệt lên tường</button>`
+            : '';
+          const imgUrl = r.imageUrl || `/api/good-deeds/image/${encodeURIComponent(r.imageFile || '')}`;
+          const ipShort = r.ipHash ? String(r.ipHash).slice(0, 10) : '—';
+
+          return `
+            <tr>
+              <td style="white-space:nowrap;color:#c8b08c">${escapeHtml(t)}</td>
+              <td>
+                <a href="${escapeHtml(imgUrl)}" target="_blank" rel="noopener noreferrer" class="gd-thumb-link" title="Bấm để xem ảnh gốc kích thước lớn">
+                  <img src="${escapeHtml(imgUrl)}" alt="Ảnh Việc Tốt" class="gd-thumb-img" loading="lazy" />
+                </a>
+              </td>
+              <td>
+                <b>${escapeHtml(r.authorName)}</b>
+                <div><span class="gd-ip-badge" title="Mã băm IP (giới hạn 1 bài/IP)">IP#${escapeHtml(ipShort)}</span></div>
+              </td>
+              <td class="gd-story-cell">“${escapeHtml(r.story)}”</td>
+              <td>${statusBadge}</td>
+              <td style="white-space:nowrap">
+                <div style="display:flex;gap:6px;align-items:center">
+                  ${approveBtn}
+                  <button type="button" class="btn-danger btn-sm" data-delete-gd-id="${Number(r.id)}" title="Xóa bài & giải phóng lượt IP này">✕</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    } catch (_e) {}
+  }
+
+  if (goodDeedsTbody) {
+    goodDeedsTbody.addEventListener('click', async (e) => {
+      const approveBtn = e.target.closest('[data-approve-gd-id]');
+      if (approveBtn) {
+        const id = Number(approveBtn.getAttribute('data-approve-gd-id'));
+        if (!id) return;
+        approveBtn.disabled = true;
+        approveBtn.textContent = '...';
+        try {
+          await adminFetch(`/api/good-deeds/${id}/approve`, { method: 'POST' });
+          await loadGoodDeedsTable();
+        } catch (_e) {
+          approveBtn.disabled = false;
+          approveBtn.textContent = '✓ Duyệt lên tường';
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-delete-gd-id]');
+      if (delBtn) {
+        const id = Number(delBtn.getAttribute('data-delete-gd-id'));
+        if (!id) return;
+        if (!confirm('Xóa bài Ảnh Việc Tốt này (đồng thời xóa file ảnh và mở lại lượt gửi cho IP đó)?')) return;
+        await adminFetch(`/api/good-deeds/${id}`, { method: 'DELETE' });
+        await loadGoodDeedsTable();
+      }
+    });
+  }
+
+  if (btnGdRefresh) btnGdRefresh.addEventListener('click', loadGoodDeedsTable);
+  if (selGdFilter) selGdFilter.addEventListener('change', loadGoodDeedsTable);
+  if (inpGdSearch) {
+    inpGdSearch.addEventListener('input', () => {
+      clearTimeout(window.__gdSearchTimer);
+      window.__gdSearchTimer = setTimeout(loadGoodDeedsTable, 250);
+    });
+  }
+
+  if (btnClearPendingGd) {
+    btnClearPendingGd.addEventListener('click', async () => {
+      if (!confirm('Xóa toàn bộ các bài Ảnh Việc Tốt đang ở trạng thái "Chờ duyệt"?')) return;
+      await adminFetch('/api/good-deeds/clear?mode=pending', { method: 'POST' });
+      loadGoodDeedsTable();
+    });
+  }
+
+  if (btnClearAllGd) {
+    btnClearAllGd.addEventListener('click', async () => {
+      if (!confirm('CẢNH BÁO: Xóa TOÀN BỘ Ảnh & Câu Chuyện Việc Tốt trên tường Nhà Sinh Hoạt? Thao tác này không thể hoàn tác.')) return;
+      await adminFetch('/api/good-deeds/clear?mode=all', { method: 'POST' });
+      loadGoodDeedsTable();
+    });
+  }
+
   // Logout
   btnLogout.addEventListener('click', async () => {
     if (!confirm('Bạn có chắc muốn đăng xuất khỏi Bảng Điều Khiển Admin?')) return;
@@ -1372,10 +1614,12 @@
   let chatsReloadTimer = null;
   let donationsReloadTimer = null;
   let confessionsReloadTimer = null;
+  let goodDeedsReloadTimer = null;
   const pendingHiddenReloads = {
     chats: false,
     donations: false,
     confessions: false,
+    goodDeeds: false,
     health: false,
     traffic: false
   };
@@ -1414,6 +1658,22 @@
     }, delayMs);
   }
 
+  function scheduleLoadGoodDeedsTable(delayMs = 800) {
+    if (document.hidden) {
+      pendingHiddenReloads.goodDeeds = true;
+      return;
+    }
+    if (goodDeedsReloadTimer) return;
+    goodDeedsReloadTimer = setTimeout(() => {
+      goodDeedsReloadTimer = null;
+      if (document.hidden) {
+        pendingHiddenReloads.goodDeeds = true;
+        return;
+      }
+      loadGoodDeedsTable();
+    }, delayMs);
+  }
+
   function scheduleLoadConfessionsTable(delayMs = 800) {
     if (document.hidden) {
       pendingHiddenReloads.confessions = true;
@@ -1439,6 +1699,10 @@
     if (pendingHiddenReloads.donations) {
       pendingHiddenReloads.donations = false;
       loadDonationsTable();
+    }
+    if (pendingHiddenReloads.goodDeeds) {
+      pendingHiddenReloads.goodDeeds = false;
+      loadGoodDeedsTable();
     }
     if (pendingHiddenReloads.confessions) {
       pendingHiddenReloads.confessions = false;
@@ -1475,7 +1739,7 @@
       renderOnlinePlayers(
         snap.players || [],
         snap.realOnlineCount || 0,
-        snap.totalCandlesLit || 4,
+        snap.totalCandlesLit || 0,
         snap.maxRealPlayers || (snap.settings && snap.settings.maxRealPlayers) || 100,
         snap.waitingQueueCount || 0
       );
@@ -1483,13 +1747,20 @@
       if (snap.pendingDonationsCount !== undefined) {
         updateDonationStatsBadges({ pendingCount: snap.pendingDonationsCount });
       }
+      if (snap.pendingGoodDeedsCount !== undefined) {
+        updateGoodDeedsStatsBadges({ pendingCount: snap.pendingGoodDeedsCount });
+      }
       if (snap.confessionalAdminLive) {
         renderConfessionalLiveState(snap.confessionalAdminLive);
       }
       loadChatsTable();
       loadDonationsTable();
+      loadGoodDeedsTable();
       loadConfessionsTable();
-      loadTrafficChart();
+      if (activeAdminTab === 'monitoring') {
+        loadTrafficChart();
+        loadSecurityLogsTable();
+      }
     });
 
     socket.on('church:settingsUpdated', (s) => {
@@ -1508,6 +1779,16 @@
       scheduleLoadDonationsTable();
     });
 
+    socket.on('admin:goodDeedPending', ({ pendingCount } = {}) => {
+      updateGoodDeedsStatsBadges({ pendingCount });
+      scheduleLoadGoodDeedsTable();
+    });
+
+    socket.on('admin:goodDeedsUpdated', (stats = {}) => {
+      updateGoodDeedsStatsBadges(stats);
+      scheduleLoadGoodDeedsTable();
+    });
+
     socket.on('church:trackChanged', ({ filename } = {}) => {
       if (filename) cfgCurrentTrack.value = filename;
     });
@@ -1518,7 +1799,7 @@
         renderOnlinePlayers(
           players || [],
           realOnlineCount || 0,
-          totalCandlesLit || 4,
+          totalCandlesLit || 0,
           maxRealPlayers || currentSettingsCache.maxRealPlayers || 100,
           waitingQueueCount || 0
         );
@@ -1529,11 +1810,13 @@
       renderMassStatus(m);
     });
 
-    socket.on('church:chatMessage', () => {
+    socket.on('church:chatMessage', (msg) => {
+      if (msg && (msg.isBot || /^(bot_|npc_)/i.test(String(msg.playerId || '')))) return;
       if (!inpChatSearch.value.trim()) scheduleLoadChatsTable();
     });
 
-    socket.on('church:candleLit', () => {
+    socket.on('church:candleLit', (pkt) => {
+      if (pkt && (pkt.isBot || /^(bot_|npc_)/i.test(String(pkt.playerId || '')))) return;
       if (!inpChatSearch.value.trim()) scheduleLoadChatsTable();
     });
 
@@ -1554,7 +1837,18 @@
     });
 
     socket.on('admin:trafficJoin', () => {
-      handleLiveTrafficJoin();
+      if (activeAdminTab === 'monitoring') {
+        handleLiveTrafficJoin();
+      }
+    });
+
+    socket.on('admin:anomalyAlert', () => {
+      if (activeAdminTab === 'monitoring') {
+        scheduleLoadSecurityLogsTable(350);
+      } else {
+        unreadAnomaliesCount += 1;
+        updateAnomalyTabBadge();
+      }
     });
   }
 
@@ -1788,9 +2082,10 @@
       tkpiLiveReal.textContent = String(trafficLiveSnapshot.realOnline);
     }
     if (tkpiLiveSub) {
+      const botCount = Math.max(0, trafficLiveSnapshot.totalEntities - trafficLiveSnapshot.realOnline);
       tkpiLiveSub.textContent =
         `Sức chứa: ${trafficLiveSnapshot.realOnline}/${trafficLiveSnapshot.maxRealPlayers}` +
-        ` • Hàng chờ: ${trafficLiveSnapshot.waitingQueue} (${trafficLiveSnapshot.totalEntities} NV)`;
+        ` • Hàng chờ: ${trafficLiveSnapshot.waitingQueue} • AI nền: ${botCount}`;
     }
 
     if (!trafficTimelineData || !trafficTimelineData.summary) return;
@@ -1815,7 +2110,7 @@
       tkpiTotalJoins.textContent = String(s.totalJoins || 0);
     }
     if (tkpiJoinsSub) {
-      tkpiJoinsSub.textContent = `Đỉnh hàng chờ: ${s.peakQueue || 0} • Đỉnh cả AI: ${s.peakTotalEntities || 0}`;
+      tkpiJoinsSub.textContent = `Đỉnh hàng chờ: ${s.peakQueue || 0} (chỉ tính người thật)`;
     }
   }
 
@@ -1933,12 +2228,16 @@
         ? ` <small style="color:#c8b08c;font-weight:600">(TB ${pt.realAvg})</small>`
         : '';
 
+    const aiRowHtml = trafficVisibleSeries.totalPeak
+      ? `<div class="ttooltip-row"><span class="ttooltip-left"><span class="tseries-swatch swatch-total"></span>Tổng cả AI nền</span><span class="ttooltip-val">${Number(pt.totalPeak) || 0}</span></div>`
+      : '';
+
     trafficChartTooltip.innerHTML =
       `<div class="ttooltip-head">🕒 ${escapeHtml(headLabel)}</div>` +
       `<div class="ttooltip-row"><span class="ttooltip-left"><span class="tseries-swatch swatch-real"></span>Người thật (đỉnh)</span><span class="ttooltip-val">${Number(pt.realPeak) || 0}${avgExtra}</span></div>` +
       `<div class="ttooltip-row"><span class="ttooltip-left"><span class="tseries-swatch swatch-queue"></span>Hàng chờ sảnh</span><span class="ttooltip-val">${Number(pt.queuePeak) || 0}</span></div>` +
       `<div class="ttooltip-row"><span class="ttooltip-left"><span class="tseries-swatch swatch-joins"></span>Lượt vào mới</span><span class="ttooltip-val">+${Number(pt.joins) || 0}</span></div>` +
-      `<div class="ttooltip-row"><span class="ttooltip-left"><span class="tseries-swatch swatch-total"></span>Tổng cả AI</span><span class="ttooltip-val">${Number(pt.totalPeak) || 0}</span></div>`;
+      aiRowHtml;
 
     trafficChartTooltip.classList.remove('is-hidden');
 
@@ -2460,6 +2759,7 @@
         refreshInfraHealth();
       }, 25000);
       setInterval(() => {
+        if (activeAdminTab !== 'monitoring') return;
         if (document.hidden) {
           pendingHiddenReloads.traffic = true;
           return;
@@ -2469,6 +2769,203 @@
     } catch (_e) {
       redirectToLogin(true);
     }
+  }
+
+  // ==========================================================================
+  // WORKSPACE TABS (SETTINGS vs MONITORING — 100% LAZY LOADED)
+  // ==========================================================================
+  let activeAdminTab = 'settings';
+  let unreadAnomaliesCount = 0;
+  let hasLoadedMonitoringOnce = false;
+  const workspaceTabBtns = document.querySelectorAll('[data-admin-tab]');
+  const workspaceTabPanes = document.querySelectorAll('[data-tab-pane]');
+  const tabAnomalyBadge = document.getElementById('tab-anomaly-badge');
+
+  function updateAnomalyTabBadge() {
+    if (!tabAnomalyBadge) return;
+    if (unreadAnomaliesCount > 0 && activeAdminTab !== 'monitoring') {
+      tabAnomalyBadge.textContent = String(unreadAnomaliesCount);
+      tabAnomalyBadge.classList.remove('is-hidden');
+    } else {
+      tabAnomalyBadge.classList.add('is-hidden');
+    }
+  }
+
+  function switchAdminWorkspaceTab(targetTab) {
+    activeAdminTab = targetTab === 'monitoring' ? 'monitoring' : 'settings';
+    workspaceTabBtns.forEach((btn) => {
+      const isMatch = btn.getAttribute('data-admin-tab') === activeAdminTab;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+    });
+    workspaceTabPanes.forEach((pane) => {
+      const isMatch = pane.getAttribute('data-tab-pane') === activeAdminTab;
+      pane.classList.toggle('is-tab-hidden', !isMatch);
+    });
+
+    if (activeAdminTab === 'monitoring') {
+      unreadAnomaliesCount = 0;
+      updateAnomalyTabBadge();
+      if (!hasLoadedMonitoringOnce) {
+        hasLoadedMonitoringOnce = true;
+        loadTrafficChart();
+      } else {
+        setTimeout(() => drawTrafficChart(), 30);
+      }
+      loadSecurityLogsTable();
+    }
+  }
+
+  workspaceTabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      switchAdminWorkspaceTab(btn.getAttribute('data-admin-tab'));
+    });
+  });
+
+  // ==========================================================================
+  // REAL-TIME SERVER SECURITY LOGS & ANOMALY DETECTION MONITOR
+  // ==========================================================================
+  const secStatAnomalies = document.getElementById('sec-stat-anomalies');
+  const secStatCritical = document.getElementById('sec-stat-critical');
+  const secStatAuth = document.getElementById('sec-stat-auth');
+  const secStatRatelimit = document.getElementById('sec-stat-ratelimit');
+  const secStatRam = document.getElementById('sec-stat-ram');
+  const secStatLag = document.getElementById('sec-stat-lag');
+  const selSecMode = document.getElementById('sel-sec-mode');
+  const selSecLevel = document.getElementById('sel-sec-level');
+  const inpSecSearch = document.getElementById('inp-sec-search');
+  const btnSecRefresh = document.getElementById('btn-sec-refresh');
+  const btnSecExport = document.getElementById('btn-sec-export');
+  const btnSecClearAnomalies = document.getElementById('btn-sec-clear-anomalies');
+  const btnSecClearAll = document.getElementById('btn-sec-clear-all');
+  const btnSecTestAlert = document.getElementById('btn-sec-test-alert');
+  const securityLogsTbody = document.getElementById('security-logs-tbody');
+  let secLogsReloadTimer = null;
+
+  function scheduleLoadSecurityLogsTable(delayMs = 600) {
+    if (document.hidden) return;
+    if (secLogsReloadTimer) return;
+    secLogsReloadTimer = setTimeout(() => {
+      secLogsReloadTimer = null;
+      loadSecurityLogsTable();
+    }, delayMs);
+  }
+
+  function renderSecurityLevelBadge(rawLevel) {
+    const lvl = String(rawLevel || 'INFO').toUpperCase();
+    if (lvl === 'CRITICAL') {
+      return '<span class="badge-rejected" style="background:rgba(220,53,69,0.28);color:#ff9b9b;border:1px solid rgba(255,107,107,0.55)">🚨 CRITICAL</span>';
+    }
+    if (lvl === 'ERROR') {
+      return '<span class="badge-rejected">❌ ERROR</span>';
+    }
+    if (lvl === 'WARN') {
+      return '<span class="badge-pending">⚠️ WARN</span>';
+    }
+    return '<span class="badge-approved">📝 INFO</span>';
+  }
+
+  async function loadSecurityLogsTable() {
+    if (!securityLogsTbody) return;
+    try {
+      const mode = (selSecMode && selSecMode.value) || 'all';
+      const level = (selSecLevel && selSecLevel.value) || 'all';
+      const q = (inpSecSearch && inpSecSearch.value.trim()) || '';
+      if (btnSecExport) {
+        btnSecExport.href = `/api/admin/security-logs/export.csv?mode=${encodeURIComponent(mode)}`;
+      }
+      const url = `/api/admin/security-logs?mode=${encodeURIComponent(mode)}&level=${encodeURIComponent(level)}&q=${encodeURIComponent(q)}&limit=100`;
+      const res = await adminFetch(url);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data || !data.ok) return;
+
+      if (data.summary) {
+        if (secStatAnomalies) secStatAnomalies.textContent = String(data.summary.anomalies24hCount || 0);
+        if (secStatCritical) secStatCritical.textContent = String(data.summary.critical24hCount || 0);
+        if (secStatAuth) secStatAuth.textContent = String(data.summary.authBlocks24hCount || 0);
+        if (secStatRatelimit) secStatRatelimit.textContent = String(data.summary.rateLimits24hCount || 0);
+      }
+      if (data.runtime) {
+        if (secStatRam) secStatRam.textContent = `${data.runtime.rssMb || 0} MB`;
+        if (secStatLag) secStatLag.textContent = `${data.runtime.eventLoopLagMs || 0} ms`;
+      }
+
+      const rows = Array.isArray(data.rows) ? data.rows : [];
+      if (rows.length === 0) {
+        securityLogsTbody.innerHTML =
+          '<tr><td colspan="5" class="empty-cell">Không có cảnh báo hoặc nhật ký nào khớp bộ lọc</td></tr>';
+        return;
+      }
+
+      securityLogsTbody.innerHTML = rows
+        .map((r) => {
+          const d = new Date(Number(r.ts) || Date.now());
+          const t = d.toLocaleString('vi-VN', { hour12: false });
+          const badge = renderSecurityLevelBadge(r.severity || r.level);
+          const code = r.ruleId || r.event || r.category || 'event';
+          const cat = r.category || (r.ruleId ? 'anomaly' : 'system');
+          const ipActor = [
+            r.ip ? `<span style="color:#ffd27d">IP: ${escapeHtml(r.ip)}</span>` : '',
+            r.actor ? `<div style="font-size:11px;color:#b8c7dc">${escapeHtml(r.actor)}</div>` : ''
+          ]
+            .filter(Boolean)
+            .join('');
+          const detailText = r.title
+            ? `<b style="color:#ffe5a3">${escapeHtml(r.title)}</b> — ${escapeHtml(r.message || '')}`
+            : escapeHtml(r.message || '');
+
+          return `
+            <tr>
+              <td style="white-space:nowrap;color:#c8b08c">${escapeHtml(t)}</td>
+              <td style="white-space:nowrap">${badge}</td>
+              <td style="white-space:nowrap">
+                <b style="color:#f5deb3">${escapeHtml(code)}</b>
+                <div style="font-size:11px;color:#9aabbf">${escapeHtml(cat)}</div>
+              </td>
+              <td style="white-space:nowrap">${ipActor || '<span style="color:#778899">—</span>'}</td>
+              <td class="don-msg-cell">${detailText}</td>
+            </tr>
+          `;
+        })
+        .join('');
+    } catch (_e) {}
+  }
+
+  if (btnSecRefresh) btnSecRefresh.addEventListener('click', loadSecurityLogsTable);
+  if (selSecMode) selSecMode.addEventListener('change', loadSecurityLogsTable);
+  if (selSecLevel) selSecLevel.addEventListener('change', loadSecurityLogsTable);
+  if (inpSecSearch) {
+    inpSecSearch.addEventListener('input', () => {
+      clearTimeout(window.__secSearchTimer);
+      window.__secSearchTimer = setTimeout(loadSecurityLogsTable, 250);
+    });
+  }
+  if (btnSecClearAnomalies) {
+    btnSecClearAnomalies.addEventListener('click', async () => {
+      if (!confirm('Xóa toàn bộ danh sách Cảnh báo Bất thường hiện tại?')) return;
+      await adminFetch('/api/admin/security-logs/clear?mode=anomalies', { method: 'POST' });
+      loadSecurityLogsTable();
+    });
+  }
+  if (btnSecClearAll) {
+    btnSecClearAll.addEventListener('click', async () => {
+      if (!confirm('Xóa toàn bộ Nhật ký Bảo mật & Hệ thống (server.jsonl + anomalies.jsonl)?')) return;
+      await adminFetch('/api/admin/security-logs/clear?mode=all', { method: 'POST' });
+      loadSecurityLogsTable();
+    });
+  }
+  if (btnSecTestAlert) {
+    btnSecTestAlert.addEventListener('click', async () => {
+      btnSecTestAlert.disabled = true;
+      try {
+        await adminFetch('/api/admin/security-logs/test-alert', { method: 'POST' });
+        await loadSecurityLogsTable();
+      } catch (_e) {
+      } finally {
+        btnSecTestAlert.disabled = false;
+      }
+    });
   }
 
   bootstrapAdmin();

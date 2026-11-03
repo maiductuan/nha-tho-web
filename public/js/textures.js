@@ -558,11 +558,11 @@ export function renderHonorBoardCanvas(
   ctx.font = '600 19px "Be Vietnam Pro", "Segoe UI", sans-serif';
   ctx.fillText(clampCanvasText(ctx, subText, W - 120), W / 2, 147);
 
-  // Clear Purpose Note: church maintenance & charity
+  // Clear Purpose Note: server maintenance & author support
   ctx.fillStyle = '#ffd984';
   ctx.font = '600 17px "Be Vietnam Pro", "Segoe UI", sans-serif';
   ctx.fillText(
-    clampCanvasText(ctx, 'Chi phí sẽ duy trì Nhà Thờ • Nếu nhiều sẽ được làm từ thiện', W - 104),
+    clampCanvasText(ctx, 'Chi phí để duy trì server cho Nhà Thờ và ủng hộ tác giả', W - 104),
     W / 2,
     176
   );
@@ -704,7 +704,9 @@ export function createHonorBoardTexture(initialData = {}) {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
   return { canvas: c, texture: tex };
 }
 
@@ -886,7 +888,9 @@ export function createConfessionalSignTexture(initialData = {}) {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
   return { canvas: c, texture: tex };
 }
 
@@ -1051,6 +1055,7 @@ export function createRoseWindowTexture(paletteType = 'royal') {
   return tex;
 }
 
+
 // 13. Grand Inlaid Marble & Gold Crossing Compass Star Floor Medallion
 export function createCrossingMedallionTexture() {
   const c = document.createElement('canvas');
@@ -1134,6 +1139,7 @@ export function createCrossingMedallionTexture() {
   tex.anisotropy = 8;
   return tex;
 }
+
 
 // 14. Festive Gloria Excelsis Deo Ribbon Banner for Hang Đá Bêlem
 export function createNativityGloriaBannerTexture() {
@@ -1223,6 +1229,7 @@ export function createNativityGloriaBannerTexture() {
   return tex;
 }
 
+
 // 15. Engraved Stone & Gold Plaque for Hang Đá Bêlem
 export function createGrottoPlaqueTexture() {
   const c = document.createElement('canvas');
@@ -1256,4 +1263,843 @@ export function createGrottoPlaqueTexture() {
   tex.anisotropy = 8;
   return tex;
 }
+
+
+// 16. Ornate Gilded Front Plaque & Overhead Sign for Grotto Donation Box (Hòm Công Đức Hang Đá)
+export function createGrottoDonationBoxTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 640;
+  const ctx = c.getContext('2d');
+
+  // Deep royal crimson & mahogany background
+  const bg = ctx.createLinearGradient(0, 0, 0, 640);
+  bg.addColorStop(0, '#5a0e16');
+  bg.addColorStop(0.5, '#3b080e');
+  bg.addColorStop(1, '#220408');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(8, 8, 496, 624, 28);
+  ctx.fill();
+
+  // Warm golden radial glow in the center
+  const glow = ctx.createRadialGradient(256, 300, 24, 256, 300, 260);
+  glow.addColorStop(0, 'rgba(255, 220, 120, 0.30)');
+  glow.addColorStop(1, 'rgba(255, 180, 60, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.roundRect(8, 8, 496, 624, 28);
+  ctx.fill();
+
+  // Double ornate gold border
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#f5c862';
+  ctx.beginPath();
+  ctx.roundRect(14, 14, 484, 612, 24);
+  ctx.stroke();
+
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = 'rgba(255, 238, 186, 0.72)';
+  ctx.beginPath();
+  ctx.roundRect(26, 26, 460, 588, 18);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // Top Sacred Cross
+  ctx.fillStyle = '#ffe596';
+  ctx.font = '800 46px "Be Vietnam Pro", serif';
+  ctx.fillText('✟', 256, 74);
+
+  // Main Title
+  ctx.fillStyle = '#fff4c8';
+  ctx.font = '800 42px "Be Vietnam Pro", "Cinzel", serif';
+  ctx.fillText('HÒM CÔNG ĐỨC', 256, 138);
+
+  ctx.fillStyle = '#ffd678';
+  ctx.font = '700 22px "Be Vietnam Pro", sans-serif';
+  ctx.fillText('✦ HANG ĐÁ BÊLEM • BÁC ÁI ✦', 256, 184);
+
+  // Center Golden Medallion with Heart & Cross
+  ctx.beginPath();
+  ctx.arc(256, 312, 82, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(245, 196, 82, 0.18)';
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#ffd97a';
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(256, 312, 68, 0, Math.PI * 2);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#fff1bf';
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffe89e';
+  ctx.font = '700 68px "Be Vietnam Pro", sans-serif';
+  ctx.fillText('💛', 256, 316);
+
+  // Purpose lines
+  ctx.fillStyle = '#f8e3b8';
+  ctx.font = '600 20px "Be Vietnam Pro", sans-serif';
+  ctx.fillText('Chi phí duy trì server Nhà Thờ & ủng hộ tác giả', 256, 434);
+  ctx.fillStyle = '#ebd09a';
+  ctx.font = '500 18.5px "Be Vietnam Pro", sans-serif';
+  ctx.fillText('Ghi danh trang trọng trên Bảng Vàng', 256, 468);
+
+  // Bottom Call-to-Action Button Pill
+  ctx.fillStyle = '#e5a93c';
+  ctx.beginPath();
+  ctx.roundRect(44, 514, 424, 72, 36);
+  ctx.fill();
+
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#fff5cf';
+  ctx.beginPath();
+  ctx.roundRect(44, 514, 424, 72, 36);
+  ctx.stroke();
+
+  ctx.fillStyle = '#241004';
+  ctx.font = '800 25px "Be Vietnam Pro", sans-serif';
+  ctx.fillText('👆 BẤM ĐỂ CÔNG ĐỨC • QR', 256, 550);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+
+export function createGrottoDonationSignTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 176;
+  const ctx = c.getContext('2d');
+
+  const bg = ctx.createLinearGradient(0, 0, 512, 176);
+  bg.addColorStop(0, '#4a0c12');
+  bg.addColorStop(0.5, '#7a121c');
+  bg.addColorStop(1, '#4a0c12');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(6, 6, 500, 164, 28);
+  ctx.fill();
+
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#ffd978';
+  ctx.beginPath();
+  ctx.roundRect(10, 10, 492, 156, 24);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff5c8';
+  ctx.font = '800 33px "Be Vietnam Pro", "Cinzel", serif';
+  ctx.fillText('💛 HÒM CÔNG ĐỨC 💛', 256, 64);
+
+  ctx.fillStyle = '#ffd97d';
+  ctx.font = '700 22px "Be Vietnam Pro", sans-serif';
+  ctx.fillText('BẤM VÀO ĐỂ DÂNG LỄ • QUÉT MÃ QR', 256, 120);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+
+// 17. Seamless Cathedral Terracotta-Brick & Sandstone Masonry Wall Texture (Ốp Gạch Đá Nhà Thờ)
+export function createCathedralBrickWallTexture(repeatX = 6, repeatY = 5) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+
+  // Warm limestone mortar base
+  ctx.fillStyle = '#d8c3a5';
+  ctx.fillRect(0, 0, 512, 512);
+
+  const rows = 16;
+  const cols = 8;
+  const rowH = 512 / rows;
+  const colW = 512 / cols;
+  const mortar = 3.2;
+
+  // Deterministic pseudo-random for rich brick color variation (Notre-Dame terracotta + warm sandstone)
+  const palette = [
+    '#a8583b',
+    '#b56343',
+    '#9c4e33',
+    '#be6e4b',
+    '#ad5c3e',
+    '#c47852',
+    '#94482e',
+    '#b86847'
+  ];
+
+  for (let r = 0; r < rows; r++) {
+    const isOffset = r % 2 === 1;
+    const y = r * rowH;
+
+    for (let col = -1; col <= cols; col++) {
+      const x = col * colW + (isOffset ? colW * 0.5 : 0);
+      if (x + colW <= 0 || x >= 512) continue;
+
+      const hash = Math.abs((r * 31 + (col + 8) * 17 + r * col * 7) % palette.length);
+      const baseHex = palette[hash];
+
+      const bx = x + mortar * 0.5;
+      const by = y + mortar * 0.5;
+      const bw = colW - mortar;
+      const bh = rowH - mortar;
+
+      // Main brick body gradient
+      const grad = ctx.createLinearGradient(bx, by, bx, by + bh);
+      grad.addColorStop(0, baseHex);
+      grad.addColorStop(1, '#7d3b24');
+      ctx.fillStyle = grad;
+      ctx.fillRect(bx, by, bw, bh);
+
+      // Top & left warm sunlit bevel edge
+      ctx.fillStyle = 'rgba(255, 228, 196, 0.28)';
+      ctx.fillRect(bx, by, bw, 2.2);
+      ctx.fillRect(bx, by, 2.2, bh);
+
+      // Bottom & right recessed shadow edge
+      ctx.fillStyle = 'rgba(42, 16, 8, 0.36)';
+      ctx.fillRect(bx, by + bh - 2.4, bw, 2.4);
+      ctx.fillRect(bx + bw - 2.4, by, 2.4, bh);
+
+      // Subtle stone grain speckle inside each brick
+      ctx.fillStyle = (r + col) % 2 === 0 ? 'rgba(255, 240, 215, 0.06)' : 'rgba(30, 12, 5, 0.07)';
+      ctx.fillRect(bx + 5, by + 4, bw - 10, bh * 0.45);
+    }
+  }
+
+  // Ornamental horizontal carved limestone belt course every 8 rows
+  for (const bandY of [0, 256]) {
+    ctx.fillStyle = '#e5cfaf';
+    ctx.fillRect(0, bandY, 512, 8);
+    ctx.fillStyle = 'rgba(90, 50, 24, 0.45)';
+    ctx.fillRect(0, bandY + 7, 512, 2);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+// 18. Seamless Carved Limestone Ashlar Block Texture for Bell Towers & Buttresses
+export function createStoneAshlarTexture(repeatX = 4, repeatY = 4) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#bfa37c';
+  ctx.fillRect(0, 0, 512, 512);
+
+  const rows = 8;
+  const cols = 4;
+  const rowH = 512 / rows;
+  const colW = 512 / cols;
+  const shades = ['#ead5b7', '#dfc6a2', '#e7d0b0', '#d8be98', '#efe0c6'];
+
+  for (let r = 0; r < rows; r++) {
+    const offset = (r % 2) * (colW * 0.5);
+    const y = r * rowH;
+    for (let col = -1; col <= cols; col++) {
+      const x = col * colW + offset;
+      if (x + colW <= 0 || x >= 512) continue;
+      const shade = shades[Math.abs(r * 13 + (col + 4) * 7) % shades.length];
+      ctx.fillStyle = shade;
+      ctx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
+
+      ctx.strokeStyle = 'rgba(255, 250, 238, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 4, y + 4, colW - 8, rowH - 8);
+
+      ctx.fillStyle = 'rgba(72, 48, 24, 0.25)';
+      ctx.fillRect(x + 2, y + rowH - 4, colW - 4, 2);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+// 19. Illuminated Ornate Roman-Numeral Cathedral Bell Tower Clock Texture
+export function createBellTowerClockTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  const cx = 256;
+  const cy = 256;
+
+  ctx.clearRect(0, 0, 512, 512);
+
+  // Outer gilded bezel ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, 244, 0, Math.PI * 2);
+  ctx.fillStyle = '#3a1d0c';
+  ctx.fill();
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = '#f3c662';
+  ctx.stroke();
+
+  // Warm ivory & gold backlit dial face
+  const dialGrad = ctx.createRadialGradient(cx, cy, 18, cx, cy, 224);
+  dialGrad.addColorStop(0, '#fffdf4');
+  dialGrad.addColorStop(0.7, '#f8e6bd');
+  dialGrad.addColorStop(1, '#d7b06a');
+  ctx.beginPath();
+  ctx.arc(cx, cy, 226, 0, Math.PI * 2);
+  ctx.fillStyle = dialGrad;
+  ctx.fill();
+
+  // Inner royal blue & gold filigree ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, 152, 0, Math.PI * 2);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#8c5818';
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, 88, 0, Math.PI * 2);
+  ctx.fillStyle = '#1d325e';
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#f0c05a';
+  ctx.stroke();
+
+  // 8-point golden star inside clock center
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.moveTo(0, -72);
+    ctx.lineTo(12, -18);
+    ctx.lineTo(-12, -18);
+    ctx.closePath();
+    ctx.fillStyle = i % 2 === 0 ? '#ffd978' : '#d69e3a';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 60 minute tick marks + 12 Roman numerals
+  const numerals = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  for (let i = 0; i < 60; i++) {
+    const ang = (i * Math.PI) / 30 - Math.PI / 2;
+    const isHour = i % 5 === 0;
+    const r1 = isHour ? 204 : 212;
+    const r2 = 220;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+    ctx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
+    ctx.lineWidth = isHour ? 5 : 2;
+    ctx.strokeStyle = '#3b1e0a';
+    ctx.stroke();
+  }
+
+  for (let h = 0; h < 12; h++) {
+    const ang = (h * Math.PI) / 6 - Math.PI / 2;
+    const rx = cx + Math.cos(ang) * 180;
+    const ry = cy + Math.sin(ang) * 180;
+    ctx.fillStyle = '#2d1406';
+    ctx.font = '800 30px "Cinzel", Georgia, serif';
+    ctx.fillText(numerals[h], rx, ry);
+  }
+
+  // Central golden boss pin (3D hour & minute hands rotate dynamically in cathedral.js)
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.beginPath();
+  ctx.arc(0, 0, 16, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffd873';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#3b1e0a';
+  ctx.stroke();
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+// 20. Parish Community Hall Gable Sign ("NHÀ SINH HOẠT GIÁO XỨ — BỨC TƯỜNG VIỆC TỐT")
+export function createCommunityHallSignTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  ctx.clearRect(0, 0, 1024, 256);
+
+  // Warm deep emerald-forest & royal mahogany lacquer board
+  const bg = ctx.createLinearGradient(0, 12, 1024, 244);
+  bg.addColorStop(0, '#163024');
+  bg.addColorStop(0.22, '#1f4433');
+  bg.addColorStop(0.5, '#26533e');
+  bg.addColorStop(0.78, '#1f4433');
+  bg.addColorStop(1, '#163024');
+
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(16, 16, 992, 224, 34);
+  ctx.fill();
+
+  // Warm radial golden glow
+  const glow = ctx.createRadialGradient(512, 128, 24, 512, 128, 460);
+  glow.addColorStop(0, 'rgba(255, 230, 145, 0.25)');
+  glow.addColorStop(1, 'rgba(255, 190, 70, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.roundRect(16, 16, 992, 224, 34);
+  ctx.fill();
+
+  // Ornate double gold frame
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = '#f5cb6c';
+  ctx.beginPath();
+  ctx.roundRect(22, 22, 980, 212, 28);
+  ctx.stroke();
+
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = 'rgba(255, 243, 198, 0.78)';
+  ctx.beginPath();
+  ctx.roundRect(34, 34, 956, 188, 22);
+  ctx.stroke();
+
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
+
+  ctx.fillStyle = '#fff6d1';
+  ctx.font = '800 44px "Be Vietnam Pro", "Cinzel", serif';
+  ctx.fillText('✟ NHÀ SINH HOẠT GIÁO XỨ ✟', 512, 98);
+
+  ctx.fillStyle = '#ffd97d';
+  ctx.font = '700 26px "Be Vietnam Pro", sans-serif';
+  ctx.fillText('🌱 BỨC TƯỜNG VIỆC TỐT • LAN TỎA YÊU THƯƠNG 🌱', 512, 166);
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  return tex;
+}
+
+// 21. Interior Wall Header Banner for the Good Deeds Wall ("BỨC TƯỜNG VIỆC TỐT")
+export function createCommunityWallBannerTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1536;
+  c.height = 150;
+  const ctx = c.getContext('2d');
+  ctx.save();
+  ctx.scale(1536 / 2048, 150 / 200);
+
+  const bg = ctx.createLinearGradient(0, 0, 2048, 0);
+  bg.addColorStop(0, '#3a1a0e');
+  bg.addColorStop(0.5, '#592715');
+  bg.addColorStop(1, '#3a1a0e');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(12, 10, 2024, 180, 26);
+  ctx.fill();
+
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#f2c464';
+  ctx.beginPath();
+  ctx.roundRect(20, 18, 2008, 164, 20);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff4c8';
+  ctx.font = '800 44px "Be Vietnam Pro", "Cinzel", serif';
+  ctx.fillText('🌱 BỨC TƯỜNG VIỆC TỐT — GƯƠNG SÁNG GIÁO XỨ 🌱', 1024, 70, 1940);
+
+  ctx.fillStyle = '#ffd984';
+  ctx.font = '700 28px "Be Vietnam Pro", sans-serif';
+  ctx.fillText(
+    '👆 BẤM TRỰC TIẾP VÀO TƯỜNG HOẶC KHUNG ẢNH ĐỂ ĐĂNG ẢNH VIỆC TỐT + CÂU CHUYỆN NGẮN',
+    1024,
+    136,
+    1940
+  );
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  return tex;
+}
+
+// 21B. Prominent Click-to-Share CTA Plaque for the Good Deeds Wall ("BẤM VÀO TƯỜNG ĐỂ ĐĂNG ẢNH")
+export function createCommunityWallShareCtaTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1440;
+  c.height = 150;
+  const ctx = c.getContext('2d');
+  ctx.save();
+  ctx.scale(1440 / 1920, 150 / 200);
+
+  const bg = ctx.createLinearGradient(0, 0, 1920, 0);
+  bg.addColorStop(0, '#0f3d26');
+  bg.addColorStop(0.5, '#1b6b42');
+  bg.addColorStop(1, '#0f3d26');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(12, 10, 1896, 180, 28);
+  ctx.fill();
+
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#ffd86b';
+  ctx.beginPath();
+  ctx.roundRect(20, 18, 1880, 164, 22);
+  ctx.stroke();
+
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = 'rgba(182, 255, 212, 0.75)';
+  ctx.beginPath();
+  ctx.roundRect(30, 28, 1860, 144, 16);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 42px "Be Vietnam Pro", sans-serif';
+  ctx.fillText('➕ BẤM VÀO TƯỜNG ĐỂ ĐĂNG ẢNH & CÂU CHUYỆN VIỆC TỐT', 960, 70, 1800);
+
+  ctx.fillStyle = '#d8ffe8';
+  ctx.font = '600 27px "Be Vietnam Pro", sans-serif';
+  ctx.fillText(
+    'Mỗi IP gửi 1 câu chuyện đẹp (≤ 200 ký tự) • Hiển thị trên tường sau khi Admin duyệt',
+    960,
+    136,
+    1800
+  );
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  return tex;
+}
+
+function wrapMultiLinesCanvas(ctx, text, maxWidth, maxLines = 4) {
+  const raw = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!raw) return [];
+  const words = raw.split(' ');
+  const lines = [];
+  let current = '';
+
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    const candidate = current ? `${current} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+    } else {
+      if (lines.length === maxLines - 1) {
+        const rest = [current, ...words.slice(i)].filter(Boolean).join(' ');
+        lines.push(clampCanvasText(ctx, rest, maxWidth));
+        return lines;
+      }
+      if (!current) {
+        lines.push(clampCanvasText(ctx, word, maxWidth));
+      } else {
+        lines.push(current);
+        current = word;
+      }
+    }
+  }
+  if (current && lines.length < maxLines) {
+    lines.push(clampCanvasText(ctx, current, maxWidth));
+  }
+  return lines;
+}
+
+function drawFittedPhotoOnCanvas(ctx, img, x, y, w, h, radius = 16) {
+  const iw = img.naturalWidth || img.width || 1;
+  const ih = img.naturalHeight || img.height || 1;
+
+  ctx.save();
+  drawRoundRectPath(ctx, x, y, w, h, radius);
+  ctx.clip();
+
+  // 1. Subtle darkened cover backdrop so any aspect ratio looks rich without stark bars
+  const coverScale = Math.max(w / iw, h / ih);
+  const csw = w / coverScale;
+  const csh = h / coverScale;
+  const csx = Math.max(0, (iw - csw) * 0.5);
+  const csy = Math.max(0, (ih - csh) * 0.5);
+  ctx.globalAlpha = 0.26;
+  ctx.drawImage(img, csx, csy, csw, csh, x, y, w, h);
+
+  ctx.fillStyle = 'rgba(14, 7, 3, 0.52)';
+  ctx.fillRect(x, y, w, h);
+
+  // 2. Crisp uncropped full photo (contain-fit with 1:1 pixel aspect ratio so text/faces never squash or clip)
+  ctx.globalAlpha = 1;
+  const containScale = Math.min(w / iw, h / ih);
+  const dw = iw * containScale;
+  const dh = ih * containScale;
+  const dx = x + (w - dw) * 0.5;
+  const dy = y + (h - dh) * 0.5;
+  ctx.drawImage(img, 0, 0, iw, ih, dx, dy, dw, dh);
+
+  ctx.restore();
+}
+
+// 22. Dynamic 3D Framed Good Deed Photo + Short Story Renderer (1400x600 design space scaled cleanly to 1050x450 HD matching 3.36m x 1.44m 1:1)
+export function renderGoodDeedWallFrameCanvas(
+  canvas,
+  { item = null, slotIndex = 0, loadedImg = null } = {}
+) {
+  const W = 1400;
+  const H = 600;
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+
+  // Warm parchment & dark walnut gallery frame background
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#2a160c');
+  bg.addColorStop(0.5, '#1f1008');
+  bg.addColorStop(1, '#160a05');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Outer & inner gilded borders
+  ctx.strokeStyle = '#eab957';
+  ctx.lineWidth = 8;
+  drawRoundRectPath(ctx, 10, 10, W - 20, H - 20, 20);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 232, 168, 0.52)';
+  ctx.lineWidth = 2.5;
+  drawRoundRectPath(ctx, 20, 20, W - 40, H - 40, 14);
+  ctx.stroke();
+
+  if (!item) {
+    // Empty inviting frame placeholder in true 1400x600 (2.333:1) proportions
+    const glow = ctx.createRadialGradient(W * 0.5, H * 0.5, 24, W * 0.5, H * 0.5, 520);
+    glow.addColorStop(0, 'rgba(110, 210, 145, 0.16)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(24, 24, W - 48, H - 48);
+
+    // Left badge box
+    const lx = 36;
+    const ly = 36;
+    const lw = 470;
+    const lh = H - 72;
+    drawRoundRectPath(ctx, lx, ly, lw, lh, 16);
+    ctx.fillStyle = 'rgba(255, 240, 205, 0.05)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(245, 203, 108, 0.35)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    const lcx = lx + lw * 0.5;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 84px "Be Vietnam Pro", sans-serif';
+    ctx.fillStyle = '#ffe59e';
+    ctx.fillText('🌱', lcx, 175);
+
+    ctx.font = '800 32px "Be Vietnam Pro", sans-serif';
+    ctx.fillStyle = '#ffe59c';
+    ctx.fillText(`GÓC VIỆC TỐT #${slotIndex + 1}`, lcx, 295);
+
+    ctx.font = '600 22px "Be Vietnam Pro", sans-serif';
+    ctx.fillStyle = '#dfc192';
+    ctx.fillText('Chia sẻ bức ảnh làm việc tốt', lcx, 355);
+    ctx.fillText('& câu chuyện ngắn lan tỏa yêu thương', lcx, 390);
+
+    // Right invitation & CTA area
+    const rcx = 530 + (W - 566) * 0.5;
+    ctx.font = '800 30px "Be Vietnam Pro", sans-serif';
+    ctx.fillStyle = '#fff1c8';
+    ctx.fillText('MỖI NGƯỜI DÂN ĐÓNG GÓP 1 CÂU CHUYỆN ĐẸP', rcx, 165);
+
+    ctx.font = '500 24px "Be Vietnam Pro", sans-serif';
+    ctx.fillStyle = '#e0be8b';
+    ctx.fillText('Tải lên 1 tấm ảnh việc tốt kèm câu chuyện ngắn (≤ 200 ký tự).', rcx, 235);
+    ctx.fillText('Sau khi Admin duyệt, ảnh & câu chuyện sẽ hiển thị', rcx, 275);
+    ctx.fillText('trang trọng và sắc nét ngay trên bức tường này.', rcx, 315);
+
+    // Bottom CTA pill on right side
+    const btnW = 700;
+    const btnH = 74;
+    const btnX = rcx - btnW * 0.5;
+    const btnY = 398;
+    drawRoundRectPath(ctx, btnX, btnY, btnW, btnH, 37);
+    ctx.fillStyle = 'rgba(36, 152, 88, 0.54)';
+    ctx.fill();
+    ctx.strokeStyle = '#92ffbe';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 26px "Be Vietnam Pro", sans-serif';
+    ctx.fillText('➕ BẤM VÀO ĐÂY ĐỂ ĐĂNG ẢNH VIỆC TỐT', rcx, btnY + btnH * 0.5);
+    ctx.restore();
+    return;
+  }
+
+  // 1. Left High-Resolution Photo Region (868 x 536 -> 16:10 wide landscape, uncropped & sharp)
+  const px = 30;
+  const py = 32;
+  const pw = 868;
+  const ph = H - 64;
+
+  drawRoundRectPath(ctx, px, py, pw, ph, 16);
+  ctx.fillStyle = '#100703';
+  ctx.fill();
+
+  if (loadedImg && (loadedImg.complete || loadedImg.naturalWidth > 0)) {
+    try {
+      drawFittedPhotoOnCanvas(ctx, loadedImg, px, py, pw, ph, 16);
+    } catch (_e) {}
+  } else {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd984';
+    ctx.font = '700 58px "Be Vietnam Pro", sans-serif';
+    ctx.fillText('🖼️', px + pw / 2, py + ph / 2 - 22);
+    ctx.fillStyle = '#e4c493';
+    ctx.font = '600 24px "Be Vietnam Pro", sans-serif';
+    ctx.fillText('Đang tải ảnh việc tốt...', px + pw / 2, py + ph / 2 + 34);
+    ctx.restore();
+  }
+
+  // Golden inner bezel around photo
+  drawRoundRectPath(ctx, px, py, pw, ph, 16);
+  ctx.strokeStyle = '#f2c464';
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+
+  // 2. Right Author & Story Plaque Region (x = 920 .. 1370, w = 450, h = 536)
+  const rx = 920;
+  const ry = 32;
+  const rw = W - rx - 30;
+  const rh = H - 64;
+
+  drawRoundRectPath(ctx, rx, ry, rw, rh, 16);
+  ctx.fillStyle = 'rgba(255, 240, 208, 0.05)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(242, 196, 100, 0.36)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const padX = rx + 24;
+  const innerW = rw - 48;
+
+  // Badge label
+  ctx.font = '700 17px "Be Vietnam Pro", sans-serif';
+  ctx.fillStyle = '#98f5be';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🌟 GƯƠNG SÁNG VIỆC TỐT', padX, ry + 36);
+
+  // Author Name
+  ctx.font = '800 29px "Be Vietnam Pro", sans-serif';
+  ctx.fillStyle = '#ffe59c';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(
+    clampCanvasText(ctx, `🌱 ${item.authorName || 'Giáo dân'}`, innerW),
+    padX,
+    ry + 78
+  );
+
+  // Relative Time
+  const timeStr = formatRelativePlaqueTime(item) || 'Đã duyệt lên tường';
+  ctx.font = '600 18.5px "Be Vietnam Pro", sans-serif';
+  ctx.fillStyle = '#d8b786';
+  ctx.fillText(timeStr, padX, ry + 114);
+
+  // Subtle gold divider line
+  ctx.strokeStyle = 'rgba(245, 200, 106, 0.32)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(padX, ry + 138);
+  ctx.lineTo(rx + rw - 24, ry + 138);
+  ctx.stroke();
+
+  // 3. Story Paragraph (up to 7 lines, large crisp font)
+  const storyRaw = String(item.story || '').trim() || 'Lan tỏa yêu thương trong giáo xứ.';
+  ctx.font = 'italic 500 23.5px "Be Vietnam Pro", sans-serif';
+  ctx.fillStyle = '#fff5e0';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  const lines = wrapMultiLinesCanvas(ctx, `“${storyRaw}”`, innerW, 7);
+  let lineY = ry + 158;
+  for (let i = 0; i < lines.length; i++) {
+    ctx.fillText(lines[i], padX, lineY);
+    lineY += 35;
+  }
+
+  // 4. Footer CTA Strip inside right plaque
+  const ctaH = 50;
+  const ctaY = ry + rh - ctaH - 18;
+  drawRoundRectPath(ctx, padX, ctaY, innerW, ctaH, 25);
+  ctx.fillStyle = 'rgba(242, 196, 100, 0.18)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 220, 136, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffe59e';
+  ctx.font = '700 18.5px "Be Vietnam Pro", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🔍 Bấm xem ảnh lớn & chia sẻ', rx + rw / 2, ctaY + ctaH / 2);
+  ctx.restore();
+}
+
+export function createGoodDeedWallFrameTexture(slotIndex = 0) {
+  const c = document.createElement('canvas');
+  c.width = 1050;
+  c.height = 450;
+  renderGoodDeedWallFrameCanvas(c, { item: null, slotIndex });
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  return { canvas: c, texture: tex };
+}
+
+
 

@@ -594,6 +594,7 @@ export class ParishionerCharacter {
     this.targetRotationY = startRotY;
 
     this.netTargetPos = new THREE.Vector3(startX, startY, startZ);
+    this.targetPosition = this.netTargetPos;
     this.netPose = this.poseState;
     this.isExiting = false;
     this.waypoints = [];
@@ -1493,8 +1494,11 @@ export class ParishionerCharacter {
     const seat = this.cathedral.getPewSeatPosition(seatIndex);
     if (!seat) return;
     this.waypoints = [];
+    this.onArriveCallback = null;
+    this.walkSpeed = 3.15;
     this.pewSeat = seatIndex;
     this.kneelSlot = null;
+    this.courtyardSeat = null;
     this.group.position.set(seat.x, seat.y, seat.z);
     this.netTargetPos.set(seat.x, seat.y, seat.z);
     this.targetRotationY = Math.PI;
@@ -1502,10 +1506,29 @@ export class ParishionerCharacter {
     this.netPose = 'seated';
   }
 
+  sitAtCourtyardBench(seat) {
+    if (!seat) return;
+    this.waypoints = [];
+    this.onArriveCallback = null;
+    this.walkSpeed = 3.15;
+    this.pewSeat = null;
+    this.kneelSlot = null;
+    this.courtyardSeat = seat;
+    this.group.position.set(seat.x, seat.y || 0, seat.z);
+    this.netTargetPos.set(seat.x, seat.y || 0, seat.z);
+    this.targetRotationY = Number.isFinite(seat.rotY) ? seat.rotY : Math.PI;
+    this.group.rotation.y = this.targetRotationY;
+    this.poseState = 'seated';
+    this.netPose = 'seated';
+    this.applyPoseImmediate('seated', 0);
+  }
+
   kneelAtAltarSlot(slotIndex) {
     const slot = this.cathedral.getKneelSlotPosition(slotIndex);
     if (!slot) return;
     this.waypoints = [];
+    this.onArriveCallback = null;
+    this.walkSpeed = 3.15;
     this.kneelSlot = slotIndex;
     this.pewSeat = null;
     this.group.position.set(slot.x, slot.y, slot.z);
@@ -1515,12 +1538,31 @@ export class ParishionerCharacter {
     this.netPose = this.poseState;
   }
 
-  kneelInPlace() {
+  kneelInPlace(facingRotY = null) {
     this.waypoints = [];
+    this.onArriveCallback = null;
+    this.walkSpeed = 3.15;
     this.pewSeat = null;
-    this.targetRotationY = Math.PI;
+    this.kneelSlot = null;
+    this.netTargetPos.copy(this.group.position);
+    if (Number.isFinite(facingRotY)) {
+      this.targetRotationY = facingRotY;
+      this.group.rotation.y = facingRotY;
+    } else if (this.group.position.z > 33.2 && this.group.position.x > 3.2) {
+      this.targetRotationY = Math.PI / 2;
+      this.group.rotation.y = Math.PI / 2;
+    } else if (this.group.position.x < -12.0 && Math.abs(this.group.position.z - (-2.8)) < 4.5) {
+      this.targetRotationY = -Math.PI / 2;
+      this.group.rotation.y = -Math.PI / 2;
+    } else if (this.group.position.x > 12.0 && Math.abs(this.group.position.z - (-2.8)) < 4.5) {
+      this.targetRotationY = Math.PI / 2;
+      this.group.rotation.y = Math.PI / 2;
+    } else {
+      this.targetRotationY = Math.PI;
+    }
     this.poseState = 'kneeling_altar';
     this.netPose = 'kneeling_altar';
+    this.applyPoseImmediate('kneeling_altar', 0);
   }
 
   prayStandingAmen() {
@@ -1547,14 +1589,22 @@ export class ParishionerCharacter {
 
   standUpForFreeRoam() {
     this.waypoints = [];
+    this.onArriveCallback = null;
+    this.walkSpeed = 3.15;
     let targetX = this.group.position.x;
     let targetZ = this.group.position.z;
-    if (this.poseState === 'seated' && this.pewSeat !== null) {
-      const seat = this.cathedral.getPewSeatPosition(this.pewSeat);
-      if (seat) {
-        targetZ = seat.aisleZ;
+    if (this.poseState === 'seated') {
+      if (this.courtyardSeat) {
+        if (Number.isFinite(this.courtyardSeat.aisleX)) targetX = this.courtyardSeat.aisleX;
+        if (Number.isFinite(this.courtyardSeat.aisleZ)) targetZ = this.courtyardSeat.aisleZ;
+      } else if (this.pewSeat !== null) {
+        const seat = this.cathedral.getPewSeatPosition(this.pewSeat);
+        if (seat) {
+          targetZ = seat.aisleZ;
+        }
       }
     }
+    this.courtyardSeat = null;
     const safePos = this.cathedral.resolveFreeRoamMovement(targetX, targetZ, targetX, targetZ, 0.27);
     this.group.position.set(safePos.x, safePos.y, safePos.z);
     this.netTargetPos.set(safePos.x, safePos.y, safePos.z);
@@ -1567,6 +1617,8 @@ export class ParishionerCharacter {
 
   enterConfessionalKneel(spot = { x: -9.24, y: 0.06, z: 26.71, rotY: -1.15 }) {
     this.waypoints = [];
+    this.onArriveCallback = null;
+    this.walkSpeed = 3.15;
     this.pewSeat = null;
     this.kneelSlot = null;
     this.group.position.set(spot.x, spot.y ?? 0.06, spot.z);
@@ -1579,6 +1631,8 @@ export class ParishionerCharacter {
 
   standInConfessionalQueue(spot = { x: -8.35, y: 0, z: 27.62, rotY: -2.52 }) {
     this.waypoints = [];
+    this.onArriveCallback = null;
+    this.walkSpeed = 3.15;
     this.pewSeat = null;
     this.kneelSlot = null;
     this.group.position.set(spot.x, spot.y ?? 0, spot.z);
@@ -1689,24 +1743,35 @@ export class ParishionerCharacter {
       const target = this.waypoints[0];
       const pos = this.group.position;
       const dx = target.x - pos.x;
-      const dy = target.y - pos.y;
       const dz = target.z - pos.z;
-      const dist = Math.hypot(dx, dy, dz);
+      const planarDist = Math.hypot(dx, dz);
 
-      if (dist < 0.09) {
-        pos.copy(target);
+      if (planarDist < 0.11) {
+        const elevY = this.cathedral
+          ? this.cathedral.getFloorElevationAt(target.x, target.z)
+          : target.y;
+        pos.set(target.x, elevY, target.z);
+        this.netTargetPos.copy(pos);
         this.waypoints.shift();
-        if (this.waypoints.length === 0 && this.onArriveCallback) {
-          const cb = this.onArriveCallback;
-          this.onArriveCallback = null;
-          cb();
+        if (this.waypoints.length === 0) {
+          this.walkSpeed = 3.15;
+          this.poseState = 'standing';
+          if (this.onArriveCallback) {
+            const cb = this.onArriveCallback;
+            this.onArriveCallback = null;
+            cb();
+          }
         }
       } else {
-        const step = Math.min(dist, this.walkSpeed * dt);
-        pos.x += (dx / dist) * step;
-        pos.y += (dy / dist) * step;
-        pos.z += (dz / dist) * step;
-        if (Math.hypot(dx, dz) > 0.02) {
+        const step = Math.min(planarDist, this.walkSpeed * dt);
+        const nextX = pos.x + (dx / planarDist) * step;
+        const nextZ = pos.z + (dz / planarDist) * step;
+        const elevY = this.cathedral
+          ? this.cathedral.getFloorElevationAt(nextX, nextZ)
+          : target.y;
+        pos.set(nextX, elevY, nextZ);
+        this.netTargetPos.copy(pos);
+        if (planarDist > 0.02) {
           this.targetRotationY = Math.atan2(dx, dz);
         }
         this.poseState = 'walking';
@@ -1855,7 +1920,8 @@ export class ParishionerCharacter {
       lElbowX = -1.08;
       rElbowX = -1.08;
     } else if (stateName === 'seated') {
-      if (this.massPosture === 'stand') {
+      const inCourtyard = this.group.position.z > 32.8;
+      if (!inCourtyard && this.massPosture === 'stand') {
         hipY = this.standingHipY;
         const breath = Math.sin(phase * 1.5) * 0.02;
         torsoRotX = 0.04 + baseTilt + breath;
@@ -1866,7 +1932,7 @@ export class ParishionerCharacter {
         rArmZ = 0.26;
         lElbowX = -1.05;
         rElbowX = -1.05;
-      } else if (this.massPosture === 'kneel') {
+      } else if (!inCourtyard && this.massPosture === 'kneel') {
         hipY = this.kneelHipY;
         const bowWave = (Math.sin(phase * 1.35) + 1) * 0.5;
         torsoRotX = 0.12 + baseTilt + bowWave * 0.12;

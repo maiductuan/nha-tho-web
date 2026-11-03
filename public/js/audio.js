@@ -53,8 +53,45 @@ export class CathedralAudio {
     this.massHymnAudioEl = null;
     this.ttsAudioEl = null;
     this.confessAudioEl = null;
+    this.noelAudioEl = null;
+    this.bellAudioEl = null;
+    this.pendingBellTrack = null;
+    this._bellStopTimer = null;
+    this.isBellTowerRinging = false;
     this.volumeRampTimers = new WeakMap();
     this.onTrackChanged = null;
+    this.onNoelTrackChanged = null;
+
+    // Outdoor Courtyard / Hang Đá Bêlem Noel Playlist Zone (z > 31.8)
+    this.inCourtyard = false;
+    this.noelTrackIndex = 0;
+    this.noelPlaylist = [
+      {
+        filename: '01-dem-thanh-vo-cung.mp3',
+        title: '🎄 Đêm Thánh Vô Cùng (Silent Night — Hòa Tấu)',
+        url: '/music/noel/01-dem-thanh-vo-cung.mp3?v=studio2'
+      },
+      {
+        filename: '02-hang-belem-o-holy-night.mp3',
+        title: '🌟 Hang Bêlem — Đêm Hồng Ân (O Holy Night)',
+        url: '/music/noel/02-hang-belem-o-holy-night.mp3?v=studio2'
+      },
+      {
+        filename: '03-niem-vui-cho-the-gioi.mp3',
+        title: '🕯️ Sao Sáng Bêlem (Bethlehem Christmas)',
+        url: '/music/noel/03-niem-vui-cho-the-gioi.mp3?v=studio2'
+      },
+      {
+        filename: '04-hay-den-hoi-cac-tin-huu.mp3',
+        title: '🦌 Tiếng Chuông Giáng Sinh Dịu Êm (Jingle Bells Calm)',
+        url: '/music/noel/04-hay-den-hoi-cac-tin-huu.mp3?v=studio2'
+      },
+      {
+        filename: '05-mung-chua-giang-sinh.mp3',
+        title: '🔔 Khúc Nhạc Mừng Giáng Sinh (Deck the Halls)',
+        url: '/music/noel/05-mung-chua-giang-sinh.mp3?v=studio2'
+      }
+    ];
 
     // Private 1-on-1 Confessional Voice Channel (strictly local to this browser only!)
     this.inConfessionalBooth = false;
@@ -171,30 +208,45 @@ export class CathedralAudio {
   }
 
   getTargetBgHymnVolume() {
-    if (this.inHolyMass || this.localMuted || !this.musicEnabled) return 0;
+    if (this.inCourtyard || this.inHolyMass || this.localMuted || !this.musicEnabled) return 0;
     const boothScale = this.inConfessionalBooth ? 0.24 : 1.0;
     const duckScale = this.isDuckedForSpeech ? 0.42 : 1.0;
-    return this.clampVol(this.musicVolume * boothScale * duckScale * this.localMasterVolume);
+    const bellDuck = this.isBellTowerRinging ? 0.03 : 1.0;
+    const gentleBase = Math.min(0.20, this.musicVolume * 0.50);
+    return this.clampVol(gentleBase * boothScale * duckScale * bellDuck * this.localMasterVolume);
   }
 
   getTargetMassHymnVolume() {
-    if (this.localMuted || this.musicVolume <= 0) return 0;
+    if (this.inCourtyard || this.localMuted || this.musicVolume <= 0) return 0;
     const boothScale = this.inConfessionalBooth ? 0.14 : 1.0;
+    const bellDuck = this.isBellTowerRinging ? 0.04 : 1.0;
     return this.clampVol(
-      Math.min(0.88, Math.max(0.42, this.musicVolume * 1.32)) * boothScale * this.localMasterVolume
+      Math.min(0.88, Math.max(0.42, this.musicVolume * 1.32)) * boothScale * bellDuck * this.localMasterVolume
     );
   }
 
   getTargetTtsVolume() {
-    if (this.localMuted || !this.ttsEnabled) return 0;
+    if (this.inCourtyard || this.localMuted || !this.ttsEnabled) return 0;
     const boothScale = this.inConfessionalBooth ? 0.10 : 1.0;
     return this.clampVol(this.ttsVolume * boothScale * this.localMasterVolume);
+  }
+
+  getTargetNoelVolume() {
+    if (!this.inCourtyard || this.localMuted || !this.musicEnabled) return 0;
+    const bellDuck = this.isBellTowerRinging ? 0.03 : 1.0;
+    const gentleNoel = Math.min(0.32, Math.max(0.16, this.musicVolume * 0.72));
+    return this.clampVol(gentleNoel * bellDuck * this.localMasterVolume);
   }
 
   getTargetConfessionalVoiceVolume() {
     if (this.localMuted || !this.confessionalVoiceEnabled) return 0;
     const baseVol = Math.max(0.78, Number.isFinite(this.ttsVolume) && this.ttsVolume > 0 ? this.ttsVolume : 0.90);
     return this.clampVol(baseVol * this.localMasterVolume);
+  }
+
+  getTargetBellVolume() {
+    if (this.localMuted) return 0;
+    return 1.0;
   }
 
   ensureMediaElements() {
@@ -225,6 +277,37 @@ export class CathedralAudio {
       this.confessAudioEl.preload = 'none';
       this.confessAudioEl.muted = Boolean(this.localMuted);
       this.confessAudioEl.volume = this.getTargetConfessionalVoiceVolume();
+    }
+
+    if (!this.noelAudioEl) {
+      this.noelAudioEl = new Audio();
+      this.noelAudioEl.preload = 'none';
+      this.noelAudioEl.loop = false;
+      this.noelAudioEl.muted = Boolean(this.localMuted);
+      this.noelAudioEl.volume = 0;
+      this.noelAudioEl.addEventListener('ended', () => {
+        if (this.inCourtyard) {
+          this.nextNoelTrack();
+        }
+      });
+      this.noelAudioEl.addEventListener('error', () => {
+        if (this.inCourtyard && this.noelPlaylist.length > 1) {
+          setTimeout(() => {
+            if (this.inCourtyard) this.nextNoelTrack();
+          }, 600);
+        }
+      });
+    }
+
+    if (!this.bellAudioEl) {
+      this.bellAudioEl = new Audio('/music/bells/chuong-nha-tho-diem-gio.mp3');
+      this.bellAudioEl.preload = 'auto';
+      this.bellAudioEl.loop = false;
+      this.bellAudioEl.muted = Boolean(this.localMuted);
+      this.bellAudioEl.volume = this.getTargetBellVolume();
+      this.bellAudioEl.addEventListener('ended', () => {
+        this.restoreMusicAfterBellTower();
+      });
     }
   }
 
@@ -537,12 +620,14 @@ export class CathedralAudio {
       const sinkChanged = targetId !== this.resolvedSinkId;
       this.resolvedSinkId = targetId;
 
-      // 1. Route all HTML5 Media streams (Hymns, Mass Choir, Neural TTS, Private Confessional Voice) via native Media Foundation setSinkId
+      // 1. Route all HTML5 Media streams (Hymns, Mass Choir, Neural TTS, Private Confessional Voice, Outdoor Noel, Church Bells) via native Media Foundation setSinkId
       await Promise.all([
         this.applySinkToMediaElement(this.hymnAudioEl, targetId),
         this.applySinkToMediaElement(this.massHymnAudioEl, targetId),
         this.applySinkToMediaElement(this.ttsAudioEl, targetId),
-        this.applySinkToMediaElement(this.confessAudioEl, targetId)
+        this.applySinkToMediaElement(this.confessAudioEl, targetId),
+        this.applySinkToMediaElement(this.noelAudioEl, targetId),
+        this.applySinkToMediaElement(this.bellAudioEl, targetId)
       ]);
 
       // 2. Rebuild WebAudio SFX/Organ AudioContext natively at the target device's hardware sampleRate
@@ -575,7 +660,9 @@ export class CathedralAudio {
         this.applySinkToMediaElement(this.hymnAudioEl, this.resolvedSinkId),
         this.applySinkToMediaElement(this.massHymnAudioEl, this.resolvedSinkId),
         this.applySinkToMediaElement(this.ttsAudioEl, this.resolvedSinkId),
-        this.applySinkToMediaElement(this.confessAudioEl, this.resolvedSinkId)
+        this.applySinkToMediaElement(this.confessAudioEl, this.resolvedSinkId),
+        this.applySinkToMediaElement(this.noelAudioEl, this.resolvedSinkId),
+        this.applySinkToMediaElement(this.bellAudioEl, this.resolvedSinkId)
       ]);
     }
 
@@ -585,17 +672,175 @@ export class CathedralAudio {
     }
     this.unlocked = true;
 
-    if (this.inHolyMass) {
+    if (this.pendingBellTrack && !this.localMuted) {
+      const pending = this.pendingBellTrack;
+      this.pendingBellTrack = null;
+      const elapsedSec = Math.max(0, (Date.now() - pending.startedAtMs) / 1000);
+      if (elapsedSec < (pending.durationSec || 20) - 1.5) {
+        this.playCathedralBellAudioFile(pending.mode, {
+          durationSec: (pending.durationSec || 20) - elapsedSec,
+          offsetSec: elapsedSec,
+          volumeScale: pending.volumeScale || 1.0
+        });
+      }
+    }
+
+    if (this.inCourtyard) {
+      this.stopAllMusic();
+      if (this.musicEnabled && !this.localMuted) {
+        this.startNoelMusic();
+      }
+    } else if (this.inHolyMass) {
       this.stopAllMusic();
       this.resumeHolyMassAudioIfNeeded();
     } else if (this.musicEnabled && !this.localMuted) {
       this.startActiveMusic();
     }
 
-    if (!this.localMuted && this.speechQueue.length > 0 && !this.isSpeaking) {
+    if (!this.localMuted && !this.inCourtyard && this.speechQueue.length > 0 && !this.isSpeaking) {
       this.processNextSpeech();
     }
     return this.unlocked;
+  }
+
+  getCurrentNoelTrack() {
+    if (!Array.isArray(this.noelPlaylist) || this.noelPlaylist.length === 0) return null;
+    const idx = ((this.noelTrackIndex % this.noelPlaylist.length) + this.noelPlaylist.length) % this.noelPlaylist.length;
+    return this.noelPlaylist[idx] || this.noelPlaylist[0];
+  }
+
+  playNoelTrackByIndex(index = 0, { fadeInMs = 520, restart = false } = {}) {
+    this.ensureMediaElements();
+    if (!this.noelAudioEl || !Array.isArray(this.noelPlaylist) || this.noelPlaylist.length === 0) return;
+
+    const normIdx = ((Math.floor(Number(index) || 0) % this.noelPlaylist.length) + this.noelPlaylist.length) % this.noelPlaylist.length;
+    this.noelTrackIndex = normIdx;
+    const track = this.noelPlaylist[normIdx];
+    if (!track) return;
+
+    if (typeof this.onNoelTrackChanged === 'function') {
+      try {
+        this.onNoelTrackChanged(track);
+      } catch (_e) {}
+    }
+
+    const currentAttr = this.noelAudioEl.getAttribute('data-noel-track');
+    const targetSrc = track.url || `/music/noel/${encodeURIComponent(track.filename)}`;
+    const trackChanged = currentAttr !== track.filename || !this.noelAudioEl.src;
+
+    if (trackChanged || restart) {
+      this.noelAudioEl.setAttribute('data-noel-track', track.filename);
+      this.noelAudioEl.src = targetSrc;
+      try {
+        this.noelAudioEl.currentTime = 0;
+      } catch (_e) {}
+    }
+
+    this.noelAudioEl.muted = Boolean(this.localMuted);
+    if (this.inCourtyard && this.unlocked && this.musicEnabled && !this.localMuted) {
+      const targetVol = this.getTargetNoelVolume();
+      if (fadeInMs > 40 && (this.noelAudioEl.paused || trackChanged)) {
+        this.cancelMediaRamp(this.noelAudioEl);
+        this.noelAudioEl.volume = 0;
+        this.noelAudioEl.play().catch(() => {
+          try {
+            this.noelAudioEl.load();
+            this.noelAudioEl.play().catch(() => {});
+          } catch (_e) {}
+        });
+        this.rampMediaVolume(this.noelAudioEl, targetVol, fadeInMs);
+      } else {
+        this.noelAudioEl.play().catch(() => {});
+        this.rampMediaVolume(this.noelAudioEl, targetVol, 220);
+      }
+    }
+  }
+
+  nextNoelTrack() {
+    if (!Array.isArray(this.noelPlaylist) || this.noelPlaylist.length === 0) return;
+    this.noelTrackIndex = (this.noelTrackIndex + 1) % this.noelPlaylist.length;
+    this.playNoelTrackByIndex(this.noelTrackIndex, { fadeInMs: 420, restart: true });
+  }
+
+  startNoelMusic({ fadeInMs = 520 } = {}) {
+    this.ensureMediaElements();
+    if (!this.inCourtyard || !this.unlocked || !this.musicEnabled || this.localMuted) return;
+    this.playNoelTrackByIndex(this.noelTrackIndex, { fadeInMs, restart: false });
+  }
+
+  stopNoelMusic({ fadeOutMs = 420 } = {}) {
+    if (!this.noelAudioEl) return;
+    if (fadeOutMs <= 30 || this.noelAudioEl.paused) {
+      this.cancelMediaRamp(this.noelAudioEl);
+      this.noelAudioEl.volume = 0;
+      if (!this.noelAudioEl.paused) {
+        this.noelAudioEl.pause();
+      }
+      return;
+    }
+    this.rampMediaVolume(this.noelAudioEl, 0, fadeOutMs, () => {
+      if (!this.inCourtyard && this.noelAudioEl && !this.noelAudioEl.paused) {
+        this.noelAudioEl.pause();
+      }
+    });
+  }
+
+  setInCourtyard(inCourtyard) {
+    const next = Boolean(inCourtyard);
+    if (this.inCourtyard === next) return;
+    this.inCourtyard = next;
+    this.ensureMediaElements();
+
+    if (next) {
+      // Stepping OUTSIDE into the Courtyard / Hang Đá Bêlem:
+      // 1) Fade out & pause indoor Cathedral hymn + organ synth
+      this.stopOrganLoop();
+      if (this.ctx && this.masterMusicGain) {
+        const now = this.ctx.currentTime;
+        this.masterMusicGain.gain.cancelScheduledValues(now);
+        this.masterMusicGain.gain.setValueAtTime(this.masterMusicGain.gain.value, now);
+        this.masterMusicGain.gain.setTargetAtTime(0, now, 0.16);
+      }
+      if (this.hymnAudioEl) {
+        this.rampMediaVolume(this.hymnAudioEl, 0, 420, () => {
+          if (this.inCourtyard && this.hymnAudioEl && !this.hymnAudioEl.paused) {
+            this.hymnAudioEl.pause();
+          }
+        });
+      }
+      // 2) Silence Holy Mass hymn & liturgical speech while outside (keep Mass timeline running silently)
+      if (this.massHymnAudioEl) {
+        this.rampMediaVolume(this.massHymnAudioEl, 0, 420);
+      }
+      if (this.ttsAudioEl) {
+        this.ttsAudioEl.volume = 0;
+      }
+      if (!this.inConfessionalBooth && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (_e) {}
+      }
+      // 3) Fade in the Outdoor Noel Christmas Playlist!
+      if (this.unlocked && this.musicEnabled && !this.localMuted) {
+        this.startNoelMusic({ fadeInMs: 560 });
+      }
+    } else {
+      // Stepping BACK INSIDE the Cathedral:
+      // 1) Fade out & pause Outdoor Noel playlist
+      this.stopNoelMusic({ fadeOutMs: 440 });
+      // 2) Restore indoor Cathedral music OR Holy Mass audio
+      if (this.ttsAudioEl) {
+        this.ttsAudioEl.muted = Boolean(this.localMuted);
+        this.ttsAudioEl.volume = this.getTargetTtsVolume();
+      }
+      if (this.inHolyMass) {
+        if (this.unlocked && !this.localMuted) {
+          this.resumeHolyMassAudioIfNeeded();
+        }
+      } else if (this.unlocked && this.musicEnabled && !this.localMuted) {
+        this.startActiveMusic();
+      }
+    }
   }
 
   resumeHolyMassAudioIfNeeded() {
@@ -688,7 +933,7 @@ export class CathedralAudio {
       const idx = this.playlist.findIndex((t) => t.filename === this.currentTrackFile);
       if (idx !== -1) this.currentTrackIndex = idx;
     }
-    if (!this.inHolyMass && this.unlocked && this.musicEnabled && !this.localMuted && this.musicMode === 'playlist') {
+    if (!this.inCourtyard && !this.inHolyMass && this.unlocked && this.musicEnabled && !this.localMuted && this.musicMode === 'playlist') {
       if (this.hymnAudioEl && this.hymnAudioEl.paused) {
         this.startActiveMusic();
       }
@@ -697,7 +942,7 @@ export class CathedralAudio {
 
   startActiveMusic() {
     this.ensureMediaElements();
-    if (!this.unlocked || !this.musicEnabled || this.localMuted || this.inHolyMass) return;
+    if (!this.unlocked || !this.musicEnabled || this.localMuted || this.inHolyMass || this.inCourtyard) return;
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
@@ -912,13 +1157,37 @@ export class CathedralAudio {
     }
   }
 
+  isGentleInstrumentalTrack(filename = '') {
+    const f = String(filename || '').trim().toLowerCase();
+    return (
+      f === '01-ave-maria-hoa-tau.mp3' ||
+      f === '04-amazing-grace-dan-organ.ogg' ||
+      f === '06-banh-thien-than-panis-angelicus.ogg'
+    );
+  }
+
   playTrackByFile(filename, forceRestart = true) {
     this.ensureMediaElements();
-    if (!this.playlist.length) return;
-    let idx = this.playlist.findIndex((t) => t.filename === filename);
-    if (idx === -1) idx = 0;
-    this.currentTrackIndex = idx;
-    const track = this.playlist[idx];
+    const safeFilename = this.isGentleInstrumentalTrack(filename)
+      ? filename
+      : '01-ave-maria-hoa-tau.mp3';
+    let track = null;
+    if (this.playlist.length > 0) {
+      let idx = this.playlist.findIndex((t) => t.filename === safeFilename);
+      if (idx === -1) {
+        idx = this.playlist.findIndex((t) => this.isGentleInstrumentalTrack(t.filename));
+      }
+      if (idx !== -1) {
+        this.currentTrackIndex = idx;
+        track = this.playlist[idx];
+      }
+    }
+    if (!track) {
+      track = {
+        filename: '01-ave-maria-hoa-tau.mp3',
+        title: 'Ave Maria Hòa Tấu Thánh Đường (Nhạc nền nhẹ nhàng)'
+      };
+    }
     this.currentTrackFile = track.filename;
 
     if (typeof this.onTrackChanged === 'function') {
@@ -938,7 +1207,7 @@ export class CathedralAudio {
     this.cancelMediaRamp(this.hymnAudioEl);
     this.hymnAudioEl.muted = Boolean(this.localMuted);
     this.hymnAudioEl.volume = this.getTargetBgHymnVolume();
-    if (!this.inHolyMass && !this.localMuted && this.unlocked && this.musicEnabled && this.musicMode === 'playlist') {
+    if (!this.inCourtyard && !this.inHolyMass && !this.localMuted && this.unlocked && this.musicEnabled && this.musicMode === 'playlist') {
       this.hymnAudioEl.play().catch(() => {
         // Recover cleanly if a paused HTML5 media pipeline ever stalled
         try {
@@ -999,7 +1268,7 @@ export class CathedralAudio {
     // 1. Sync HTML5 Media element mute & volume states immediately on this browser tab ONLY
     if (this.hymnAudioEl) {
       this.hymnAudioEl.muted = Boolean(this.localMuted);
-      if (this.inHolyMass || !this.musicEnabled || this.localMuted) {
+      if (this.inCourtyard || this.inHolyMass || !this.musicEnabled || this.localMuted) {
         this.cancelMediaRamp(this.hymnAudioEl);
         this.hymnAudioEl.volume = 0;
       } else if (!this.hymnAudioEl.paused && !trackChanged && prevLocalMuted === this.localMuted) {
@@ -1011,7 +1280,7 @@ export class CathedralAudio {
     }
     if (this.massHymnAudioEl) {
       this.massHymnAudioEl.muted = Boolean(this.localMuted);
-      if (this.localMuted) {
+      if (this.inCourtyard || this.localMuted) {
         this.cancelMediaRamp(this.massHymnAudioEl);
         this.massHymnAudioEl.volume = 0;
       } else if (this.activeMassHymnKey && !this.massHymnAudioEl.paused) {
@@ -1025,6 +1294,30 @@ export class CathedralAudio {
     if (this.confessAudioEl) {
       this.confessAudioEl.muted = Boolean(this.localMuted);
       this.confessAudioEl.volume = this.getTargetConfessionalVoiceVolume();
+    }
+    if (this.noelAudioEl) {
+      this.noelAudioEl.muted = Boolean(this.localMuted);
+      if (!this.inCourtyard || !this.musicEnabled || this.localMuted) {
+        this.cancelMediaRamp(this.noelAudioEl);
+        this.noelAudioEl.volume = 0;
+      } else if (!this.noelAudioEl.paused) {
+        this.rampMediaVolume(this.noelAudioEl, this.getTargetNoelVolume(), 180);
+      } else {
+        this.cancelMediaRamp(this.noelAudioEl);
+        this.noelAudioEl.volume = this.getTargetNoelVolume();
+      }
+    }
+    if (this.bellAudioEl) {
+      this.bellAudioEl.muted = Boolean(this.localMuted);
+      if (this.localMuted) {
+        this.cancelMediaRamp(this.bellAudioEl);
+        this.bellAudioEl.volume = 0;
+        if (!this.bellAudioEl.paused) {
+          this.bellAudioEl.pause();
+        }
+      } else {
+        this.bellAudioEl.volume = this.getTargetBellVolume();
+      }
     }
 
     // 2. Handle Mute -> Unmute & Unmute -> Mute transitions without killing live Holy Mass or Confessional speech!
@@ -1067,7 +1360,7 @@ export class CathedralAudio {
     if (this.ctx && this.masterMusicGain && this.masterSfxGain) {
       const now = this.ctx.currentTime;
       const organGain =
-        !this.inHolyMass && !this.localMuted && this.musicEnabled && this.musicMode === 'organ_synth'
+        !this.inCourtyard && !this.inHolyMass && !this.localMuted && this.musicEnabled && this.musicMode === 'organ_synth'
           ? this.getTargetBgHymnVolume()
           : 0;
       const curMusicVal = this.masterMusicGain.gain.value;
@@ -1085,9 +1378,16 @@ export class CathedralAudio {
       this.masterSfxGain.gain.setTargetAtTime(targetSfxGain, now, this.localMuted ? 0.03 : 0.08);
     }
 
-    // 4. Start / Stop / Resume active soundscape (Holy Mass OR Background Hymns/Organ)
+    // 4. Start / Stop / Resume active soundscape (Outdoor Noel OR Holy Mass OR Background Hymns/Organ)
     if (this.unlocked) {
-      if (this.inHolyMass) {
+      if (this.inCourtyard) {
+        this.stopAllMusic();
+        if (!this.musicEnabled || this.localMuted) {
+          this.stopNoelMusic({ fadeOutMs: 120 });
+        } else if (this.noelAudioEl && this.noelAudioEl.paused) {
+          this.startNoelMusic({ fadeInMs: 320 });
+        }
+      } else if (this.inHolyMass) {
         this.stopAllMusic();
         if (!this.localMuted && (prevLocalMuted || (!prevTtsEnabled && this.ttsEnabled) || (this.massHymnAudioEl && this.massHymnAudioEl.paused))) {
           this.resumeHolyMassAudioIfNeeded();
@@ -1109,9 +1409,9 @@ export class CathedralAudio {
   }
 
   startOrganLoop() {
-    if (this.organTimer || this.inHolyMass) return;
+    if (this.organTimer || this.inHolyMass || this.inCourtyard) return;
     const playStep = () => {
-      if (!this.ctx || !this.unlocked || !this.musicEnabled || this.localMuted || this.inHolyMass) return;
+      if (!this.ctx || !this.unlocked || !this.musicEnabled || this.localMuted || this.inHolyMass || this.inCourtyard) return;
       const chord = this.chordProgression[this.chordStep % this.chordProgression.length];
       this.chordStep++;
       this.playOrganChord(chord, 4.4);
@@ -1267,6 +1567,274 @@ export class CathedralAudio {
       osc.start(startTime);
       osc.stop(startTime + dur + 0.05);
     });
+  }
+
+  // ==========================================================================
+  // REAL-LIFE CATHEDRAL BELL TOWER ENGINE (Đại Hồng Chung Tháp Chuông Điểm Giờ)
+  // Uses real mastered cathedral bell recordings (/music/bells/*.mp3) played
+  // through a native HTML5 Audio element (this.bellAudioEl) for 100% reliable
+  // hardware playback across all audio outputs, synced with 3D swinging bells.
+  // ==========================================================================
+  playCathedralBellAudioFile(
+    mode = 'hourly',
+    { durationSec = 20, offsetSec = 0, volumeScale = 1.0 } = {}
+  ) {
+    this.ensureMediaElements();
+    if (this.localMuted || !this.bellAudioEl) return false;
+
+    const targetSrc =
+      mode === 'midnight'
+        ? '/music/bells/chuong-nha-tho-nua-dem.mp3?v=loud4'
+        : mode === 'pre_mass'
+          ? '/music/bells/chuong-nha-tho-rung.mp3?v=loud4'
+          : mode === 'single'
+            ? '/music/bells/chuong-nha-tho-mot-tieng.mp3?v=loud4'
+            : '/music/bells/chuong-nha-tho-diem-gio.mp3?v=loud4';
+
+    if (this._bellStopTimer) {
+      clearTimeout(this._bellStopTimer);
+      this._bellStopTimer = null;
+    }
+
+    this.isBellTowerRinging = true;
+
+    // Immediately duck background / outdoor Noel music down to ~3% so the church bell dominates crystal-clear
+    this.duckMusicForBellTowerStrike(Math.max(4000, Math.round(durationSec * 1000) + 600));
+
+    this.cancelMediaRamp(this.bellAudioEl);
+    this.bellAudioEl.muted = Boolean(this.localMuted);
+    this.bellAudioEl.volume = 1.0;
+
+    const currentAttr = this.bellAudioEl.getAttribute('data-bell-src');
+    if (currentAttr !== targetSrc || !this.bellAudioEl.src) {
+      this.bellAudioEl.setAttribute('data-bell-src', targetSrc);
+      this.bellAudioEl.src = targetSrc;
+    }
+
+    try {
+      const safeOffset = Math.max(0, Math.min(18, Number(offsetSec) || 0));
+      this.bellAudioEl.currentTime = safeOffset;
+    } catch (_e) {}
+
+    const playPromise = this.bellAudioEl.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise
+        .then(() => {
+          this.pendingBellTrack = null;
+          this.unlocked = true;
+        })
+        .catch(() => {
+          // Queue for immediate playback on the next pointerdown / keydown / touchstart
+          this.pendingBellTrack = {
+            mode,
+            startedAtMs: Date.now() - Math.round((Number(offsetSec) || 0) * 1000),
+            durationSec,
+            volumeScale: 1.0
+          };
+        });
+    }
+
+    const playMs = Math.max(2500, Math.round(durationSec * 1000));
+    this._bellStopTimer = setTimeout(() => {
+      this._bellStopTimer = null;
+      this.stopCathedralBellAudioFile(900);
+    }, playMs);
+
+    return true;
+  }
+
+  stopCathedralBellAudioFile(fadeOutMs = 700) {
+    if (this._bellStopTimer) {
+      clearTimeout(this._bellStopTimer);
+      this._bellStopTimer = null;
+    }
+    if (!this.bellAudioEl || this.bellAudioEl.paused) {
+      this.restoreMusicAfterBellTower();
+      return;
+    }
+    if (fadeOutMs <= 40) {
+      this.cancelMediaRamp(this.bellAudioEl);
+      this.bellAudioEl.pause();
+      this.bellAudioEl.volume = this.getTargetBellVolume();
+      this.restoreMusicAfterBellTower();
+      return;
+    }
+    this.rampMediaVolume(this.bellAudioEl, 0, fadeOutMs, () => {
+      if (this.bellAudioEl && !this.bellAudioEl.paused) {
+        this.bellAudioEl.pause();
+      }
+      if (this.bellAudioEl) {
+        this.bellAudioEl.volume = this.getTargetBellVolume();
+      }
+      this.restoreMusicAfterBellTower();
+    });
+  }
+
+  restoreMusicAfterBellTower() {
+    this.isBellTowerRinging = false;
+    if (this._bellDuckRestoreTimer) {
+      clearTimeout(this._bellDuckRestoreTimer);
+      this._bellDuckRestoreTimer = null;
+    }
+    if (this.localMuted) return;
+    if (this.inCourtyard && this.noelAudioEl && !this.noelAudioEl.paused) {
+      this.rampMediaVolume(this.noelAudioEl, this.getTargetNoelVolume(), 700);
+    } else if (!this.inCourtyard && !this.inHolyMass && this.hymnAudioEl && !this.hymnAudioEl.paused) {
+      this.rampMediaVolume(this.hymnAudioEl, this.getTargetBgHymnVolume(), 700);
+    } else if (this.inHolyMass && this.massHymnAudioEl && !this.massHymnAudioEl.paused) {
+      this.rampMediaVolume(this.massHymnAudioEl, this.getTargetMassHymnVolume(), 700);
+    }
+  }
+
+  playSingleTowerBellStrike(ev = {}, options = {}) {
+    if (this.localMuted) return false;
+
+    // When a full hourly or pre-mass bell MP3 peal is already ringing, do NOT interrupt it or shorten music ducking!
+    if (this.isBellTowerRinging) {
+      return true;
+    }
+
+    if (!this.bellAudioEl || this.bellAudioEl.paused || this.bellAudioEl.ended) {
+      this.playCathedralBellAudioFile('single', {
+        durationSec: 4.2,
+        offsetSec: 0,
+        volumeScale: 1.0
+      });
+    }
+    return true;
+  }
+
+  duckMusicForBellTowerStrike(restoreAfterMs = 20000) {
+    if (this.localMuted) return;
+    if (this.noelAudioEl && !this.noelAudioEl.paused) {
+      this.cancelMediaRamp(this.noelAudioEl);
+      this.noelAudioEl.volume = this.getTargetNoelVolume();
+    }
+    if (this.hymnAudioEl && !this.hymnAudioEl.paused) {
+      this.cancelMediaRamp(this.hymnAudioEl);
+      this.hymnAudioEl.volume = this.getTargetBgHymnVolume();
+    }
+    if (this.massHymnAudioEl && !this.massHymnAudioEl.paused) {
+      this.cancelMediaRamp(this.massHymnAudioEl);
+      this.massHymnAudioEl.volume = this.getTargetMassHymnVolume();
+    }
+    if (this._bellDuckRestoreTimer) {
+      clearTimeout(this._bellDuckRestoreTimer);
+    }
+    this._bellDuckRestoreTimer = setTimeout(() => {
+      this._bellDuckRestoreTimer = null;
+      this.restoreMusicAfterBellTower();
+    }, Math.max(2500, Number(restoreAfterMs) || 20000));
+  }
+
+  playHourlyCathedralBellTower(hour = 12, options = {}) {
+    if (this.localMuted) return false;
+    return this.playCathedralBellAudioFile('hourly', {
+      durationSec: options.durationSec || 20,
+      offsetSec: 0,
+      volumeScale: options.volumeScale || 1.0
+    });
+  }
+
+  strikeTowerBell(fundamental, startTime, amplitude, decaySec, options = {}) {
+    if (!this.ctx || !this.sfxBus) return;
+    const isBourdonToll = Boolean(options.isBourdonToll);
+
+    // 1. Cast-Bronze Cathedral Bell Overtones (Hum, Prime + Beating Doublet, Minor-3rd Tierce, Quint, Nominal)
+    const partials = [
+      { ratio: 0.5, amp: 0.68, decay: 1.35, type: 'sine' },     // Hum note (deep sub-octave)
+      { ratio: 1.0, amp: 1.0, decay: 1.05, type: 'sine' },      // Prime fundamental
+      { ratio: 1.0042, amp: 0.48, decay: 0.96, type: 'sine' },  // Natural bronze acoustic beating ("ngân rung")
+      { ratio: 1.1892, amp: 0.62, decay: 0.82, type: 'sine' },  // Minor-third Tierce (signature church bell tone)
+      { ratio: 1.498, amp: 0.44, decay: 0.68, type: 'sine' },   // Quint
+      { ratio: 2.0, amp: 0.72, decay: 0.58, type: 'sine' },     // Nominal (bright strike octave)
+      { ratio: 2.0036, amp: 0.32, decay: 0.50, type: 'sine' },  // Nominal shimmer doublet
+      { ratio: 2.996, amp: 0.28, decay: 0.36, type: 'sine' },   // Superquint
+      { ratio: 4.07, amp: 0.18, decay: 0.22, type: 'triangle' } // Sound-bow metallic ring
+    ];
+
+    partials.forEach((p) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = p.type || 'sine';
+      osc.frequency.setValueAtTime(fundamental * p.ratio, startTime);
+
+      const dur = Math.max(0.25, decaySec * p.decay);
+      const peak = Math.max(0.0002, Math.min(0.95, amplitude * p.amp));
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(peak, startTime + 0.010);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+
+      osc.connect(gain);
+      gain.connect(this.sfxBus);
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch (_e) {}
+      };
+      osc.start(startTime);
+      osc.stop(startTime + dur + 0.05);
+    });
+
+    // 2. Bright Upper-Octave Bronze Strike Resonance so laptop & phone speakers project clearly
+    if (isBourdonToll) {
+      this.strikeBell(fundamental * 2.0, startTime, Math.min(0.44, amplitude * 0.55), decaySec * 0.78);
+      this.strikeBell(fundamental * 1.5, startTime + 0.018, Math.min(0.34, amplitude * 0.40), decaySec * 0.68);
+    } else {
+      this.strikeBell(fundamental * 1.5, startTime, Math.min(0.38, amplitude * 0.48), decaySec * 0.75);
+    }
+
+    // 3. Heavy Wrought-Iron Clapper Impact Transient & Timber Yoke Thump
+    const clapperClangFreqs = [fundamental * 2.52, fundamental * 3.98];
+    clapperClangFreqs.forEach((cFreq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(cFreq, startTime);
+      osc.frequency.exponentialRampToValueAtTime(cFreq * 0.92, startTime + 0.09);
+
+      const cPeak = Math.max(0.0002, amplitude * (idx === 0 ? 0.28 : 0.18));
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(cPeak, startTime + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.12);
+
+      osc.connect(gain);
+      gain.connect(this.sfxBus);
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch (_e) {}
+      };
+      osc.start(startTime);
+      osc.stop(startTime + 0.14);
+    });
+
+    // 4. Deep Sub-Bourdon Resonance on Hourly Tolls
+    if (isBourdonToll && options.subFreq) {
+      const subOsc = this.ctx.createOscillator();
+      const subGain = this.ctx.createGain();
+      subOsc.type = 'sine';
+      subOsc.frequency.setValueAtTime(options.subFreq, startTime);
+
+      const subDur = decaySec * 1.18;
+      const subPeak = Math.max(0.0002, amplitude * 0.48);
+      subGain.gain.setValueAtTime(0.0001, startTime);
+      subGain.gain.linearRampToValueAtTime(subPeak, startTime + 0.018);
+      subGain.gain.exponentialRampToValueAtTime(0.0001, startTime + subDur);
+
+      subOsc.connect(subGain);
+      subGain.connect(this.sfxBus);
+      subOsc.onended = () => {
+        try {
+          subOsc.disconnect();
+          subGain.disconnect();
+        } catch (_e) {}
+      };
+      subOsc.start(startTime);
+      subOsc.stop(startTime + subDur + 0.05);
+    }
   }
 
   playSoftCommentTick() {
@@ -1540,7 +2108,7 @@ export class CathedralAudio {
           playedOk = await this.playTtsBlob(ttsBlob);
         }
         if (!playedOk && token === this.liturgicalSessionToken && this.inHolyMass && this.ttsEnabled) {
-          if (this.localMuted) {
+          if (this.localMuted || this.inCourtyard) {
             const silentCadenceMs = Math.min(4800, Math.max(1400, turn.text.split(/\s+/).length * 260));
             await new Promise((r) => setTimeout(r, silentCadenceMs));
           } else {
@@ -1585,7 +2153,7 @@ export class CathedralAudio {
 
   setMusicDucking(ducked) {
     this.isDuckedForSpeech = Boolean(ducked);
-    if (this.inHolyMass || !this.musicEnabled || this.localMuted) return;
+    if (this.inCourtyard || this.inHolyMass || !this.musicEnabled || this.localMuted) return;
     const target = this.getTargetBgHymnVolume();
     if (this.hymnAudioEl) {
       this.rampMediaVolume(this.hymnAudioEl, target, 220);
@@ -1597,7 +2165,7 @@ export class CathedralAudio {
 
   async processNextSpeech() {
     if (this.isSpeaking || this.speechQueue.length === 0) return;
-    if (!this.ttsEnabled || this.localMuted || !this.unlocked) {
+    if (!this.ttsEnabled || this.localMuted || this.inCourtyard || !this.unlocked) {
       this.speechQueue.length = 0;
       return;
     }
@@ -1624,11 +2192,11 @@ export class CathedralAudio {
     try {
       const ttsBlob = await this.fetchTtsBlob(text, role, style);
       const playedOk = await this.playTtsBlob(ttsBlob);
-      if (!playedOk && !this.localMuted) {
+      if (!playedOk && !this.localMuted && !this.inCourtyard) {
         await this.speakBrowserFallback(text);
       }
     } catch (_err) {
-      if (!this.localMuted) {
+      if (!this.localMuted && !this.inCourtyard) {
         await this.speakBrowserFallback(text);
       }
     }
@@ -1644,8 +2212,8 @@ export class CathedralAudio {
   speakBrowserFallback(text) {
     return new Promise((resolve) => {
       // Note: Web SpeechSynthesis always outputs to Windows default speaker, so skip fallback
-      // if muted or if user explicitly routed output to a custom silent/virtual sink!
-      if (this.localMuted || !('speechSynthesis' in window) || this.resolvedSinkId) {
+      // if muted, outside in courtyard, or if user explicitly routed output to a custom silent/virtual sink!
+      if (this.localMuted || (this.inCourtyard && !this.inConfessionalBooth) || !('speechSynthesis' in window) || this.resolvedSinkId) {
         resolve();
         return;
       }
