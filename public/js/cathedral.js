@@ -16,8 +16,10 @@ import {
   renderConfessionalSignCanvas,
   createQueueFloorBadgeTexture,
   createRoseWindowTexture,
-  createCrossingMedallionTexture
-} from './textures.js?v=20261102massconfess';
+  createCrossingMedallionTexture,
+  createNativityGloriaBannerTexture,
+  createGrottoPlaqueTexture
+} from './textures.js?v=20261103grotto';
 
 // ============================================================================
 // MONUMENTAL 3D GRAND GOTHIC BASILICA & SANCTUARY BUILDER
@@ -47,11 +49,14 @@ export class CathedralEnvironment {
       softGlow: createSoftGlowTexture(),
       haloRing: createHaloRingTexture(),
       lightBeam: createLightBeamTexture(),
-      confessionalGrille: createConfessionalGrilleTexture()
+      confessionalGrille: createConfessionalGrilleTexture(),
+      gloriaBanner: createNativityGloriaBannerTexture(),
+      grottoPlaque: createGrottoPlaqueTexture()
     };
 
     this.pewSeatPositions = [];     // 336 entries: { x, y, z, aisleZ, side }
     this.kneelSlotPositions = [];   // 15 entries:  { x, y, z, tier, haloMesh, beamMesh }
+    this.grottoKneelPositions = []; // 4 outdoor kneeling spots in front of Hang Đá Bêlem
     this.votiveCandles = [];        // 72 entries:  { waxMesh, flameSprite, baseY, lit, worldPos, phase }
     this.altarFlames = [];          // Permanent sanctuary & chandelier candle flames
     this.godRays = [];
@@ -77,12 +82,48 @@ export class CathedralEnvironment {
     this._flowerGeos = null;
     this._staticBatches = new Map();
 
+    // Day / Night Cycle (1 real hour = 1 full day+night cycle; 75% day / 25% night) & Hang Đá Bêlem refs
+    this.hemiLight = null;
+    this.dirLight = null;
+    this.naveLights = [];
+    this.skyDome = null;
+    this.skyUniforms = null;
+    this.starField = null;
+    this.sunGroup = null;
+    this.moonGroup = null;
+    this.fairyLightChannels = [];
+    this.grottoPointLights = [];
+    this.courtyardLanternHalos = [];
+    this.bethlehemStarGroup = null;
+    this.bethlehemStarHalo = null;
+    this.babyJesusHalo = null;
+    this.timeOverrideMode = 'auto'; // 'auto' | 'day' | 'sunset' | 'night'
+    this.clockSkewMs = 0;
+    this.dayNightState = {
+      solarHour: 9.5,
+      phaseKey: 'morning',
+      phaseLabel: 'Ban sáng',
+      icon: '☀️',
+      clockText: '09:30',
+      nightFactor: 0,
+      mode: 'auto'
+    };
+    this._tmpZenithCol = new THREE.Color();
+    this._tmpHorizonCol = new THREE.Color();
+    this._tmpGroundCol = new THREE.Color();
+    this._tmpSunCol = new THREE.Color();
+    this._tmpHemiSkyCol = new THREE.Color();
+    this._tmpHemiGndCol = new THREE.Color();
+    this._tmpFogCol = new THREE.Color();
+
     this.buildSharedMaterials();
     this.buildLighting();
+    this.buildSkyDomeAndCelestialBodies();
     this.buildNaveFloorAndCarpets();
     this.buildDoubleAisleGothicArcadeAndVaults();
     this.buildCrossingDomeAndTranseptChapels();
     this.buildRearNarthexChoirLoftAndOrgan();
+    this.buildExteriorCourtyardAndNativityGrotto();
     this.buildSanctuaryBaldachinAndHighAltar();
     this.buildLiturgicalAmboAndAltarVessels();
     this.buildKneelers();
@@ -277,6 +318,7 @@ export class CathedralEnvironment {
   buildLighting() {
     const hemi = new THREE.HemisphereLight(0xffebc2, 0x5e361b, 1.30);
     this.root.add(hemi);
+    this.hemiLight = hemi;
 
     const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 820;
     const shadowMapSize = isMobileViewport ? 1024 : 2048;
@@ -287,13 +329,14 @@ export class CathedralEnvironment {
     dirLight.shadow.mapSize.width = shadowMapSize;
     dirLight.shadow.mapSize.height = shadowMapSize;
     dirLight.shadow.camera.near = 2;
-    dirLight.shadow.camera.far = 68;
-    dirLight.shadow.camera.left = -19;
-    dirLight.shadow.camera.right = 19;
-    dirLight.shadow.camera.top = 28;
-    dirLight.shadow.camera.bottom = -28;
+    dirLight.shadow.camera.far = 88;
+    dirLight.shadow.camera.left = -21;
+    dirLight.shadow.camera.right = 21;
+    dirLight.shadow.camera.top = 34;
+    dirLight.shadow.camera.bottom = -46;
     dirLight.shadow.bias = -0.0012;
     this.root.add(dirLight);
+    this.dirLight = dirLight;
 
     // High Sanctuary & Baldachin core radiance (consolidated to minimize fragment shader PointLight loop)
     const altarCoreLight = new THREE.PointLight(0xffc966, 7.6, 32, 1.2);
@@ -321,6 +364,7 @@ export class CathedralEnvironment {
       const naveLight = new THREE.PointLight(0xffcd82, 3.65, 30, 1.2);
       naveLight.position.set(0, 9.0, zPos);
       this.root.add(naveLight);
+      this.naveLights.push(naveLight);
     }
   }
 
@@ -1001,39 +1045,107 @@ export class CathedralEnvironment {
   }
 
   // ==========================================================================
-  // 5. REAR NARTHEX, CHOIR LOFT BALCONY, GIANT PIPE ORGAN & TRIPLE DOORS
+  // 5. REAR NARTHEX, CHOIR LOFT BALCONY, GIANT PIPE ORGAN & OPEN TRIPLE DOORS
   // ==========================================================================
   buildRearNarthexChoirLoftAndOrgan() {
     const rearZ = 32.8;
 
-    // Rear Basilica Facade Interior Wall
-    const rearWall = new THREE.Mesh(new THREE.BoxGeometry(27.8, 20.4, 0.65), this.mats.wallRich);
-    rearWall.position.set(0, 10.2, rearZ);
-    this.root.add(rearWall);
+    // Split Rear Basilica Facade Wall into upper wall + 4 vertical piers so the 3 Portals are wide open to the Courtyard & Hang Đá Bêlem!
+    const upperWall = new THREE.Mesh(new THREE.BoxGeometry(27.8, 15.0, 0.65), this.mats.wallRich);
+    upperWall.position.set(0, 12.9, rearZ);
+    this.root.add(upperWall);
 
-    // Grand Central Cathedral Portal + Twin Side Doors
+    // Side door lintel bands (y = 4.3..5.4 above side portals x = ±5.8)
+    for (const sx of [-5.8, 5.8]) {
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 0.65), this.mats.wallRich);
+      lintel.position.set(sx, 4.85, rearZ);
+      this.root.add(lintel);
+    }
+
+    // 4 Vertical Wall Piers (y = 0..5.4): leaves x ∈ [-1.7, +1.7] and x ∈ [±4.7, ±6.9] open
+    const pierConfigs = [
+      { x: -10.4, w: 7.0 },
+      { x: -3.2, w: 3.0 },
+      { x: 3.2, w: 3.0 },
+      { x: 10.4, w: 7.0 }
+    ];
+    for (const pc of pierConfigs) {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(pc.w, 5.4, 0.65), this.mats.wallRich);
+      pier.position.set(pc.x, 2.7, rearZ);
+      pier.castShadow = true;
+      pier.receiveShadow = true;
+      this.root.add(pier);
+    }
+
+    // Exterior Gothic Facade Gable, Buttress Pilasters & Rooftop Cross (visible from the Courtyard & Hang Đá)
+    const extGable = new THREE.Mesh(new THREE.ConeGeometry(10.2, 5.2, 4), this.mats.stoneWarm);
+    extGable.rotation.y = Math.PI / 4;
+    extGable.scale.set(1.4, 1, 0.08);
+    extGable.position.set(0, 22.8, rearZ + 0.12);
+    this.root.add(extGable);
+
+    const roofCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.6, 0.28), this.mats.brightGold);
+    roofCrossV.position.set(0, 26.2, rearZ + 0.15);
+    this.root.add(roofCrossV);
+    const roofCrossH = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.26, 0.28), this.mats.brightGold);
+    roofCrossH.position.set(0, 26.55, rearZ + 0.15);
+    this.root.add(roofCrossH);
+
+    for (const bx of [-13.2, -8.2, -3.2, 3.2, 8.2, 13.2]) {
+      const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.76, 20.4, 0.56), this.mats.stoneLight);
+      pilaster.position.set(bx, 10.2, rearZ + 0.36);
+      this.root.add(pilaster);
+    }
+
+    // Exterior Royal Rose Window facing the Courtyard & Hang Đá (+z)
+    this.buildRoseWindow(0, 14.5, rearZ + 0.38, 0, 2.8, this.textures.roseRoyal);
+
+    // Grand Central Cathedral Portal + Twin Side Doors (Swung Open Double Walnut & Gold Doors!)
     const doorConfigs = [
       { x: 0, w: 3.4, h: 5.4 },
       { x: -5.8, w: 2.2, h: 4.3 },
       { x: 5.8, w: 2.2, h: 4.3 }
     ];
     for (const dc of doorConfigs) {
-      const archFrame = new THREE.Mesh(new THREE.BoxGeometry(dc.w + 0.48, dc.h + 0.36, 0.28), this.mats.gold);
-      archFrame.position.set(dc.x, (dc.h + 0.36) / 2, rearZ - 0.30);
-      this.root.add(archFrame);
+      // Interior & Exterior Golden Portal Pillars + Lintel
+      for (const zSide of [-0.30, 0.32]) {
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(dc.w + 0.56, 0.28, 0.28), this.mats.gold);
+        topBar.position.set(dc.x, dc.h + 0.14, rearZ + zSide);
+        this.root.add(topBar);
+        for (const s of [-1, 1]) {
+          const jamb = new THREE.Mesh(
+            new THREE.BoxGeometry(0.26, dc.h + 0.28, 0.32),
+            this.mats.gold
+          );
+          jamb.position.set(dc.x + s * (dc.w / 2 + 0.13), (dc.h + 0.14) / 2, rearZ + zSide);
+          this.root.add(jamb);
+        }
+      }
 
-      const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(dc.w, dc.h, 0.34), this.mats.darkWalnut);
-      doorPanel.position.set(dc.x, dc.h / 2, rearZ - 0.30);
-      this.root.add(doorPanel);
+      // Swung-open Double Walnut Door Leaves (pivoted outward into courtyard so entrance is wide open)
+      const leafW = dc.w * 0.48;
+      for (const s of [-1, 1]) {
+        const pivot = new THREE.Group();
+        pivot.position.set(dc.x + s * (dc.w / 2 - 0.04), 0, rearZ + 0.28);
+        pivot.rotation.y = s * 1.24; // Swung open ~71 degrees outward
 
-      const centerSeam = new THREE.Mesh(new THREE.BoxGeometry(0.06, dc.h, 0.38), this.mats.gold);
-      centerSeam.position.set(dc.x, dc.h / 2, rearZ - 0.30);
-      this.root.add(centerSeam);
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, dc.h, 0.16), this.mats.darkWalnut);
+        leaf.position.set(-s * (leafW / 2), dc.h / 2, 0);
+        pivot.add(leaf);
 
-      for (const rx of [-0.28, 0.28]) {
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.028, 8, 16), this.mats.brightGold);
-        ring.position.set(dc.x + rx, 1.45, rearZ - 0.50);
-        this.root.add(ring);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.05, dc.h, 0.20), this.mats.gold);
+        trim.position.set(-s * (leafW - 0.03), dc.h / 2, 0);
+        pivot.add(trim);
+
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 8, 14), this.mats.brightGold);
+        ring.position.set(-s * (leafW * 0.76), 1.42, -0.11);
+        pivot.add(ring);
+
+        const ringExt = ring.clone();
+        ringExt.position.z = 0.11;
+        pivot.add(ringExt);
+
+        this.root.add(pivot);
       }
     }
 
@@ -1140,6 +1252,1054 @@ export class CathedralEnvironment {
       const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, ph, 8), this.mats.gold);
       pipe.position.set(-2.16 + p * 0.36, 9.15 + ph / 2, 31.08);
       this.root.add(pipe);
+    }
+  }
+
+  // ==========================================================================
+  // 5B. CONTINUOUS SKY DOME, TWINKLING STARS & SUN / MOON CELESTIAL SYSTEM
+  // ==========================================================================
+  buildSkyDomeAndCelestialBodies() {
+    this.skyUniforms = {
+      uZenithColor: { value: new THREE.Color(0x2a6fc9) },
+      uHorizonColor: { value: new THREE.Color(0x9cd2ff) },
+      uGroundColor: { value: new THREE.Color(0x231b14) },
+      uSunDir: { value: new THREE.Vector3(0.35, 0.75, 0.55).normalize() },
+      uSunGlowColor: { value: new THREE.Color(0xffe4a0) },
+      uSunGlowStrength: { value: 0.55 }
+    };
+
+    const skyMat = new THREE.ShaderMaterial({
+      uniforms: this.skyUniforms,
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      vertexShader: `
+        varying vec3 vWorldDir;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldDir = normalize(wp.xyz);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uZenithColor;
+        uniform vec3 uHorizonColor;
+        uniform vec3 uGroundColor;
+        uniform vec3 uSunDir;
+        uniform vec3 uSunGlowColor;
+        uniform float uSunGlowStrength;
+        varying vec3 vWorldDir;
+        void main() {
+          vec3 d = normalize(vWorldDir);
+          float h = clamp(d.y, 0.0, 1.0);
+          vec3 skyCol = mix(uHorizonColor, uZenithColor, pow(h, 0.55));
+          if (d.y < 0.0) {
+            skyCol = mix(uHorizonColor, uGroundColor, clamp(-d.y * 3.5, 0.0, 1.0));
+          }
+          float sunDot = max(dot(d, normalize(uSunDir)), 0.0);
+          float halo = pow(sunDot, 10.0) * 0.42 + pow(sunDot, 64.0) * 0.65;
+          skyCol += uSunGlowColor * halo * uSunGlowStrength;
+          gl_FragColor = vec4(skyCol, 1.0);
+        }
+      `
+    });
+
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(136, 32, 20), skyMat);
+    this.skyDome.position.set(0, 0, 14);
+    this.skyDome.renderOrder = -10;
+    this.root.add(this.skyDome);
+
+    // 360 Twinkling Night Stars across the upper sky dome
+    const starCount = 360;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const u = 0.14 + Math.random() * 0.86; // Above horizon
+      const rHoriz = Math.sqrt(Math.max(0, 1 - u * u));
+      const rad = 122;
+      starPos[i * 3] = Math.cos(theta) * rHoriz * rad;
+      starPos[i * 3 + 1] = u * rad;
+      starPos[i * 3 + 2] = 14 + Math.sin(theta) * rHoriz * rad;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({
+      map: this.textures.softGlow,
+      color: 0xfff5d6,
+      size: 1.45,
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false
+    });
+    this.starField = new THREE.Points(starGeo, starMat);
+    this.root.add(this.starField);
+
+    // Sun Group
+    this.sunGroup = new THREE.Group();
+    const sunCore = new THREE.Mesh(
+      new THREE.SphereGeometry(3.2, 16, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfff6cf, fog: false })
+    );
+    this.sunGroup.add(sunCore);
+    const sunHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.textures.softGlow,
+        color: 0xffdf8e,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        opacity: 0.88,
+        depthWrite: false,
+        fog: false
+      })
+    );
+    sunHalo.scale.set(22, 22, 1);
+    this.sunGroup.add(sunHalo);
+    this.root.add(this.sunGroup);
+
+    // Moon Group
+    this.moonGroup = new THREE.Group();
+    const moonCore = new THREE.Mesh(
+      new THREE.SphereGeometry(2.4, 16, 12),
+      new THREE.MeshBasicMaterial({ color: 0xf4f8ff, fog: false })
+    );
+    this.moonGroup.add(moonCore);
+    const moonHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.textures.softGlow,
+        color: 0xaed4ff,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+        fog: false
+      })
+    );
+    moonHalo.scale.set(16, 16, 1);
+    this.moonGroup.add(moonHalo);
+    this.root.add(this.moonGroup);
+  }
+
+  // ==========================================================================
+  // 5C. EXTERIOR COURTYARD PLAZA, HANG ĐÁ BÊLEM & TWINKLING STRING LIGHTS
+  // ==========================================================================
+  buildExteriorCourtyardAndNativityGrotto() {
+    const courtyardGroup = new THREE.Group();
+
+    // 1. Wide Green Park Lawn & Paved Stone Courtyard Plaza (z = 32.8..50.5)
+    const lawnMat = new THREE.MeshStandardMaterial({
+      color: 0x1e3d24,
+      emissive: 0x09170c,
+      emissiveIntensity: 0.22,
+      roughness: 0.88
+    });
+    const outerLawn = new THREE.Mesh(new THREE.PlaneGeometry(92, 92), lawnMat);
+    outerLawn.rotation.x = -Math.PI / 2;
+    outerLawn.position.set(0, -0.05, 18.0);
+    outerLawn.receiveShadow = true;
+    this.root.add(outerLawn);
+
+    const plazaMat = new THREE.MeshStandardMaterial({
+      map: this.textures.marble,
+      color: 0xdfc9a6,
+      roughness: 0.42,
+      metalness: 0.06
+    });
+    const plazaFloor = new THREE.Mesh(new THREE.PlaneGeometry(34.4, 17.6), plazaMat);
+    plazaFloor.rotation.x = -Math.PI / 2;
+    plazaFloor.position.set(0, -0.004, 41.6);
+    plazaFloor.receiveShadow = true;
+    this.root.add(plazaFloor);
+
+    // Outdoor Red Carpet Runner leading from Central Portal (z=31.8) to Hang Đá Bêlem (z=41.2)
+    const extCarpetMat = new THREE.MeshStandardMaterial({
+      map: this.textures.redCarpet,
+      roughness: 0.76,
+      metalness: 0.05
+    });
+    const extCarpet = new THREE.Mesh(new THREE.PlaneGeometry(2.86, 9.6), extCarpetMat);
+    extCarpet.rotation.x = -Math.PI / 2;
+    extCarpet.position.set(0, 0.014, 36.6);
+    extCarpet.receiveShadow = true;
+    this.root.add(extCarpet);
+
+    for (const side of [-1.44, 1.44]) {
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.022, 9.6), this.mats.gold);
+      trim.position.set(side, 0.016, 36.6);
+      courtyardGroup.add(trim);
+    }
+
+    // Inlaid Compass Medallion in Courtyard Center (z = 37.8)
+    const extMedallion = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.4, 4.4),
+      new THREE.MeshStandardMaterial({
+        map: this.textures.crossingMedallion,
+        transparent: true,
+        roughness: 0.28,
+        metalness: 0.2
+      })
+    );
+    extMedallion.rotation.x = -Math.PI / 2;
+    extMedallion.position.set(0, 0.016, 37.8);
+    this.root.add(extMedallion);
+
+    // 2. Courtyard Ornamental Stone & Gold Perimeter Fence (x = ±16.6, z = 33.2..49.2 & back z = 49.2)
+    const ironMat = new THREE.MeshStandardMaterial({
+      color: 0x22262e,
+      roughness: 0.42,
+      metalness: 0.76
+    });
+    for (const side of [-1, 1]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 16.0), this.mats.gold);
+      rail.position.set(side * 16.6, 1.45, 41.2);
+      courtyardGroup.add(rail);
+
+      const lowWall = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 16.0), this.mats.stoneWarm);
+      lowWall.position.set(side * 16.6, 0.24, 41.2);
+      courtyardGroup.add(lowWall);
+
+      for (let fz = 34.0; fz <= 49.2; fz += 3.8) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.72, 0.58), this.mats.stoneLight);
+        post.position.set(side * 16.6, 0.86, fz);
+        courtyardGroup.add(post);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), this.mats.gold);
+        cap.position.set(side * 16.6, 1.84, fz);
+        courtyardGroup.add(cap);
+      }
+    }
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(33.6, 0.52, 0.44), this.mats.stoneWarm);
+    backWall.position.set(0, 0.26, 49.2);
+    courtyardGroup.add(backWall);
+    const backRail = new THREE.Mesh(new THREE.BoxGeometry(33.4, 0.12, 0.14), this.mats.gold);
+    backRail.position.set(0, 1.45, 49.2);
+    courtyardGroup.add(backRail);
+
+    // 3. 6 Warm Vintage Courtyard Streetlamps flanking the path to the Grotto
+    const lampGlassMat = new THREE.MeshStandardMaterial({
+      color: 0xfff2c2,
+      emissive: 0xffb84d,
+      emissiveIntensity: 1.45,
+      roughness: 0.18
+    });
+    const lampPositions = [
+      { x: -4.8, z: 35.6 },
+      { x: 4.8, z: 35.6 },
+      { x: -6.8, z: 39.6 },
+      { x: 6.8, z: 39.6 },
+      { x: -11.8, z: 42.4 },
+      { x: 11.8, z: 42.4 }
+    ];
+    for (const lp of lampPositions) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 3.8, 10), ironMat);
+      pole.position.set(lp.x, 1.9, lp.z);
+      courtyardGroup.add(pole);
+
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.42, 10), this.mats.gold);
+      base.position.set(lp.x, 0.21, lp.z);
+      courtyardGroup.add(base);
+
+      const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.52, 8), lampGlassMat);
+      lantern.position.set(lp.x, 3.98, lp.z);
+      courtyardGroup.add(lantern);
+
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.28, 8), this.mats.gold);
+      cap.position.set(lp.x, 4.36, lp.z);
+      courtyardGroup.add(cap);
+
+      const halo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.textures.softGlow,
+          color: 0xffd27d,
+          blending: THREE.AdditiveBlending,
+          transparent: true,
+          opacity: 0.78,
+          depthWrite: false
+        })
+      );
+      halo.scale.set(2.2, 2.2, 1);
+      halo.position.set(lp.x, 4.0, lp.z);
+      this.root.add(halo);
+      this.courtyardLanternHalos.push(halo);
+    }
+
+    // ========================================================================
+    // 4. MONUMENTAL HANG ĐÁ BÊLEM (BETHLEHEM NATIVITY GROTTO) AT (x=0, z=45.0)
+    // ========================================================================
+    const grottoZ = 45.0;
+    const rockDarkMat = new THREE.MeshStandardMaterial({
+      color: 0x433d38,
+      emissive: 0x17120e,
+      emissiveIntensity: 0.22,
+      roughness: 0.88,
+      metalness: 0.08,
+      flatShading: true
+    });
+    const rockWarmMat = new THREE.MeshStandardMaterial({
+      color: 0x6e5c49,
+      emissive: 0x21170d,
+      emissiveIntensity: 0.24,
+      roughness: 0.84,
+      metalness: 0.06,
+      flatShading: true
+    });
+    const snowFrostMat = new THREE.MeshStandardMaterial({
+      color: 0xeaf2ff,
+      emissive: 0x3b4f6b,
+      emissiveIntensity: 0.32,
+      roughness: 0.38,
+      metalness: 0.22,
+      flatShading: true
+    });
+    const strawMat = new THREE.MeshStandardMaterial({
+      color: 0xe6b84c,
+      emissive: 0x5c3d09,
+      emissiveIntensity: 0.35,
+      roughness: 0.82
+    });
+
+    // Raised stone platform & golden straw floor inside the grotto
+    const grottoBase = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.28, 5.2), rockDarkMat);
+    grottoBase.position.set(0, 0.14, grottoZ);
+    courtyardGroup.add(grottoBase);
+
+    const strawBed = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.9, 0.14, 18), strawMat);
+    strawBed.scale.set(1.18, 1, 0.68);
+    strawBed.position.set(0, 0.31, grottoZ - 0.25);
+    courtyardGroup.add(strawBed);
+
+    // Sculpted Multi-Layered Jagged Cave Arch & Back Wall (~82 boulders + snow-frosted peaks)
+    const boulderGeo = new THREE.DodecahedronGeometry(1.0, 1);
+    boulderGeo.userData.shared = true;
+
+    const addRock = (rx, ry, rz, sx, sy, sz, rotX, rotY, rotZ, mat) => {
+      const m = new THREE.Mesh(boulderGeo, mat);
+      m.position.set(rx, ry, rz);
+      m.scale.set(sx, sy, sz);
+      m.rotation.set(rotX, rotY, rotZ);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      courtyardGroup.add(m);
+    };
+
+    // Cave side walls & grand arch rib (u from -1 to +1)
+    for (let i = 0; i <= 26; i++) {
+      const u = (i / 26) * 2 - 1; // -1 .. +1
+      const archX = u * 4.85;
+      const archY = Math.max(0.6, (1 - u * u * 0.88) * 5.85);
+      const archZ = grottoZ - 1.55 + Math.abs(u) * 0.55;
+      const s = 0.82 + ((i * 7) % 5) * 0.11;
+      addRock(
+        archX,
+        archY,
+        archZ,
+        s * 1.15,
+        s * 0.95,
+        s * 1.05,
+        i * 0.7,
+        i * 1.1,
+        i * 0.5,
+        i % 3 === 0 ? rockWarmMat : rockDarkMat
+      );
+      // Deeper inner ring
+      addRock(
+        archX * 0.92,
+        archY * 0.94,
+        archZ + 1.25,
+        s * 1.25,
+        s * 1.05,
+        s * 1.15,
+        i * 1.3,
+        i * 0.6,
+        i * 0.9,
+        i % 2 === 0 ? rockDarkMat : rockWarmMat
+      );
+      // Snow-frosted silver crag caps on the upper arch (giấy bạc / tuyết phủ đỉnh hang đá)
+      if (archY > 2.8 && i % 2 === 0) {
+        addRock(
+          archX * 0.98,
+          archY + 0.56,
+          archZ - 0.08,
+          s * 0.88,
+          s * 0.42,
+          s * 0.82,
+          i * 0.4,
+          i * 0.8,
+          0.2,
+          snowFrostMat
+        );
+      }
+    }
+
+    // Solid cave back wall boulders (z = grottoZ + 1.45..2.35)
+    for (let row = 0; row < 5; row++) {
+      const ry = 0.75 + row * 1.12;
+      const maxSpan = 4.4 - row * 0.68;
+      for (let bx = -maxSpan; bx <= maxSpan; bx += 1.15) {
+        const idx = Math.round((bx + 5) * 3 + row * 7);
+        addRock(
+          bx,
+          ry,
+          grottoZ + 1.72 - row * 0.12,
+          0.95,
+          0.86,
+          0.92,
+          idx * 0.5,
+          idx * 0.9,
+          idx * 0.3,
+          idx % 2 === 0 ? rockDarkMat : rockWarmMat
+        );
+      }
+    }
+
+    // Hanging Stalactites (Nhũ đá) along the front cave arch ceiling
+    const stalGeo = new THREE.ConeGeometry(0.18, 0.72, 6);
+    stalGeo.userData.shared = true;
+    for (let i = -6; i <= 6; i++) {
+      const u = i / 6.5;
+      const sx = u * 3.8;
+      const sy = (1 - u * u * 0.82) * 5.25 - 0.15;
+      if (sy < 2.4) continue;
+      const stal = new THREE.Mesh(stalGeo, i % 2 === 0 ? snowFrostMat : rockWarmMat);
+      stal.position.set(sx, sy, grottoZ - 1.65 + Math.abs(u) * 0.4);
+      stal.rotation.x = Math.PI;
+      courtyardGroup.add(stal);
+    }
+
+    // Rustic Wooden Bethlehem Stable Posts & Roof Beams inside the cave
+    for (const side of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 3.55, 8), this.mats.darkWalnut);
+      post.position.set(side * 2.85, 1.95, grottoZ - 1.05);
+      courtyardGroup.add(post);
+
+      const rafter = new THREE.Mesh(new THREE.BoxGeometry(3.35, 0.14, 1.85), this.mats.wood);
+      rafter.position.set(side * 1.48, 3.92, grottoZ - 0.55);
+      rafter.rotation.z = -side * 0.28;
+      courtyardGroup.add(rafter);
+    }
+    const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.16, 0.18), this.mats.darkWalnut);
+    crossBeam.position.set(0, 3.62, grottoZ - 1.05);
+    courtyardGroup.add(crossBeam);
+
+    // ========================================================================
+    // 5. SACRED NATIVITY FIGURES INSIDE THE GROTTO (CHÚA HÀI ĐỒNG, MẸ MARIA, THÁNH GIUSE, BA VUA, MỤC ĐỒNG, CHIÊN LỪA)
+    // ========================================================================
+    const skinMat = new THREE.MeshStandardMaterial({
+      color: 0xffdfc4,
+      emissive: 0x3b2210,
+      emissiveIntensity: 0.22,
+      roughness: 0.42
+    });
+    const whiteClothMat = new THREE.MeshStandardMaterial({
+      color: 0xfffbf2,
+      emissive: 0x4a381c,
+      emissiveIntensity: 0.28,
+      roughness: 0.35
+    });
+    const josephCloakMat = new THREE.MeshStandardMaterial({
+      color: 0xb87632,
+      emissive: 0x381f07,
+      emissiveIntensity: 0.25,
+      roughness: 0.55
+    });
+    const josephTunicMat = new THREE.MeshStandardMaterial({
+      color: 0x5c3c22,
+      roughness: 0.62
+    });
+    const kingEmeraldMat = new THREE.MeshStandardMaterial({
+      color: 0x1c7c54,
+      emissive: 0x072b1b,
+      emissiveIntensity: 0.25,
+      roughness: 0.42
+    });
+    const kingPurpleMat = new THREE.MeshStandardMaterial({
+      color: 0x5b2c82,
+      emissive: 0x1f0b30,
+      emissiveIntensity: 0.25,
+      roughness: 0.42
+    });
+
+    // 5A. Manger Crib & Baby Jesus (Chúa Hài Đồng Giêsu) at (x=0, y=0.35, z=44.25)
+    const mangerZ = grottoZ - 0.65;
+    for (const sx of [-0.42, 0.42]) {
+      const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.08), this.mats.darkWalnut);
+      leg1.position.set(sx, 0.54, mangerZ);
+      leg1.rotation.x = 0.48;
+      courtyardGroup.add(leg1);
+
+      const leg2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.08), this.mats.darkWalnut);
+      leg2.position.set(sx, 0.54, mangerZ);
+      leg2.rotation.x = -0.48;
+      courtyardGroup.add(leg2);
+    }
+    const cribBox = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.26, 0.66), this.mats.wood);
+    cribBox.position.set(0, 0.76, mangerZ);
+    courtyardGroup.add(cribBox);
+
+    const cribStraw = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 8), strawMat);
+    cribStraw.scale.set(1.05, 0.36, 0.68);
+    cribStraw.position.set(0, 0.90, mangerZ);
+    courtyardGroup.add(cribStraw);
+
+    // Baby Jesus figure (tilted slightly toward viewers at -z so clearly visible!)
+    const babyGroup = new THREE.Group();
+    babyGroup.position.set(0, 0.98, mangerZ - 0.04);
+    babyGroup.rotation.x = -0.28;
+
+    const swaddle = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.26, 8, 12), whiteClothMat);
+    swaddle.rotation.z = Math.PI / 2;
+    babyGroup.add(swaddle);
+
+    const babyHead = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 10), skinMat);
+    babyHead.position.set(-0.22, 0.05, 0);
+    babyGroup.add(babyHead);
+
+    const babyCrownHalo = new THREE.Mesh(
+      new THREE.RingGeometry(0.15, 0.22, 20),
+      this.mats.brightGold
+    );
+    babyCrownHalo.position.set(-0.24, 0.08, -0.02);
+    babyGroup.add(babyCrownHalo);
+
+    for (const s of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.14, 6, 8), skinMat);
+      arm.position.set(-0.08, 0.08, s * 0.14);
+      arm.rotation.x = s * 0.65;
+      babyGroup.add(arm);
+    }
+    this.root.add(babyGroup);
+
+    // Radiant Divine Halo Sprite around Baby Jesus
+    this.babyJesusHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.textures.softGlow,
+        color: 0xffe494,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false
+      })
+    );
+    this.babyJesusHalo.scale.set(2.35, 2.35, 1);
+    this.babyJesusHalo.position.set(0, 1.15, mangerZ - 0.12);
+    this.root.add(this.babyJesusHalo);
+
+    // Helper to build sculpted Nativity statues inside the grotto
+    const buildNativityFigure = ({
+      x,
+      y = 0.28,
+      z,
+      rotY = Math.PI,
+      height = 1.65,
+      robeMat,
+      mantleMat,
+      hasCrown = false,
+      hasStaff = false,
+      hasGift = false,
+      kneeling = false
+    }) => {
+      const fg = new THREE.Group();
+      fg.position.set(x, y, z);
+      fg.rotation.y = rotY;
+      const sc = height / 1.65;
+      fg.scale.setScalar(sc);
+
+      const bodyH = kneeling ? 0.88 : 1.18;
+      const robe = new THREE.Mesh(new THREE.ConeGeometry(0.32, bodyH, 12), robeMat);
+      robe.position.y = bodyH / 2;
+      fg.add(robe);
+
+      if (mantleMat) {
+        const mantle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.22, 0.35, bodyH * 0.92, 12, 1, false, 0, Math.PI * 1.35),
+          mantleMat
+        );
+        mantle.rotation.y = -Math.PI * 0.67;
+        mantle.position.y = bodyH * 0.52;
+        fg.add(mantle);
+      }
+
+      const headY = bodyH + 0.16;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.155, 12, 10), skinMat);
+      head.position.y = headY;
+      fg.add(head);
+
+      // Prayer hands clasped in front
+      const hands = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), skinMat);
+      hands.scale.set(0.8, 1.2, 1.3);
+      hands.position.set(0, bodyH * 0.72, 0.24);
+      fg.add(hands);
+
+      if (hasCrown) {
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.12, 10), this.mats.brightGold);
+        crown.position.y = headY + 0.14;
+        fg.add(crown);
+      } else {
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.022, 8, 18), this.mats.brightGold);
+        halo.position.set(0, headY + 0.04, -0.08);
+        fg.add(halo);
+      }
+
+      if (hasStaff) {
+        const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 1.75, 8), this.mats.gold);
+        staff.position.set(0.28, 0.88, 0.14);
+        fg.add(staff);
+        const lily = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), whiteClothMat);
+        lily.position.set(0.28, 1.78, 0.14);
+        fg.add(lily);
+      }
+
+      if (hasGift) {
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.22), this.mats.brightGold);
+        chest.position.set(0, bodyH * 0.70, 0.30);
+        fg.add(chest);
+      }
+
+      courtyardGroup.add(fg);
+    };
+
+    // 5B. Đức Mẹ Maria (left of manger, kneeling in prayer) & Thánh Cả Giuse (right of manger with staff)
+    buildNativityFigure({
+      x: -1.18,
+      y: 0.28,
+      z: mangerZ + 0.12,
+      rotY: Math.PI - 0.38,
+      height: 1.62,
+      robeMat: whiteClothMat,
+      mantleMat: this.mats.marianBlue,
+      kneeling: true
+    });
+    buildNativityFigure({
+      x: 1.18,
+      y: 0.28,
+      z: mangerZ + 0.12,
+      rotY: Math.PI + 0.38,
+      height: 1.72,
+      robeMat: josephTunicMat,
+      mantleMat: josephCloakMat,
+      hasStaff: true,
+      kneeling: false
+    });
+
+    // 5C. Ba Vua (Three Wise Men / Magi) on left side bearing gifts
+    buildNativityFigure({
+      x: -2.35,
+      y: 0.28,
+      z: mangerZ - 0.35,
+      rotY: Math.PI - 0.65,
+      height: 1.64,
+      robeMat: this.mats.crimsonVelvet,
+      mantleMat: this.mats.gold,
+      hasCrown: true,
+      hasGift: true,
+      kneeling: true
+    });
+    buildNativityFigure({
+      x: -3.05,
+      y: 0.28,
+      z: mangerZ + 0.15,
+      rotY: Math.PI - 0.52,
+      height: 1.70,
+      robeMat: kingEmeraldMat,
+      mantleMat: this.mats.gold,
+      hasCrown: true,
+      hasGift: true
+    });
+    buildNativityFigure({
+      x: -2.05,
+      y: 0.28,
+      z: mangerZ + 0.68,
+      rotY: Math.PI - 0.35,
+      height: 1.68,
+      robeMat: kingPurpleMat,
+      mantleMat: this.mats.gold,
+      hasCrown: true,
+      hasGift: true
+    });
+
+    // 5D. Mục Đồng (Shepherds) on right side adoring the Savior
+    buildNativityFigure({
+      x: 2.32,
+      y: 0.28,
+      z: mangerZ - 0.32,
+      rotY: Math.PI + 0.65,
+      height: 1.58,
+      robeMat: this.mats.stoneLight,
+      mantleMat: josephTunicMat,
+      kneeling: true
+    });
+    buildNativityFigure({
+      x: 3.02,
+      y: 0.28,
+      z: mangerZ + 0.22,
+      rotY: Math.PI + 0.48,
+      height: 1.66,
+      robeMat: josephCloakMat,
+      mantleMat: josephTunicMat,
+      hasStaff: true
+    });
+
+    // 5E. Đàn Chiên Trắng (Sheep) + Bò & Lừa (Ox & Donkey)
+    const buildAnimal = (ax, ay, az, rotY, bodyColor, scale = 1.0, isSheep = true) => {
+      const ag = new THREE.Group();
+      ag.position.set(ax, ay, az);
+      ag.rotation.y = rotY;
+      ag.scale.setScalar(scale);
+      const aMat = new THREE.MeshStandardMaterial({
+        color: bodyColor,
+        roughness: isSheep ? 0.85 : 0.65
+      });
+      const torso = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), aMat);
+      torso.scale.set(0.95, 0.82, 1.35);
+      torso.position.y = 0.34;
+      ag.add(torso);
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 10, 8),
+        isSheep ? josephTunicMat : aMat
+      );
+      head.scale.set(0.85, 0.9, 1.25);
+      head.position.set(0, 0.50, 0.36);
+      ag.add(head);
+
+      for (const lx of [-0.14, 0.14]) {
+        for (const lz of [-0.20, 0.20]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.28, 6), josephTunicMat);
+          leg.position.set(lx, 0.14, lz);
+          ag.add(leg);
+        }
+      }
+      courtyardGroup.add(ag);
+    };
+
+    // 4 White Sheep near the shepherds & manger front
+    buildAnimal(1.45, 0.28, mangerZ - 0.68, Math.PI + 0.4, 0xfffdf7, 0.92, true);
+    buildAnimal(2.15, 0.28, mangerZ - 0.95, Math.PI + 0.7, 0xfffdf7, 0.78, true);
+    buildAnimal(-1.52, 0.28, mangerZ - 0.72, Math.PI - 0.4, 0xfffdf7, 0.85, true);
+    buildAnimal(2.75, 0.28, mangerZ - 0.55, Math.PI + 0.5, 0xfffdf7, 0.88, true);
+    // Ox (Bò) & Donkey (Lừa) behind the crib
+    buildAnimal(-0.78, 0.28, mangerZ + 0.72, Math.PI - 0.2, 0x7a4928, 1.28, false);
+    buildAnimal(0.78, 0.28, mangerZ + 0.72, Math.PI + 0.2, 0x7d828a, 1.18, false);
+
+    // 5F. Herald Angel & Arched Gloria Banner ("VINH DANH THIÊN CHÚA TRÊN TRỜI") + Plaque
+    buildNativityFigure({
+      x: 0,
+      y: 4.55,
+      z: grottoZ - 1.95,
+      rotY: Math.PI,
+      height: 1.48,
+      robeMat: whiteClothMat,
+      mantleMat: this.mats.brightGold
+    });
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.25, 6), this.mats.brightGold);
+      wing.position.set(s * 0.46, 5.45, grottoZ - 1.85);
+      wing.rotation.z = s * 0.68;
+      wing.scale.set(0.35, 1, 0.85);
+      courtyardGroup.add(wing);
+    }
+
+    const gloriaBannerMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.8, 1.18),
+      new THREE.MeshBasicMaterial({
+        map: this.textures.gloriaBanner,
+        transparent: true,
+        side: THREE.DoubleSide
+      })
+    );
+    gloriaBannerMesh.position.set(0, 4.18, grottoZ - 2.15);
+    gloriaBannerMesh.rotation.y = Math.PI;
+    this.root.add(gloriaBannerMesh);
+
+    const grottoPlaqueMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, 0.78),
+      new THREE.MeshBasicMaterial({
+        map: this.textures.grottoPlaque,
+        transparent: true,
+        side: THREE.DoubleSide
+      })
+    );
+    grottoPlaqueMesh.position.set(0, 5.85, grottoZ - 1.85);
+    grottoPlaqueMesh.rotation.y = Math.PI;
+    this.root.add(grottoPlaqueMesh);
+
+    // 5G. Blazing 8-Pointed Star of Bethlehem & Comet Tail at the Grotto Apex (y = 7.65m)
+    this.bethlehemStarGroup = new THREE.Group();
+    this.bethlehemStarGroup.position.set(0, 7.65, grottoZ - 1.55);
+
+    for (let i = 0; i < 8; i++) {
+      const isMajor = i % 2 === 0;
+      const rayLen = isMajor ? 1.45 : 0.92;
+      const ray = new THREE.Mesh(
+        new THREE.ConeGeometry(isMajor ? 0.24 : 0.16, rayLen, 6),
+        this.mats.brightGold
+      );
+      const angle = (i * Math.PI) / 4;
+      ray.position.set(Math.cos(angle) * (rayLen * 0.45), Math.sin(angle) * (rayLen * 0.45), 0);
+      ray.rotation.z = angle - Math.PI / 2;
+      this.bethlehemStarGroup.add(ray);
+    }
+    // Sweeping Comet Tail (Đuôi sao chổi Bêlem)
+    const cometTail = new THREE.Mesh(
+      new THREE.ConeGeometry(0.45, 2.8, 10),
+      new THREE.MeshBasicMaterial({
+        color: 0xffe48f,
+        transparent: true,
+        opacity: 0.76
+      })
+    );
+    cometTail.position.set(1.45, 0.58, 0);
+    cometTail.rotation.z = -1.18;
+    this.bethlehemStarGroup.add(cometTail);
+    this.root.add(this.bethlehemStarGroup);
+
+    this.bethlehemStarHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.textures.softGlow,
+        color: 0xffe899,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false
+      })
+    );
+    this.bethlehemStarHalo.scale.set(5.4, 5.4, 1);
+    this.bethlehemStarHalo.position.set(0, 7.65, grottoZ - 1.65);
+    this.root.add(this.bethlehemStarHalo);
+
+    // Heavenly Light Beam shining from Star of Bethlehem down into the Manger
+    const starBeam = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.8, 7.2),
+      new THREE.MeshBasicMaterial({
+        map: this.textures.lightBeam,
+        color: 0xffe596,
+        transparent: true,
+        opacity: 0.34,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
+    );
+    starBeam.position.set(0, 4.15, mangerZ - 0.25);
+    this.root.add(starBeam);
+    this.godRays.push({ mesh: starBeam, baseOpacity: 0.34, phase: 0.5 });
+
+    // Dedicated Grotto Warm Illumination (2 PointLights: Manger Core + Courtyard Arch)
+    const mangerLight = new THREE.PointLight(0xffcf6e, 6.8, 22, 1.15);
+    mangerLight.position.set(0, 2.65, mangerZ - 0.45);
+    this.root.add(mangerLight);
+    this.grottoPointLights.push({ light: mangerLight, base: 6.8, phase: 0.4 });
+
+    const grottoPlazaLight = new THREE.PointLight(0xffdf96, 4.8, 26, 1.2);
+    grottoPlazaLight.position.set(0, 6.2, grottoZ - 3.6);
+    this.root.add(grottoPlazaLight);
+    this.grottoPointLights.push({ light: grottoPlazaLight, base: 4.8, phase: 1.9 });
+
+    // ========================================================================
+    // 6. 6 DECORATED CHRISTMAS PINE TREES, SNOWMEN, GIFT BOXES & PRAYER RAIL
+    // ========================================================================
+    const pineGreenMat = new THREE.MeshStandardMaterial({
+      color: 0x165b33,
+      emissive: 0x072613,
+      emissiveIntensity: 0.25,
+      roughness: 0.68
+    });
+    const treeConfigs = [
+      { x: -6.15, z: 43.4, h: 4.8 },
+      { x: 6.15, z: 43.4, h: 4.8 },
+      { x: -8.35, z: 44.8, h: 5.6 },
+      { x: 8.35, z: 44.8, h: 5.6 },
+      { x: -10.5, z: 46.2, h: 4.4 },
+      { x: 10.5, z: 46.2, h: 4.4 }
+    ];
+    for (const tc of treeConfigs) {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.95, 8), this.mats.darkWalnut);
+      trunk.position.set(tc.x, 0.47, tc.z);
+      courtyardGroup.add(trunk);
+
+      for (let tier = 0; tier < 4; tier++) {
+        const tierR = (1.55 - tier * 0.28) * (tc.h / 4.8);
+        const tierH = (1.55 - tier * 0.16) * (tc.h / 4.8);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(tierR, tierH, 12), pineGreenMat);
+        cone.position.set(tc.x, 1.25 + tier * (tc.h * 0.19), tc.z);
+        cone.castShadow = true;
+        courtyardGroup.add(cone);
+
+        const snowRim = new THREE.Mesh(
+          new THREE.TorusGeometry(tierR * 0.92, 0.06, 6, 14),
+          snowFrostMat
+        );
+        snowRim.rotation.x = Math.PI / 2;
+        snowRim.position.set(tc.x, 1.25 + tier * (tc.h * 0.19) - tierH * 0.46, tc.z);
+        courtyardGroup.add(snowRim);
+      }
+
+      const topStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), this.mats.brightGold);
+      topStar.position.set(tc.x, 0.95 + tc.h * 0.86, tc.z);
+      courtyardGroup.add(topStar);
+
+      // Festive Gift Boxes around each pine tree base
+      for (let g = 0; g < 3; g++) {
+        const ga = (g * Math.PI * 2) / 3 + (tc.x > 0 ? 0.4 : 0);
+        const gx = tc.x + Math.cos(ga) * 0.82;
+        const gz = tc.z + Math.sin(ga) * 0.82;
+        const giftMat =
+          g === 0 ? this.mats.crimsonVelvet : g === 1 ? this.mats.marianBlue : kingEmeraldMat;
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.34, 0.38), giftMat);
+        box.position.set(gx, 0.17, gz);
+        courtyardGroup.add(box);
+        const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.36, 0.08), this.mats.brightGold);
+        ribbon.position.set(gx, 0.17, gz);
+        courtyardGroup.add(ribbon);
+      }
+    }
+
+    // Grotto Front Low Wooden Fence & 4 Velvet Kneeling Cushions (z = 41.35)
+    const railZ = 42.05;
+    for (const side of [-1, 1]) {
+      const fBar = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.10, 0.10), this.mats.gold);
+      fBar.position.set(side * 3.25, 0.72, railZ);
+      courtyardGroup.add(fBar);
+      for (let fx = 1.2; fx <= 5.2; fx += 1.0) {
+        const fp = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.76, 8), this.mats.darkWalnut);
+        fp.position.set(side * fx, 0.38, railZ);
+        courtyardGroup.add(fp);
+      }
+    }
+
+    const grottoKneelX = [-2.25, -0.75, 0.75, 2.25];
+    grottoKneelX.forEach((kx) => {
+      const kFrame = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.07, 0.48), this.mats.gold);
+      kFrame.position.set(kx, 0.035, 41.35);
+      courtyardGroup.add(kFrame);
+
+      const kPad = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.09, 0.40), this.mats.crimsonVelvet);
+      kPad.position.set(kx, 0.09, 41.35);
+      courtyardGroup.add(kPad);
+
+      this.grottoKneelPositions.push({ x: kx, y: 0, z: 41.35 });
+    });
+
+    this.batchStaticGroup(courtyardGroup);
+
+    // ========================================================================
+    // 7. TWINKLING & CHASING FAIRY STRING LIGHTS (780+ LED BULBS IN 6 MERGED CHANNELS!)
+    // ========================================================================
+    const channelDefs = [
+      { baseHex: 0xff3b4e, altHex: 0xff94a0 }, // 0: Ruby Red
+      { baseHex: 0xffd447, altHex: 0xfff5b8 }, // 1: Warm Gold
+      { baseHex: 0x2ef28a, altHex: 0xa6ffd1 }, // 2: Emerald Green
+      { baseHex: 0x38c8ff, altHex: 0xb8eeff }, // 3: Bethlehem Sky Blue
+      { baseHex: 0xff5ce6, altHex: 0xffbdf5 }, // 4: Festive Magenta
+      { baseHex: 0xfff3cc, altHex: 0xffffff }  // 5: Warm Starlight White
+    ];
+    this.fairyLightChannels = channelDefs.map((cd, idx) => ({
+      mat: new THREE.MeshBasicMaterial({ color: cd.baseHex }),
+      baseColor: new THREE.Color(cd.baseHex),
+      altColor: new THREE.Color(cd.altHex),
+      darkColor: new THREE.Color(cd.baseHex).multiplyScalar(0.18),
+      phase: idx * ((Math.PI * 2) / 6)
+    }));
+
+    const bulbGeoTemplate = new THREE.SphereGeometry(0.068, 6, 5);
+    const channelGeoBuckets = [[], [], [], [], [], []];
+    let bulbCounter = 0;
+
+    const addFairyBulb = (bx, by, bz, scale = 1.0) => {
+      const ch = bulbCounter % 6;
+      bulbCounter++;
+      const g = bulbGeoTemplate.clone();
+      if (scale !== 1.0) g.scale(scale, scale, scale);
+      g.translate(bx, by, bz);
+      channelGeoBuckets[ch].push(g);
+    };
+
+    // 7A. Cave Arch Rim, Inner Stable Roof & Crag Fairy Lights (220 bulbs)
+    for (let i = 0; i <= 72; i++) {
+      const u = (i / 72) * 2 - 1;
+      const ax = u * 4.95;
+      const ay = Math.max(0.55, (1 - u * u * 0.86) * 6.05) + Math.sin(i * 1.7) * 0.12;
+      const az = grottoZ - 1.92 + Math.abs(u) * 0.52;
+      addFairyBulb(ax, ay, az, 1.15);
+    }
+    for (let i = 0; i <= 54; i++) {
+      const u = (i / 54) * 2 - 1;
+      const ax = u * 4.25;
+      const ay = Math.max(0.75, (1 - u * u * 0.82) * 5.25);
+      const az = grottoZ - 1.35 + Math.abs(u) * 0.42;
+      addFairyBulb(ax, ay, az, 1.0);
+    }
+    // Stable roof eaves & Gloria banner outline bulbs
+    for (let i = 0; i <= 32; i++) {
+      const u = (i / 32) * 2 - 1;
+      addFairyBulb(u * 2.85, 3.65 + (1 - Math.abs(u)) * 0.55, grottoZ - 1.12, 0.95);
+      addFairyBulb(u * 2.45, 4.78, grottoZ - 2.18, 0.92);
+      addFairyBulb(u * 2.45, 3.58, grottoZ - 2.18, 0.92);
+    }
+    // Star of Bethlehem chasing ring bulbs
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const r = i % 2 === 0 ? 1.18 : 0.68;
+      addFairyBulb(Math.cos(a) * r, 7.65 + Math.sin(a) * r, grottoZ - 1.62, 1.22);
+    }
+
+    // 7B. Spiral Fairy Light Strings wrapped around all 6 Christmas Pine Trees (6 × 42 = 252 bulbs)
+    for (const tc of treeConfigs) {
+      const turns = 4.5;
+      const bulbsPerTree = 42;
+      for (let b = 0; b < bulbsPerTree; b++) {
+        const t = b / (bulbsPerTree - 1);
+        const angle = t * Math.PI * 2 * turns + (tc.x > 0 ? 1.2 : 0);
+        const r = (1.52 * (1 - t * 0.82)) * (tc.h / 4.8);
+        const y = 0.85 + t * (tc.h * 0.80);
+        addFairyBulb(tc.x + Math.cos(angle) * r, y, tc.z + Math.sin(angle) * r, 1.05);
+      }
+    }
+
+    // 7C. 6 Overhead Courtyard Festoon Fairy Garlands stretching from Cathedral Facade (z=33.2) to Grotto & Trees (z=43.2)
+    const garlandSpans = [
+      { x0: -1.8, y0: 6.4, z0: 33.2, x1: -4.6, y1: 5.2, z1: 42.8 },
+      { x0: 1.8,  y0: 6.4, z0: 33.2, x1: 4.6,  y1: 5.2, z1: 42.8 },
+      { x0: -5.8, y0: 5.8, z0: 33.2, x1: -6.15, y1: 4.8, z1: 43.2 },
+      { x0: 5.8,  y0: 5.8, z0: 33.2, x1: 6.15,  y1: 4.8, z1: 43.2 },
+      { x0: -9.5, y0: 5.4, z0: 33.2, x1: -8.35, y1: 5.2, z1: 44.5 },
+      { x0: 9.5,  y0: 5.4, z0: 33.2, x1: 8.35,  y1: 5.2, z1: 44.5 }
+    ];
+    for (const gs of garlandSpans) {
+      const steps = 28;
+      for (let s = 1; s < steps; s++) {
+        const t = s / steps;
+        const gx = gs.x0 + (gs.x1 - gs.x0) * t;
+        const gz = gs.z0 + (gs.z1 - gs.z0) * t;
+        const sag = Math.sin(t * Math.PI) * 0.92;
+        const gy = gs.y0 + (gs.y1 - gs.y0) * t - sag;
+        addFairyBulb(gx, gy, gz, 1.12);
+      }
+    }
+
+    // 7D. Grotto Front Fence & Pathway Border Lights
+    for (const side of [-1, 1]) {
+      for (let i = 0; i <= 16; i++) {
+        const fx = side * (1.15 + (i / 16) * 4.2);
+        const sag = Math.sin(((i % 4) / 4) * Math.PI) * 0.14;
+        addFairyBulb(fx, 0.74 - sag, railZ - 0.06, 0.9);
+      }
+    }
+
+    bulbGeoTemplate.dispose();
+
+    // Merge each of the 6 fairy bulb channels into a single draw call!
+    for (let ch = 0; ch < 6; ch++) {
+      const list = channelGeoBuckets[ch];
+      if (!list.length) continue;
+      const merged = mergeGeometries(list, false);
+      for (const g of list) g.dispose();
+      if (merged) {
+        const mesh = new THREE.Mesh(merged, this.fairyLightChannels[ch].mat);
+        mesh.matrixAutoUpdate = false;
+        mesh.updateMatrix();
+        this.root.add(mesh);
+      }
     }
   }
 
@@ -2735,12 +3895,17 @@ export class CathedralEnvironment {
     obs.push([-16.65, -15.65, -5.25, -3.90]);
     obs.push([15.65, 16.65, -5.25, -3.90]);
 
-    // 6. Transept Outer Corner Walls (keeps Cross-shaped Basilica footprint airtight!)
-    // Outside z ∈ [-6.55, +1.10], players cannot enter |x| > 12.68
+    // 6. Transept Outer Corner Walls (keeps Cross-shaped Basilica footprint airtight inside z <= 32.8!)
     obs.push([-19.0, -12.68, -12.0, -6.55]);
     obs.push([12.68, 19.0, -12.0, -6.55]);
-    obs.push([-19.0, -12.68, 1.10, 33.5]);
-    obs.push([12.68, 19.0, 1.10, 33.5]);
+    obs.push([-19.0, -12.68, 1.10, 32.75]);
+    obs.push([12.68, 19.0, 1.10, 32.75]);
+
+    // 6B. Rear Facade Wall Piers at z = 32.8 (leaves Central Portal [-1.70, +1.70] & Side Portals [±4.70, ±6.90] open!)
+    obs.push([-19.0, -6.92, 32.42, 33.18]);
+    obs.push([-4.68, -1.72, 32.42, 33.18]);
+    obs.push([1.72, 4.68, 32.42, 33.18]);
+    obs.push([6.92, 19.0, 32.42, 33.18]);
 
     // 7. Rear Holy Water Fonts (x = ±3.45, z = 31.2)
     obs.push([-3.95, -2.95, 30.70, 31.70]);
@@ -2749,6 +3914,17 @@ export class CathedralEnvironment {
     // 8. 3D Confessional Booth (Left Narthex: -9.65, 26.85) & Baptistery Font (Right Narthex: +9.65, 26.85)
     obs.push([-10.62, -8.68, 26.18, 27.52]);
     obs.push([8.25, 11.05, 25.45, 28.25]);
+
+    // 9. Exterior Hang Đá Bêlem Cave & Prayer Fence (x ∈ [-5.45, +5.45], z ∈ [42.0, 48.5])
+    obs.push([-5.45, 5.45, 42.0, 48.5]);
+
+    // 10. Exterior Christmas Pine Trees & Courtyard Streetlamps
+    obs.push([-6.85, -5.45, 42.7, 44.1]);
+    obs.push([5.45, 6.85, 42.7, 44.1]);
+    obs.push([-9.10, -7.60, 44.0, 45.6]);
+    obs.push([7.60, 9.10, 44.0, 45.6]);
+    obs.push([-11.2, -9.80, 45.5, 46.9]);
+    obs.push([9.80, 11.2, 45.5, 46.9]);
 
     this.staticObstacles = obs;
     this.staticObstaclesWithBoards = [
@@ -2759,8 +3935,13 @@ export class CathedralEnvironment {
   }
 
   clampBasilicaBounds(x, z) {
-    const clampedZ = Math.max(-9.05, Math.min(31.45, z));
-    const maxAbsX = clampedZ >= -6.55 && clampedZ <= 1.10 ? 16.35 : 12.68;
+    const clampedZ = Math.max(-9.05, Math.min(47.6, z));
+    let maxAbsX = 12.68;
+    if (clampedZ > 33.15) {
+      maxAbsX = 15.65; // Wide Exterior Courtyard Plaza around Hang Đá Bêlem
+    } else if (clampedZ >= -6.55 && clampedZ <= 1.10) {
+      maxAbsX = 16.35; // Transept Shrines
+    }
     const clampedX = Math.max(-maxAbsX, Math.min(maxAbsX, x));
     return { x: clampedX, z: clampedZ };
   }
@@ -2870,7 +4051,373 @@ export class CathedralEnvironment {
     return Math.min(dFront, dCenter) <= maxDist;
   }
 
+  isNearNativityGrotto(x, z, maxDist = 2.85) {
+    if (z < 38.2 || z > 43.2 || Math.abs(x) > 4.6) return false;
+    const dz = Math.abs(z - 41.35);
+    const dx = Math.max(0, Math.abs(x) - 2.4);
+    return Math.hypot(dx, dz) <= maxDist;
+  }
+
+  findNearestGrottoKneelSpot(x, z) {
+    if (!this.grottoKneelPositions.length) {
+      return { x: 0, y: 0, z: 41.35 };
+    }
+    let best = this.grottoKneelPositions[0];
+    let bestDist = Infinity;
+    for (const sp of this.grottoKneelPositions) {
+      const d = Math.hypot(x - sp.x, z - sp.z);
+      if (d < bestDist) {
+        bestDist = d;
+        best = sp;
+      }
+    }
+    return best;
+  }
+
+  setTimeOverrideMode(mode = 'auto') {
+    const allowed = ['auto', 'day', 'sunset', 'night'];
+    this.timeOverrideMode = allowed.includes(mode) ? mode : 'auto';
+    return this.timeOverrideMode;
+  }
+
+  cycleTimeOverrideMode() {
+    const order = ['auto', 'day', 'sunset', 'night'];
+    const curIdx = order.indexOf(this.timeOverrideMode);
+    this.timeOverrideMode = order[(curIdx + 1) % order.length];
+    return this.timeOverrideMode;
+  }
+
+  updateDayNightAndGrottoLights(elapsedSec) {
+    // 1 real hour (3,600,000 ms) = 1 full continuous day+night cycle:
+    // - First 75% of the hour (~45 mins): Daylight & Golden Hours (05:30 -> 19:15)
+    // - Remaining 25% of the hour (~15 mins): Starry Bethlehem Night (19:15 -> 05:30)
+    const CYCLE_MS = 3600000;
+    let solarHour = 9.5;
+
+    if (this.timeOverrideMode === 'day') {
+      solarHour = 10.25;
+    } else if (this.timeOverrideMode === 'sunset') {
+      solarHour = 17.65;
+    } else if (this.timeOverrideMode === 'night') {
+      solarHour = 22.0;
+    } else {
+      const nowMs = Date.now() + (this.clockSkewMs || 0);
+      const u = (((nowMs % CYCLE_MS) + CYCLE_MS) % CYCLE_MS) / CYCLE_MS;
+      if (u < 0.75) {
+        solarHour = 5.5 + (u / 0.75) * 13.75; // 05:30 .. 19:15 (75% of real hour)
+      } else {
+        solarHour = (19.25 + ((u - 0.75) / 0.25) * 10.25) % 24; // 19:15 .. 05:30 (25% of real hour)
+      }
+    }
+
+    const hh = Math.floor(solarHour) % 24;
+    const mm = Math.floor((solarHour - Math.floor(solarHour)) * 60);
+    const clockText = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+
+    let phaseKey = 'day';
+    let phaseLabel = 'Ban ngày';
+    let icon = '☀️';
+    if (solarHour >= 5.2 && solarHour < 7.2) {
+      phaseKey = 'dawn';
+      phaseLabel = 'Bình minh';
+      icon = '🌅';
+    } else if (solarHour >= 7.2 && solarHour < 11.2) {
+      phaseKey = 'morning';
+      phaseLabel = 'Ban sáng';
+      icon = '☀️';
+    } else if (solarHour >= 11.2 && solarHour < 14.5) {
+      phaseKey = 'noon';
+      phaseLabel = 'Ban trưa';
+      icon = '☀️';
+    } else if (solarHour >= 14.5 && solarHour < 17.0) {
+      phaseKey = 'afternoon';
+      phaseLabel = 'Buổi chiều';
+      icon = '🌤️';
+    } else if (solarHour >= 17.0 && solarHour < 19.15) {
+      phaseKey = 'sunset';
+      phaseLabel = 'Hoàng hôn';
+      icon = '🌇';
+    } else {
+      phaseKey = 'night';
+      phaseLabel = 'Đêm Bêlem';
+      icon = '🌙';
+    }
+
+    // Keyframes across the 24-hour cycle
+    const keyframes = [
+      {
+        h: 0.0,
+        zenith: 0x060d1f,
+        horizon: 0x13254a,
+        ground: 0x090b12,
+        sunGlow: 0x6ea4ff,
+        glowStr: 0.18,
+        hemiSky: 0x9abfff,
+        hemiGnd: 0x3d2717,
+        hemiInt: 0.96,
+        dirCol: 0xa6c8ff,
+        dirInt: 0.88,
+        night: 1.0
+      },
+      {
+        h: 5.0,
+        zenith: 0x09142e,
+        horizon: 0x1f3258,
+        ground: 0x0d1018,
+        sunGlow: 0x8cb4ff,
+        glowStr: 0.22,
+        hemiSky: 0xa3c4ff,
+        hemiGnd: 0x422a18,
+        hemiInt: 0.98,
+        dirCol: 0xb2d0ff,
+        dirInt: 0.92,
+        night: 0.86
+      },
+      {
+        h: 6.2,
+        zenith: 0x2c4e8a,
+        horizon: 0xff9a6c,
+        ground: 0x291912,
+        sunGlow: 0xffb36b,
+        glowStr: 0.78,
+        hemiSky: 0xffd2b3,
+        hemiGnd: 0x5c361c,
+        hemiInt: 1.20,
+        dirCol: 0xffb978,
+        dirInt: 1.40,
+        night: 0.16
+      },
+      {
+        h: 8.8,
+        zenith: 0x266ec7,
+        horizon: 0x9cd2ff,
+        ground: 0x282118,
+        sunGlow: 0xfff0b8,
+        glowStr: 0.56,
+        hemiSky: 0xfff0d4,
+        hemiGnd: 0x633a1e,
+        hemiInt: 1.35,
+        dirCol: 0xffe2a8,
+        dirInt: 1.68,
+        night: 0.0
+      },
+      {
+        h: 12.5,
+        zenith: 0x1d62c0,
+        horizon: 0xb2e0ff,
+        ground: 0x2d241a,
+        sunGlow: 0xfff8db,
+        glowStr: 0.64,
+        hemiSky: 0xfff6e0,
+        hemiGnd: 0x693f21,
+        hemiInt: 1.44,
+        dirCol: 0xffebb8,
+        dirInt: 1.82,
+        night: 0.0
+      },
+      {
+        h: 16.0,
+        zenith: 0x2a5fa8,
+        horizon: 0xffd194,
+        ground: 0x2a1e14,
+        sunGlow: 0xffcf7d,
+        glowStr: 0.68,
+        hemiSky: 0xffe5b8,
+        hemiGnd: 0x61371b,
+        hemiInt: 1.32,
+        dirCol: 0xffd285,
+        dirInt: 1.62,
+        night: 0.05
+      },
+      {
+        h: 17.8,
+        zenith: 0x2f295e,
+        horizon: 0xff7042,
+        ground: 0x21120e,
+        sunGlow: 0xff8547,
+        glowStr: 0.88,
+        hemiSky: 0xffb88c,
+        hemiGnd: 0x4f2915,
+        hemiInt: 1.15,
+        dirCol: 0xff9454,
+        dirInt: 1.36,
+        night: 0.36
+      },
+      {
+        h: 19.3,
+        zenith: 0x0b1533,
+        horizon: 0x35274f,
+        ground: 0x100d14,
+        sunGlow: 0x9675c9,
+        glowStr: 0.30,
+        hemiSky: 0x9cb8f5,
+        hemiGnd: 0x3f2616,
+        hemiInt: 0.98,
+        dirCol: 0xa6c4ff,
+        dirInt: 0.92,
+        night: 0.90
+      },
+      {
+        h: 24.0,
+        zenith: 0x060d1f,
+        horizon: 0x13254a,
+        ground: 0x090b12,
+        sunGlow: 0x6ea4ff,
+        glowStr: 0.18,
+        hemiSky: 0x9abfff,
+        hemiGnd: 0x3d2717,
+        hemiInt: 0.96,
+        dirCol: 0xa6c8ff,
+        dirInt: 0.88,
+        night: 1.0
+      }
+    ];
+
+    let k0 = keyframes[0];
+    let k1 = keyframes[1];
+    for (let i = 0; i < keyframes.length - 1; i++) {
+      if (solarHour >= keyframes[i].h && solarHour <= keyframes[i + 1].h) {
+        k0 = keyframes[i];
+        k1 = keyframes[i + 1];
+        break;
+      }
+    }
+    const span = Math.max(0.001, k1.h - k0.h);
+    const t = Math.max(0, Math.min(1, (solarHour - k0.h) / span));
+    const smoothT = t * t * (3 - 2 * t);
+
+    const nightFactor = k0.night + (k1.night - k0.night) * smoothT;
+    this.dayNightState.solarHour = solarHour;
+    this.dayNightState.phaseKey = phaseKey;
+    this.dayNightState.phaseLabel = phaseLabel;
+    this.dayNightState.icon = icon;
+    this.dayNightState.clockText = clockText;
+    this.dayNightState.nightFactor = nightFactor;
+    this.dayNightState.mode = this.timeOverrideMode;
+
+    // Sun & Moon positions along the celestial arc
+    const dayArcAngle = ((solarHour - 5.5) / 13.75) * Math.PI; // 0 at 05:30, PI at 19:15
+    const sunX = Math.cos(dayArcAngle) * 78;
+    const sunY = Math.sin(dayArcAngle) * 72;
+    const sunZ = 22 - Math.sin(dayArcAngle) * 14;
+
+    if (this.sunGroup) {
+      this.sunGroup.visible = sunY > -6;
+      this.sunGroup.position.set(sunX, sunY, sunZ);
+    }
+
+    const nightHoursFrom19 = (solarHour >= 19.25 ? solarHour - 19.25 : solarHour + 4.75);
+    const moonArcAngle = (nightHoursFrom19 / 10.25) * Math.PI;
+    const moonX = -Math.cos(moonArcAngle) * 72;
+    const moonY = Math.max(12, Math.sin(moonArcAngle) * 66);
+    const moonZ = 28;
+    if (this.moonGroup) {
+      this.moonGroup.visible = nightFactor > 0.22;
+      this.moonGroup.position.set(moonX, moonY, moonZ);
+    }
+
+    if (this.skyUniforms) {
+      this._tmpZenithCol.setHex(k0.zenith).lerp(this._tmpHorizonCol.setHex(k1.zenith), smoothT);
+      this.skyUniforms.uZenithColor.value.copy(this._tmpZenithCol);
+
+      this._tmpHorizonCol.setHex(k0.horizon).lerp(this._tmpGroundCol.setHex(k1.horizon), smoothT);
+      this.skyUniforms.uHorizonColor.value.copy(this._tmpHorizonCol);
+
+      this._tmpGroundCol.setHex(k0.ground).lerp(this._tmpSunCol.setHex(k1.ground), smoothT);
+      this.skyUniforms.uGroundColor.value.copy(this._tmpGroundCol);
+
+      this._tmpSunCol.setHex(k0.sunGlow).lerp(this._tmpHemiSkyCol.setHex(k1.sunGlow), smoothT);
+      this.skyUniforms.uSunGlowColor.value.copy(this._tmpSunCol);
+
+      this.skyUniforms.uSunGlowStrength.value = k0.glowStr + (k1.glowStr - k0.glowStr) * smoothT;
+      if (nightFactor < 0.65) {
+        this.skyUniforms.uSunDir.value.set(sunX, Math.max(4, sunY), sunZ - 14).normalize();
+      } else {
+        this.skyUniforms.uSunDir.value.set(moonX, moonY, moonZ - 14).normalize();
+      }
+    }
+
+    if (this.starField) {
+      this.starField.material.opacity =
+        Math.max(0, (nightFactor - 0.18) / 0.82) * (0.86 + Math.sin(elapsedSec * 2.4) * 0.14);
+      this.starField.rotation.y = elapsedSec * 0.004;
+    }
+
+    if (this.hemiLight) {
+      this._tmpHemiSkyCol.setHex(k0.hemiSky).lerp(this._tmpHemiGndCol.setHex(k1.hemiSky), smoothT);
+      this.hemiLight.color.copy(this._tmpHemiSkyCol);
+      this._tmpHemiGndCol.setHex(k0.hemiGnd).lerp(this._tmpFogCol.setHex(k1.hemiGnd), smoothT);
+      this.hemiLight.groundColor.copy(this._tmpHemiGndCol);
+      this.hemiLight.intensity = k0.hemiInt + (k1.hemiInt - k0.hemiInt) * smoothT;
+    }
+
+    if (this.dirLight) {
+      this._tmpSunCol.setHex(k0.dirCol).lerp(this._tmpFogCol.setHex(k1.dirCol), smoothT);
+      this.dirLight.color.copy(this._tmpSunCol);
+      this.dirLight.intensity = k0.dirInt + (k1.dirInt - k0.dirInt) * smoothT;
+      if (nightFactor < 0.65) {
+        this.dirLight.position.set(
+          Math.max(-16, Math.min(16, sunX * 0.22)),
+          Math.max(14, sunY * 0.36),
+          14
+        );
+      } else {
+        this.dirLight.position.set(5.5, 24, 16);
+      }
+    }
+
+    if (this.scene && this.scene.fog) {
+      this._tmpFogCol.setHex(0x261408).lerp(this.skyUniforms.uHorizonColor.value, 0.35);
+      this.scene.fog.color.copy(this._tmpFogCol);
+    }
+
+    // Animate 6 Fairy String Light Channels (Multi-pattern Vietnamese Christmas chasing & twinkling!)
+    const nightBoost = 0.72 + nightFactor * 0.28;
+    const patternMode = Math.floor(elapsedSec / 6.5) % 3;
+    for (let ch = 0; ch < this.fairyLightChannels.length; ch++) {
+      const fc = this.fairyLightChannels[ch];
+      let wave = 0.5;
+      if (patternMode === 0) {
+        // Mode 0: Chasing wave (Đèn nháy đuổi vòng quanh hang đá & cây thông)
+        wave = 0.5 + 0.5 * Math.sin(elapsedSec * 6.8 - fc.phase * 1.5);
+      } else if (patternMode === 1) {
+        // Mode 1: Alternating even/odd festival twinkle (Nhấp nháy đôi)
+        const s = Math.sin(elapsedSec * 5.2 + (ch % 2) * Math.PI);
+        wave = s > 0 ? 0.95 : 0.18;
+      } else {
+        // Mode 2: Sparkling diamond shimmer (Lấp lánh sao đêm)
+        wave =
+          0.55 +
+          0.30 * Math.sin(elapsedSec * 9.5 + fc.phase * 2.0) +
+          0.15 * Math.cos(elapsedSec * 14.2 - ch);
+      }
+      const bright = Math.max(0.12, Math.min(1.0, wave)) * nightBoost;
+      fc.mat.color.copy(fc.darkColor).lerp(bright > 0.72 ? fc.altColor : fc.baseColor, bright);
+    }
+
+    // Animate Star of Bethlehem, Baby Jesus Halo & Grotto Lights
+    if (this.bethlehemStarHalo) {
+      const s = (5.2 + nightFactor * 1.4) + Math.sin(elapsedSec * 3.4) * 0.45;
+      this.bethlehemStarHalo.scale.set(s, s, 1);
+    }
+    if (this.babyJesusHalo) {
+      const bs = 2.25 + Math.sin(elapsedSec * 2.8) * 0.22;
+      this.babyJesusHalo.scale.set(bs, bs, 1);
+    }
+    for (const gl of this.grottoPointLights) {
+      gl.light.intensity =
+        gl.base * (1.0 + nightFactor * 0.38) + Math.sin(elapsedSec * 2.6 + gl.phase) * 0.35;
+    }
+    for (let i = 0; i < this.courtyardLanternHalos.length; i++) {
+      const lh = this.courtyardLanternHalos[i];
+      const ls = (1.85 + nightFactor * 0.85) + Math.sin(elapsedSec * 3.1 + i) * 0.14;
+      lh.scale.set(ls, ls, 1);
+    }
+  }
+
   update(elapsedSec, dt) {
+    this.updateDayNightAndGrottoLights(elapsedSec);
+
     for (const f of this.altarFlames) {
       const flicker =
         0.92 + Math.sin(elapsedSec * 7.5 + f.phase) * 0.08 + Math.cos(elapsedSec * 13.1 + f.phase) * 0.04;

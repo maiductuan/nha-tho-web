@@ -3682,7 +3682,7 @@ io.on('connection', (socket) => {
 
     if (Number.isFinite(pkt.x)) player.x = Math.max(-17.2, Math.min(17.2, Number(pkt.x)));
     if (Number.isFinite(pkt.y)) player.y = Math.max(0, Math.min(1.85, Number(pkt.y)));
-    if (Number.isFinite(pkt.z)) player.z = Math.max(-9.3, Math.min(31.8, Number(pkt.z)));
+    if (Number.isFinite(pkt.z)) player.z = Math.max(-9.3, Math.min(47.8, Number(pkt.z)));
     if (Number.isFinite(pkt.rotY)) player.rotY = Number(pkt.rotY);
 
     if (ALLOWED_PLAYER_POSES.has(pkt.pose)) {

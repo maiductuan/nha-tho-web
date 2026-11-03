@@ -1134,3 +1134,126 @@ export function createCrossingMedallionTexture() {
   tex.anisotropy = 8;
   return tex;
 }
+
+// 14. Festive Gloria Excelsis Deo Ribbon Banner for Hang Đá Bêlem
+export function createNativityGloriaBannerTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  ctx.clearRect(0, 0, 1024, 256);
+
+  // Warm parchment-gold & royal crimson scroll background
+  const bg = ctx.createLinearGradient(0, 16, 1024, 240);
+  bg.addColorStop(0, '#5e0d14');
+  bg.addColorStop(0.18, '#8a141e');
+  bg.addColorStop(0.5, '#a81c26');
+  bg.addColorStop(0.82, '#8a141e');
+  bg.addColorStop(1, '#5e0d14');
+
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(18, 20, 988, 216, 36);
+  ctx.fill();
+
+  // Inner golden glow
+  const radial = ctx.createRadialGradient(512, 128, 20, 512, 128, 480);
+  radial.addColorStop(0, 'rgba(255, 230, 140, 0.28)');
+  radial.addColorStop(1, 'rgba(255, 180, 60, 0)');
+  ctx.fillStyle = radial;
+  ctx.beginPath();
+  ctx.roundRect(18, 20, 988, 216, 36);
+  ctx.fill();
+
+  // Double ornate gold border
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = '#ffd875';
+  ctx.beginPath();
+  ctx.roundRect(22, 24, 980, 208, 32);
+  ctx.stroke();
+
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#fff3c4';
+  ctx.beginPath();
+  ctx.roundRect(34, 36, 956, 184, 24);
+  ctx.stroke();
+
+  // Corner 8-point Bethlehem star motifs
+  const drawMiniStar = (cx, cy, rOuter, rInner) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = '#ffe89e';
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8;
+      const r = i % 2 === 0 ? rOuter : rInner;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  };
+  drawMiniStar(86, 128, 28, 10);
+  drawMiniStar(938, 128, 28, 10);
+
+  // Main Gloria Headline
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
+
+  ctx.fillStyle = '#fff5cc';
+  ctx.font = '800 44px "Be Vietnam Pro", "Cinzel", serif';
+  ctx.fillText('VINH DANH THIÊN CHÚA TRÊN TRỜI', 512, 102);
+
+  ctx.fillStyle = '#ffd97d';
+  ctx.font = '700 27px "Be Vietnam Pro", sans-serif';
+  ctx.fillText('✦ BÌNH AN DƯỚI THẾ CHO NGƯỜI THIỆN TÂM ✦', 512, 166);
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+// 15. Engraved Stone & Gold Plaque for Hang Đá Bêlem
+export function createGrottoPlaqueTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 160;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#22150e';
+  ctx.beginPath();
+  ctx.roundRect(6, 6, 500, 148, 20);
+  ctx.fill();
+
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#e7b95a';
+  ctx.beginPath();
+  ctx.roundRect(10, 10, 492, 140, 16);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffe8a3';
+  ctx.font = '800 34px "Be Vietnam Pro", "Cinzel", serif';
+  ctx.fillText('★ HANG ĐÁ BÊLEM ★', 256, 62);
+
+  ctx.fillStyle = '#f5cfa0';
+  ctx.font = '600 21px "Be Vietnam Pro", sans-serif';
+  ctx.fillText('MỪNG CHÚA GIÁNG SINH • EMMANUEL', 256, 112);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+

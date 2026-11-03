@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/web.css?v=20261102massconfess" />
+  <link rel="stylesheet" href="/css/web.css?v=20261103grotto" />
   <script type="importmap">
     {
       "imports": {
@@ -118,6 +118,14 @@
           <div class="online-metrics-stack">
             <span id="online-count-text" class="om-primary">0 đang online</span>
             <span id="candles-count-text" class="om-secondary">8 / 72 nến sáng</span>
+          </div>
+        </button>
+        <span class="capsule-divider" aria-hidden="true"></span>
+        <button id="btn-daynight-toggle" type="button" class="daynight-pill" title="Chu kỳ Ngày &amp; Đêm tự động (1 giờ = 1 ngày đêm, ngày dài đêm ngắn) • Bấm để đổi: Tự động / Ban Ngày / Hoàng Hôn / Đêm Bêlem">
+          <span id="daynight-icon" class="dn-icon" aria-hidden="true">☀️</span>
+          <div class="dn-stack">
+            <span id="daynight-clock-text" class="dn-clock">09:30</span>
+            <span id="daynight-phase-text" class="dn-phase">Ban sáng</span>
           </div>
         </button>
       </div>
@@ -279,6 +287,13 @@
         <span class="dock-lbl">Thắp nến</span>
       </button>
 
+      <button id="btn-act-grotto" type="button" class="dock-item-btn" title="Đi ra Hang Đá Bêlem ngoài sân Nhà Thờ hoặc quay lại trong Thánh Đường (Phím B)">
+        <svg class="dock-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <polygon points="12 2 14.9 8.6 22 9.3 16.5 14 18.2 21 12 17.3 5.8 21 7.5 14 2 9.3 9.1 8.6 12 2"></polygon>
+        </svg>
+        <span id="lbl-act-grotto" class="dock-lbl">Hang Đá</span>
+      </button>
+
       <button id="btn-act-confess" type="button" class="dock-item-btn" title="Vào Bục Xưng Tội 100% Ẩn Danh (Từng người 1) — Phím C">
         <span class="dock-icon-wrap">
           <svg class="dock-svg" viewBox="0 0 24 24" aria-hidden="true">
@@ -398,6 +413,11 @@
           <path d="M10 21v-5a2 2 0 0 1 4 0v5"></path>
         </svg>
         <span id="lbl-bl-confess">Tòa giải tội</span>
+      </button>
+
+      <button id="btn-bl-grotto" type="button" class="bl-room-pill" title="Đi ra Hang Đá Bêlem ngoài sân Nhà Thờ hoặc quay lại trong Thánh Đường (Phím B)">
+        <span aria-hidden="true">🌟</span>
+        <span id="lbl-bl-grotto">Hang Đá Bêlem</span>
       </button>
     </div>
   </div>
@@ -968,6 +988,6 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script type="module" src="/js/web.js?v=20261103perf100"></script>
+  <script type="module" src="/js/web.js?v=20261103grotto"></script>
 </body>
 </html>

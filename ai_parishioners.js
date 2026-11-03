@@ -89,7 +89,9 @@ const CHAT_ADMIRE_LINES = [
   'Ghé qua Đền Đức Mẹ và Đền Thánh Giuse thắp nén hương lòng thấy ấm áp lạ thường 🕯️',
   'Không gian Đại Thánh Đường rộng rãi, thoáng đãng và bình yên quá 🙏',
   'Mỗi lần ghé Nhà Thờ Bình An nghe tiếng chuông ngân là thấy vơi hết mệt mỏi.',
-  'Nhìn Bảng Vàng Công Ích ngay quảng trường trung tâm thấy ấm lòng vì sự sẻ chia của cộng đoàn 💛'
+  'Nhìn Bảng Vàng Công Ích ngay quảng trường trung tâm thấy ấm lòng vì sự sẻ chia của cộng đoàn 💛',
+  'Hang Đá Bêlem bên ngoài sân nhà thờ trang trí đèn nháy lung linh và ấm áp quá 🌟✨',
+  'Đứng trước Hang Đá Bêlem ngắm Chúa Hài Đồng, Đức Mẹ và Thánh Giuse thấy bình an lạ thường 🙏🌟'
 ];
 
 const CANDLE_PRAYER_NOTES = [
@@ -495,6 +497,16 @@ function createAiParishionerDirector({
       return wps;
     }
 
+    // Exterior Courtyard / Hang Đá Bêlem (z > 32.2): re-enter through the Central Portal (x ∈ [-1.2, +1.2])
+    if (bot.z > 32.2) {
+      const sideSign = bot.x < 0 ? -1 : 1;
+      const portalX = sideSign * (0.58 + laneJitter);
+      wps.push({ x: portalX, z: Math.min(40.2, bot.z) });
+      wps.push({ x: portalX, z: 34.0 });
+      wps.push({ x: portalX, z: 30.8 });
+      return wps;
+    }
+
     // Transept chapels (|x| > 12.6): return through the wide Crossing Corridor (z = -2.8)
     if (Math.abs(bot.x) > 12.6) {
       const sideSign = bot.x < 0 ? -1 : 1;
@@ -774,6 +786,36 @@ function createAiParishionerDirector({
       return;
     }
 
+    if (task.type === 'visit_grotto') {
+      const sideSign = Math.random() < 0.5 ? -1 : 1;
+      const portalX = sideSign * (0.58 + laneJitter);
+      const grottoSpotX = randBetween(-2.25, 2.25);
+      const grottoSpotZ = randBetween(40.1, 41.25);
+      wps.push({ x: portalX, z: 30.8 });
+      wps.push({ x: portalX, z: 34.2 });
+      wps.push({ x: grottoSpotX, z: grottoSpotZ });
+      ctrl.waypoints = wps;
+      ctrl.activity = 'walking_to_grotto';
+      ctrl.pendingArrivalAction = () => {
+        bot.pewSeat = null;
+        bot.kneelSlot = null;
+        bot.rotY = Math.atan2(0 - bot.x, 44.35 - bot.z); // Face Baby Jesus in the Hang Đá Bêlem (+z)
+        bot.pose = Math.random() < 0.75 ? 'praying' : 'standing';
+        ctrl.activity = 'praying_at_grotto';
+        ctrl.nextDecisionAt = Date.now() + randBetween(11000, 19000);
+        emitBotMove(bot);
+
+        if (Math.random() < 0.42) {
+          setTimeout(() => {
+            if (state.players.has(bot.playerId) && ctrl.activity === 'praying_at_grotto') {
+              emitBotChat(bot, pickAntiRepeat(CHAT_ADMIRE_LINES, recentPhrases, 7));
+            }
+          }, randBetween(1800, 4200));
+        }
+      };
+      return;
+    }
+
     if (task.type === 'leave_church') {
       const sideSign = bot.x < 0 ? -1 : 1;
       wps.push({ x: sideSign * 0.65, z: 30.8 });
@@ -887,6 +929,13 @@ function createAiParishionerDirector({
       choices.push({
         weight: 13,
         task: { type: 'pray_standing' }
+      });
+    }
+
+    if (ctrl.lastTaskType !== 'visit_grotto') {
+      choices.push({
+        weight: ctrl.trait === 'pilgrim' || ctrl.trait === 'warm' ? 22 : 16,
+        task: { type: 'visit_grotto' }
       });
     }
 

@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
-import { CathedralEnvironment } from './cathedral.js?v=20261102massconfess';
+import { CathedralEnvironment } from './cathedral.js?v=20261103grotto';
 import {
   ParishionerCharacter,
   FEMALE_OUTFITS,
@@ -90,6 +90,10 @@ const churchTitleDisplay = document.getElementById('church-title-display');
 const btnOnlineToggle = document.getElementById('btn-online-toggle');
 const onlineCountText = document.getElementById('online-count-text');
 const candlesCountText = document.getElementById('candles-count-text');
+const btnDaynightToggle = document.getElementById('btn-daynight-toggle');
+const daynightIconEl = document.getElementById('daynight-icon');
+const daynightClockTextEl = document.getElementById('daynight-clock-text');
+const daynightPhaseTextEl = document.getElementById('daynight-phase-text');
 const onlinePopover = document.getElementById('online-popover');
 const btnCloseOnline = document.getElementById('btn-close-online');
 const onlinePlayersListEl = document.getElementById('online-players-list');
@@ -122,6 +126,8 @@ const btnBlCamera = document.getElementById('btn-bl-camera');
 const btnBlOnline = document.getElementById('btn-bl-online');
 const btnBlConfessRoom = document.getElementById('btn-bl-confess-room');
 const lblBlConfess = document.getElementById('lbl-bl-confess');
+const btnBlGrotto = document.getElementById('btn-bl-grotto');
+const lblBlGrotto = document.getElementById('lbl-bl-grotto');
 
 const bottomRightAudio = document.getElementById('bottom-right-audio');
 const btnMusicInfo = document.getElementById('btn-music-info');
@@ -175,6 +181,8 @@ const lblActSit = document.getElementById('lbl-act-sit');
 const btnActKneel = document.getElementById('btn-act-kneel');
 const lblActKneel = document.getElementById('lbl-act-kneel');
 const btnActCandle = document.getElementById('btn-act-candle');
+const btnActGrotto = document.getElementById('btn-act-grotto');
+const lblActGrotto = document.getElementById('lbl-act-grotto');
 const btnActPray = document.getElementById('btn-act-pray');
 const btnActConfess = document.getElementById('btn-act-confess');
 const lblActConfess = document.getElementById('lbl-act-confess');
@@ -1594,6 +1602,9 @@ function isTypingInInput() {
     if (lastServerSettings.donationEnabled !== false) {
       openDonateModal();
     }
+  } else if (e.code === 'KeyB') {
+    e.preventDefault();
+    handleVisitOrLeaveGrotto();
   }
 });
 
@@ -1936,11 +1947,17 @@ function updateActionBarButtons() {
 
   if (btnActPray) btnActPray.classList.toggle('is-active', isPraying);
 
-  [btnActSit, btnActKneel, btnActCandle, btnActPray, btnActDonate, btnDockHonor, btnBlSit].forEach((btn) => {
+  [btnActSit, btnActKneel, btnActCandle, btnActGrotto, btnActPray, btnActDonate, btnDockHonor, btnBlSit, btnBlGrotto].forEach((btn) => {
     if (!btn) return;
     btn.classList.toggle('is-disabled', lockedInBooth);
     btn.disabled = lockedInBooth;
   });
+
+  const inGrottoCourtyard = local.char.group.position.z > 33.2;
+  if (btnActGrotto) btnActGrotto.classList.toggle('is-active', inGrottoCourtyard);
+  if (lblActGrotto) lblActGrotto.textContent = inGrottoCourtyard ? 'Vào Nhà Thờ' : 'Hang Đá';
+  if (btnBlGrotto) btnBlGrotto.classList.toggle('is-active', inGrottoCourtyard);
+  if (lblBlGrotto) lblBlGrotto.textContent = inGrottoCourtyard ? '⛪ Vào Nhà Thờ' : 'Hang Đá Bêlem';
 
   const massLocked = isMassCurrentlyActive();
   const isConfessEngaged =
@@ -2097,6 +2114,88 @@ function handlePrayAmen() {
   updateActionBarButtons();
 }
 
+function handleVisitOrLeaveGrotto() {
+  if (guardBlockedWhileInConfessional()) return;
+  const local = getLocalEntry();
+  if (!local) return;
+  const char = local.char;
+  char.standUpForFreeRoam();
+
+  if (char.group.position.z > 33.2) {
+    // Return inside the Cathedral Nave facing the High Altar (-z)
+    const offset = ((Math.random() - 0.5) * 1.4);
+    char.group.position.set(offset, 0, 24.5);
+    char.targetPosition.set(offset, 0, 24.5);
+    char.targetRotationY = Math.PI;
+    char.group.rotation.y = Math.PI;
+    camYaw = 0;
+    cameraMode = 'follow';
+    updateCameraModeLabel();
+    showCenterToast('⛪ Bạn đã bước vào trong Đại Thánh Đường');
+  } else {
+    // Step out into the Courtyard in front of Hang Đá Bêlem facing Baby Jesus (+z)
+    const spot = cathedral.findNearestGrottoKneelSpot(char.group.position.x, 40.5);
+    const gx = spot ? spot.x : 0;
+    const gz = 40.35;
+    char.group.position.set(gx, 0, gz);
+    char.targetPosition.set(gx, 0, gz);
+    char.targetRotationY = 0;
+    char.group.rotation.y = 0;
+    camYaw = Math.PI; // Look toward +z into the Hang Đá Bêlem
+    cameraMode = 'follow';
+    updateCameraModeLabel();
+    showCenterToast('🌟 Bạn đang đứng trước Hang Đá Bêlem — Nhấn [E] để Quỳ cầu nguyện trước Chúa Hài Đồng');
+  }
+
+  emitLocalMoveImmediate();
+  updateActionBarButtons();
+  updateProximityPrompt(true);
+}
+
+let lastDayNightHudKey = '';
+
+function syncDayNightHudBadge(force = false) {
+  const st = cathedral.dayNightState;
+  if (!st) return;
+  const key = `${st.icon}|${st.clockText}|${st.phaseLabel}|${st.mode}`;
+  if (!force && key === lastDayNightHudKey) return;
+  lastDayNightHudKey = key;
+
+  if (daynightIconEl) daynightIconEl.textContent = st.icon;
+  if (daynightClockTextEl) daynightClockTextEl.textContent = st.clockText;
+  if (daynightPhaseTextEl) {
+    daynightPhaseTextEl.textContent =
+      st.mode === 'auto' ? st.phaseLabel : `${st.phaseLabel} (Cố định)`;
+  }
+  if (btnDaynightToggle) {
+    btnDaynightToggle.classList.toggle('is-manual', st.mode !== 'auto');
+  }
+}
+
+function handleToggleDayNightMode() {
+  const nextMode = cathedral.cycleTimeOverrideMode();
+  cathedral.updateDayNightAndGrottoLights(clock.elapsedTime);
+  syncDayNightHudBadge(true);
+
+  const modeLabels = {
+    auto: '🔄 Thời gian Ngày & Đêm: Tự động trôi (1 tiếng = 1 ngày đêm • Ngày dài, Đêm ngắn)',
+    day: '☀️ Đã chuyển sang chế độ: Luôn Ban Ngày',
+    sunset: '🌇 Đã chuyển sang chế độ: Luôn Hoàng Hôn',
+    night: '🌙 Đã chuyển sang chế độ: Luôn Đêm Bêlem (Đèn nháy rực rỡ)'
+  };
+  showCenterToast(modeLabels[nextMode] || modeLabels.auto);
+}
+
+if (btnDaynightToggle) {
+  btnDaynightToggle.addEventListener('click', handleToggleDayNightMode);
+}
+if (btnActGrotto) {
+  btnActGrotto.addEventListener('click', handleVisitOrLeaveGrotto);
+}
+if (btnBlGrotto) {
+  btnBlGrotto.addEventListener('click', handleVisitOrLeaveGrotto);
+}
+
 function openCandleModal() {
   if (!hasJoined) return;
   if (guardBlockedWhileInConfessional()) return;
@@ -2176,6 +2275,28 @@ function triggerProximityOrSitAction() {
     } else if (currentProximityAction.type === 'confess_blocked_mass') {
       showCenterToast(MASS_NO_CONFESS_TOAST);
       return;
+    } else if (currentProximityAction.type === 'grotto_pray') {
+      const local = getLocalEntry();
+      if (local) {
+        const spot = cathedral.findNearestGrottoKneelSpot(
+          local.char.group.position.x,
+          local.char.group.position.z
+        );
+        if (spot) {
+          local.char.group.position.set(spot.x, 0, spot.z);
+          local.char.targetPosition.set(spot.x, 0, spot.z);
+        }
+        local.char.kneelInPlace();
+        local.char.targetRotationY = 0; // Face +z into the Hang Đá Bêlem
+        local.char.group.rotation.y = 0;
+        camYaw = Math.PI;
+        audio.playAltarBell();
+        emitLocalMoveImmediate();
+        updateActionBarButtons();
+        updateProximityPrompt();
+        showCenterToast('🌟 Bạn đang quỳ cầu nguyện trước Hang Đá Bêlem — Nhấn [E] để đứng dậy');
+        return;
+      }
     }
   }
 
@@ -2346,6 +2467,16 @@ function updateProximityPrompt(force = true) {
       label: touchUi
         ? '🕯️ Chạm để Thắp nến cầu nguyện'
         : '🕯️ Nhấn [F] hoặc chạm để Thắp nến cầu nguyện'
+    });
+    return;
+  }
+
+  if (cathedral.isNearNativityGrotto(px, pz, 2.75)) {
+    syncProximityPromptDom({
+      type: 'grotto_pray',
+      label: touchUi
+        ? '🌟 Chạm để Quỳ cầu nguyện trước Hang Đá Bêlem'
+        : '🌟 Nhấn [E] hoặc chạm để Quỳ cầu nguyện trước Hang Đá Bêlem'
     });
     return;
   }
@@ -5276,7 +5407,11 @@ function updateCamera(elapsedSec, dt) {
   let maxArmDist = horizDist;
 
   const minCamZ = -15.5;
-  const maxCamZ = 32.15;
+  const inExteriorOrPortal =
+    p.z > 30.2 ||
+    Math.abs(p.x) < 1.65 ||
+    (Math.abs(p.x) > 4.75 && Math.abs(p.x) < 6.85);
+  const maxCamZ = inExteriorOrPortal ? 54.0 : 32.15;
   if (cosYaw > 0.0001 && p.z + cosYaw * maxArmDist > maxCamZ) {
     maxArmDist = Math.min(maxArmDist, Math.max(0, (maxCamZ - p.z) / cosYaw));
   } else if (cosYaw < -0.0001 && p.z + cosYaw * maxArmDist < minCamZ) {
@@ -5286,7 +5421,8 @@ function updateCamera(elapsedSec, dt) {
   const probeZ = p.z + cosYaw * maxArmDist;
   const inTranseptBand =
     p.z >= -6.8 && p.z <= 1.3 && probeZ >= -6.8 && probeZ <= 1.3;
-  const maxCamX = inTranseptBand ? 17.8 : 13.04;
+  const inCourtyardBand = p.z > 32.8 && probeZ > 32.8;
+  const maxCamX = inCourtyardBand ? 19.5 : inTranseptBand ? 17.8 : 13.04;
   if (sinYaw > 0.0001 && p.x + sinYaw * maxArmDist > maxCamX) {
     maxArmDist = Math.min(maxArmDist, Math.max(0, (maxCamX - p.x) / sinYaw));
   } else if (sinYaw < -0.0001 && p.x + sinYaw * maxArmDist < -maxCamX) {
@@ -5856,7 +5992,22 @@ function animate() {
   frameTickCounter = (frameTickCounter + 1) % 60000;
 
   updateLocalFreeRoam(dt);
+  cathedral.clockSkewMs = serverClockSkewMs;
   cathedral.update(elapsed, dt);
+  if (frameTickCounter % 15 === 0) {
+    syncDayNightHudBadge(false);
+    const local = getLocalEntry();
+    if (local) {
+      const inCourtyardNow = local.char.group.position.z > 33.2;
+      if (scene.fog) {
+        scene.fog.density = inCourtyardNow ? 0.0032 : 0.0068;
+      }
+      if (local._wasInCourtyard !== inCourtyardNow) {
+        local._wasInCourtyard = inCourtyardNow;
+        updateActionBarButtons();
+      }
+    }
+  }
   priest.update(elapsed, dt);
   lector.update(elapsed, dt);
 
