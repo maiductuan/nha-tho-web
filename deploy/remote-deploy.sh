@@ -179,8 +179,9 @@ if [ -n "$DOMAIN_NAME" ]; then
   sudo docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile || sudo docker compose restart caddy
 fi
 
-echo ">>> [4/5] Pruning old unused Docker images..."
-sudo docker image prune -f >/dev/null 2>&1 || true
+echo ">>> [4/5] Pruning old unused Docker images & BuildKit cache..."
+sudo docker image prune -af >/dev/null 2>&1 || true
+sudo docker builder prune -f --keep-storage=512MB >/dev/null 2>&1 || true
 
 echo ">>> [5/5] Verifying live health check..."
 for i in $(seq 1 35); do
