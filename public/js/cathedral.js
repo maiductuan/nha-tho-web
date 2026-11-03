@@ -930,97 +930,51 @@ export class CathedralEnvironment {
 
     // Gilded Gothic Shrine Canopy Columns & Arch behind statue
     for (const cx of [-1.25, 1.25]) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 3.8, 12), this.mats.gold);
-      col.position.set(cx, 2.14, -0.25);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 4.25, 12), this.mats.gold);
+      col.position.set(cx, 2.36, -0.25);
       sg.add(col);
     }
     const archTop = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.28, 0.75), this.mats.gold);
-    archTop.position.set(0, 4.12, -0.2);
+    archTop.position.set(0, 4.56, -0.2);
     sg.add(archTop);
 
-    // Statue Pedestal
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 0.85, 12), this.mats.marbleRose);
-    ped.position.set(0, 1.78, -0.18);
+    // Statue Pedestal (top at y = 1.92)
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.54, 0.56, 12), this.mats.marbleRose);
+    ped.position.set(0, 1.64, -0.18);
     sg.add(ped);
 
-    // Sculpted 3D Sacred Statue (height ~1.85m standing on pedestal)
+    // High-Res 3D-Rendered Catholic Statue Cutout (Đức Mẹ Ban Ơn / Thánh Cả Giuse)
     const statue = new THREE.Group();
-    statue.position.set(0, 2.22, -0.18);
+    statue.position.set(0, 1.88, -0.16);
 
-    if (side === -1) {
-      // TƯỢNG ĐỨC MẸ MARIA (Ivory gown, Sky-Blue Marian Mantle, Golden Crown & 12-Star Halo)
-      const robe = new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.38, 16), this.mats.ivoryStatue);
-      robe.position.y = 0.69;
-      statue.add(robe);
+    const texLoader = new THREE.TextureLoader();
+    const statueUrl =
+      side === -1
+        ? '/img/statues/virgin_mary.png?v=20261103statues'
+        : '/img/statues/st_joseph.png?v=20261103statues';
+    const statueTex = texLoader.load(statueUrl);
+    statueTex.colorSpace = THREE.SRGBColorSpace;
+    statueTex.anisotropy = 4;
 
-      const mantle = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.24, 0.41, 1.32, 16, 1, false, Math.PI * 0.25, Math.PI * 1.5),
-        this.mats.marianBlue
-      );
-      mantle.position.y = 0.72;
-      statue.add(mantle);
+    const statueMat = new THREE.MeshStandardMaterial({
+      map: statueTex,
+      emissive: 0xfff5e4,
+      emissiveMap: statueTex,
+      emissiveIntensity: 0.44,
+      transparent: true,
+      alphaTest: 0.28,
+      side: THREE.DoubleSide,
+      roughness: 0.42,
+      metalness: 0.05
+    });
 
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), this.mats.ivoryStatue);
-      head.position.y = 1.50;
-      statue.add(head);
-
-      const veil = new THREE.Mesh(
-        new THREE.SphereGeometry(0.175, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.65),
-        this.mats.marianBlue
-      );
-      veil.position.set(0, 1.52, -0.02);
-      statue.add(veil);
-
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.10, 0.12, 10), this.mats.brightGold);
-      crown.position.y = 1.69;
-      statue.add(crown);
-
-      // Prayer hands
-      const hands = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), this.mats.ivoryStatue);
-      hands.scale.set(0.8, 1.3, 1.1);
-      hands.position.set(0, 1.12, 0.24);
-      statue.add(hands);
-    } else {
-      // TƯỢNG THÁNH GIUSE (Warm Tunic, Saffron-Gold Cloak, White Lily Staff)
-      const tunicMat = new THREE.MeshStandardMaterial({ color: 0x6e4427, roughness: 0.48 });
-      const cloakMat = new THREE.MeshStandardMaterial({ color: 0xd99b38, roughness: 0.42 });
-
-      const robe = new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.40, 16), tunicMat);
-      robe.position.y = 0.70;
-      statue.add(robe);
-
-      const cloak = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.25, 0.40, 1.28, 16, 1, false, Math.PI * 0.2, Math.PI * 1.55),
-        cloakMat
-      );
-      cloak.position.y = 0.72;
-      statue.add(cloak);
-
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.165, 14, 12), this.mats.ivoryStatue);
-      head.position.y = 1.52;
-      statue.add(head);
-
-      const beard = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.18, 10), tunicMat);
-      beard.rotation.x = Math.PI;
-      beard.position.set(0, 1.41, 0.08);
-      statue.add(beard);
-
-      // Golden Lily Staff (Nhành Huệ Trắng Thánh Giuse)
-      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.85, 8), this.mats.brightGold);
-      staff.position.set(0.28, 0.95, 0.14);
-      statue.add(staff);
-
-      for (const ly of [1.78, 1.88, 1.96]) {
-        const lily = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), this.mats.ivoryStatue);
-        lily.position.set(0.28 + (ly - 1.87) * 0.4, ly, 0.16);
-        statue.add(lily);
-      }
+    const statueH = 2.52;
+    const statueW = side === -1 ? statueH * 0.342 : statueH * 0.368;
+    for (const dz of [0, -0.024]) {
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(statueW, statueH), statueMat);
+      plane.position.set(0, statueH / 2, dz);
+      statue.add(plane);
     }
-
-    // Radiant Golden Halo Ring behind statue head
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.028, 8, 24), this.mats.brightGold);
-    halo.position.set(0, 1.54, -0.10);
-    statue.add(halo);
 
     const glow = new THREE.Sprite(
       new THREE.SpriteMaterial({
@@ -1028,12 +982,12 @@ export class CathedralEnvironment {
         color: side === -1 ? 0xaad6ff : 0xffe194,
         blending: THREE.AdditiveBlending,
         transparent: true,
-        opacity: 0.68,
+        opacity: 0.72,
         depthWrite: false
       })
     );
-    glow.scale.set(2.2, 2.2, 1);
-    glow.position.set(0, 1.45, -0.12);
+    glow.scale.set(2.35, 2.35, 1);
+    glow.position.set(0, 2.05, -0.10);
     statue.add(glow);
 
     sg.add(statue);
@@ -2325,9 +2279,69 @@ export class CathedralEnvironment {
 
     this.root.add(baldachinGroup);
 
-    // 6. Towering Radiant High Cross & Corpus suspended in the Apse Arch behind the Baldachin (z = -15.3)
+    // 6. Monumental Sanctuary Reredos Pedestal & High-Res 3D Statue of Jesus Christ (Tượng Chúa Giêsu Thánh Tâm)
+    //    positioned directly behind the High Altar & Tabernacle inside the Golden Baldachin, plus Towering Golden Cross
+    const reredosZ = -13.62;
+    const reredosPillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.56, 0.68, 2.25, 14),
+      this.mats.marbleCream
+    );
+    reredosPillar.position.set(0, topY + 1.125, reredosZ);
+    reredosPillar.castShadow = true;
+    this.root.add(reredosPillar);
+
+    const reredosCap = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.66, 0.58, 0.18, 14),
+      this.mats.brightGold
+    );
+    reredosCap.position.set(0, topY + 2.32, reredosZ);
+    this.root.add(reredosCap);
+
+    const jesusTex = new THREE.TextureLoader().load('/img/statues/jesus_altar.png?v=20261103statues');
+    jesusTex.colorSpace = THREE.SRGBColorSpace;
+    jesusTex.anisotropy = 4;
+
+    const jesusStatueMat = new THREE.MeshStandardMaterial({
+      map: jesusTex,
+      emissive: 0xfff5e4,
+      emissiveMap: jesusTex,
+      emissiveIntensity: 0.48,
+      transparent: true,
+      alphaTest: 0.28,
+      side: THREE.DoubleSide,
+      roughness: 0.40,
+      metalness: 0.06
+    });
+
+    const jesusStatueH = 3.85;
+    const jesusStatueW = jesusStatueH * 0.35;
+    const jesusBaseY = topY + 2.34;
+    for (const dz of [0, -0.03]) {
+      const jesusPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(jesusStatueW, jesusStatueH),
+        jesusStatueMat
+      );
+      jesusPlane.position.set(0, jesusBaseY + jesusStatueH / 2, reredosZ + dz);
+      this.root.add(jesusPlane);
+    }
+
+    const jesusGlow = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.textures.softGlow,
+        color: 0xffe494,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false
+      })
+    );
+    jesusGlow.scale.set(3.6, 3.6, 1);
+    jesusGlow.position.set(0, jesusBaseY + jesusStatueH * 0.82, reredosZ - 0.14);
+    this.root.add(jesusGlow);
+
+    // Towering Radiant Golden High Cross suspended in the Apse Arch behind the Baldachin (z = -15.35)
     const crossZ = -15.35;
-    const crossCenterY = 9.6;
+    const crossCenterY = 10.25;
 
     const vBeam = new THREE.Mesh(new THREE.BoxGeometry(0.46, 5.6, 0.30), this.mats.brightGold);
     vBeam.position.set(0, crossCenterY, crossZ);
@@ -2337,21 +2351,12 @@ export class CathedralEnvironment {
     hBeam.position.set(0, crossCenterY + 0.95, crossZ);
     this.root.add(hBeam);
 
-    // Sculpted Ivory-Gold Corpus
-    const corpusTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 1.25, 10), this.mats.ivoryStatue);
-    corpusTorso.position.set(0, crossCenterY + 0.42, crossZ + 0.20);
-    this.root.add(corpusTorso);
-
-    const corpusHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), this.mats.ivoryStatue);
-    corpusHead.position.set(0, crossCenterY + 1.18, crossZ + 0.22);
-    this.root.add(corpusHead);
-
-    for (const side of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 1.05, 8), this.mats.ivoryStatue);
-      arm.position.set(side * 0.56, crossCenterY + 0.88, crossZ + 0.20);
-      arm.rotation.z = side * 1.25;
-      this.root.add(arm);
-    }
+    const crossRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.78, 0.09, 10, 28),
+      this.mats.brightGold
+    );
+    crossRing.position.set(0, crossCenterY + 0.95, crossZ + 0.05);
+    this.root.add(crossRing);
 
     // Divine Sunburst Halo behind High Cross
     const haloMat = new THREE.SpriteMaterial({
