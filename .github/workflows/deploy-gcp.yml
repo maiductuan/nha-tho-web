@@ -22,6 +22,7 @@ env:
   GCP_PROJECT_ID: postify-ai-460816
   GCE_INSTANCE: instance-20261101-052940
   GCE_ZONE: asia-southeast1-c
+  IMAGE_TAG: 127.0.0.1:5000/nha-tho-web:latest
 
 jobs:
   deploy:
@@ -29,6 +30,19 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image in CI runner (with GitHub Actions layer cache)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          tags: ${{ env.IMAGE_TAG }}
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
@@ -38,23 +52,14 @@ jobs:
       - name: Set up Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
 
-      - name: Build release archive
+      - name: Package config & static music assets
         env:
           INCLUDE_MUSIC_INPUT: ${{ github.event.inputs.include_music }}
         run: |
-          mkdir -p /tmp/stage/public /tmp/stage/deploy
-          cp package.json package-lock.json Dockerfile .dockerignore *.js /tmp/stage/
-          [ -f .env.example ] && cp .env.example /tmp/stage/ || true
-          cp -a admin_views /tmp/stage/
-          for item in public/*; do
-            [ -e "$item" ] || continue
-            [ "$(basename "$item")" = "music" ] && continue
-            cp -a "$item" /tmp/stage/public/
-          done
+          mkdir -p /tmp/stage/public/music /tmp/stage/deploy
           if [ "${INCLUDE_MUSIC_INPUT}" = "true" ] && [ -d public/music ]; then
-            cp -a public/music /tmp/stage/public/
+            cp -a public/music/. /tmp/stage/public/music/
           else
-            mkdir -p /tmp/stage/public/music
             for sub in bells noel; do
               [ -d "public/music/$sub" ] && cp -a "public/music/$sub" /tmp/stage/public/music/ || true
             done
@@ -62,7 +67,7 @@ jobs:
           cp deploy/docker-compose.prod.yml deploy/Caddyfile.default /tmp/stage/deploy/
           tar -czf /tmp/nha-tho-web-ci.tar.gz -C /tmp/stage .
 
-      - name: Upload & deploy via Docker Compose on GCE VM
+      - name: Push pre-built image & deploy on GCE VM (--no-build)
         env:
           DOMAIN_INPUT: ${{ github.event.inputs.domain }}
         run: |
@@ -78,6 +83,25 @@ jobs:
             --zone="${GCE_ZONE}" \
             --project="${GCP_PROJECT_ID}" \
             --quiet
+
+          gcloud compute ssh "${GCE_INSTANCE}" \
+            --zone="${GCE_ZONE}" \
+            --project="${GCP_PROJECT_ID}" \
+            --command="tar -xzOf /tmp/nha-tho-web-ci.tar.gz ./deploy/docker-compose.prod.yml | sudo tee /opt/nha-tho-web/docker-compose.yml >/dev/null && cd /opt/nha-tho-web && sudo docker compose up -d registry" \
+            --quiet
+
+          gcloud compute ssh "${GCE_INSTANCE}" \
+            --zone="${GCE_ZONE}" \
+            --project="${GCP_PROJECT_ID}" \
+            --quiet \
+            -- -f -N -L 127.0.0.1:5000:127.0.0.1:5000 -o ExitOnForwardFailure=yes
+
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:5000/v2/ >/dev/null 2>&1 && break
+            sleep 0.5
+          done
+
+          docker push "${IMAGE_TAG}"
 
           if [ -n "$DOMAIN_CLEAN" ]; then
             REMOTE_CMD="bash /tmp/remote-deploy.sh /tmp/nha-tho-web-ci.tar.gz '${DOMAIN_CLEAN}' && rm -f /tmp/remote-deploy.sh"

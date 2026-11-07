@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "description": "Git-tracked cache of Priest pastoral counsel templates (Gemini-generated & reusable by substituting {{PRIEST_NAME}} and {{PENITENT_CALL}} / {{PENITENT_NAME}} to avoid redundant token usage).",
+  "entries": {
+    "thoi gian qua con hay nong gian cau gat va lo loi lam buon long nguoi than trong gia dinh": {
+      "canonicalText": "thoi gian qua con hay nong gian cau gat va lo loi lam buon long nguoi than trong gia dinh",
+      "empathyTemplate": "{{PENITENT_CALL}} thân mến, {{PRIEST_NAME}} rất thông cảm với nỗi day dứt trong lòng con. Gia đình là nơi ta yêu thương nhất, nhưng đôi khi vì áp lực cuộc sống hay phút nóng nảy bất chợt, ta lại vô tình làm tổn thương chính những người gần gũi nhất với mình.",
+      "counselTemplate": "Khi bước ra khỏi Tòa Giải Tội hôm nay, con đừng ngại hạ mình trước người thân. Một lời xin lỗi chân thành, một bữa cơm ấm áp hay một cử chỉ dịu dàng sẽ chữa lành mọi vết xước. Mỗi khi thấy lòng sắp nổi nóng, con hãy hít thở sâu và thầm cầu xin Chúa Giêsu hiền lành giữ gìn môi miệng con nhé.",
+      "scripture": "Lời Chúa nhắc nhở: \"Anh em hãy hiền hậu, khiêm nhường, nhẫn nại và lấy tình bác ái mà chịu đựng lẫn nhau\" (Ep 4,2).",
+      "penanceId": "kinh_hoa_binh",
+      "source": "gemini-cache"
+    },
+    "con da tre nai viec cau nguyen bo le va hay luoi bieng tri hoan bon phan hang ngay": {
+      "canonicalText": "con da tre nai viec cau nguyen bo le va hay luoi bieng tri hoan bon phan hang ngay",
+      "empathyTemplate": "{{PENITENT_CALL}} thân mến, việc hôm nay con chủ động tìm đến Bục Xưng Tội đã là dấu chỉ Chúa Thánh Thần đang đánh thức tâm hồn con. {{PRIEST_NAME}} hiểu rằng giữa nhịp sống bận rộn, đôi lúc sự mỏi mệt và trì hoãn làm con xa dần bàn thờ Chúa.",
+      "counselTemplate": "Chúa không đòi hỏi con những việc quá sức ngay lập tức, nhưng Ngài chờ đợi tấm lòng trung tín trong từng việc nhỏ. Từ tối nay, con hãy tập dành ra 5 phút tĩnh lặng trước khi ngủ để tâm sự với Chúa và hoàn thành trọn vẹn một bổn phận nhỏ trong ngày mà không trì hoãn nhé.",
+      "scripture": "Lời Chúa khích lệ: \"Hãy đến gần Thiên Chúa, Người sẽ đến gần anh em\" (Gc 4,8).",
+      "penanceId": "kinh_an_nan_toi",
+      "source": "gemini-cache"
+    },
+    "con trot noi doi va thieu thanh that vi so mat the dien khien luong tam con rat ay nay": {
+      "canonicalText": "con trot noi doi va thieu thanh that vi so mat the dien khien luong tam con rat ay nay",
+      "empathyTemplate": "{{PENITENT_CALL}} ơi, sự áy náy trong lương tâm con lúc này chính là tiếng gọi dịu dàng của Chúa mời con trở về với sự thật. {{PRIEST_NAME}} mừng vì con đã dũng cảm vượt qua nỗi sợ mất thể diện để thành thật thú nhận trước mặt Chúa.",
+      "counselTemplate": "Một lời nói dối thường bắt ta phải gồng mình che đậy bằng nhiều nỗi bất an khác, còn sự thật dù lúc đầu khó nói nhưng luôn đem lại bình an sâu thẳm. Con hãy tập sống ngay thẳng từ những điều nhỏ nhất và nếu lời nói dối vừa qua gây thiệt hại cho ai, con hãy khéo léo bù đắp hoặc nói lại sự thật trong tinh thần khiêm tốn nhé.",
+      "scripture": "Chúa Giêsu từng khẳng định: \"Sự thật sẽ giải phóng anh em\" (Ga 8,32).",
+      "penanceId": "kinh_lay_cha",
+      "source": "gemini-cache"
+    },
+    "tam hon con dang rat met moi ap luc va yeu duoi truoc nhieu cam do xin cha khuyen nhu va cau nguyen cho con": {
+      "canonicalText": "tam hon con dang rat met moi ap luc va yeu duoi truoc nhieu cam do xin cha khuyen nhu va cau nguyen cho con",
+      "empathyTemplate": "{{PENITENT_CALL}} thân mến, {{PRIEST_NAME}} đang lắng nghe và hiệp lời cầu nguyện cho con đây. Ai trong chúng ta cũng có những giai đoạn kiệt sức và cảm thấy mình thật mong manh trước những cám dỗ của cuộc đời, nhưng con không hề đơn độc vì Chúa luôn ở bên nâng đỡ con.",
+      "counselTemplate": "Khi cảm thấy quá mỏi mệt hay bị cám dỗ bủa vây, con đừng cố gồng gánh một mình trong bóng tối. Hãy trao phó từng nỗi âu lo cho Chúa qua lời cầu nguyện ngắn: \"Lạy Chúa Giêsu, con tín thác vào Chúa\", đồng thời tránh xa những hoàn cảnh hay thói quen dễ kéo con sa ngã nhé.",
+      "scripture": "Chúa Giêsu dịu dàng mời gọi: \"Tất cả những ai đang vất vả mang gánh nặng nề, hãy đến cùng tôi, tôi sẽ cho nghỉ ngơi bồi dưỡng\" (Mt 11,28).",
+      "penanceId": "kinh_tin_thac",
+      "source": "gemini-cache"
+    },
+    "con trot nong gian cai lai cha me trong gia dinh": {
+      "canonicalText": "con trot nong gian cai lai cha me trong gia dinh",
+      "empathyTemplate": "{{PENITENT_CALL}} thân mến, {{PRIEST_NAME}} hiểu sự hối hận trong lòng con lúc này. Cha mẹ luôn thương yêu ta hết mực, nên khi lỡ lời cãi lại cha mẹ vì phút bốc đồng, chính trái tim con cũng cảm thấy nặng nề và xót xa.",
+      "counselTemplate": "Lòng hiếu thảo được thể hiện đẹp nhất qua sự khiêm nhường biết nhận lỗi. Hôm nay trở về, con hãy chủ động thưa một lời xin lỗi hoặc hỏi han cha mẹ thật lễ phép, ấm áp; Chúa sẽ chúc lành thật nhiều cho gia đình con.",
+      "scripture": "Lời Chúa dạy: \"Hãy thảo kính cha mẹ, để được hạnh phúc và hưởng thọ trên mặt đất\" (Ep 6,2-3).",
+      "penanceId": "kinh_kinh_mung",
+      "source": "gemini-cache"
+    },
+    "tuan qua con luoi bieng bo doc kinh toi va hay cau gat": {
+      "canonicalText": "tuan qua con luoi bieng bo doc kinh toi va hay cau gat",
+      "empathyTemplate": "{{PENITENT_CALL}} thân mến, {{PRIEST_NAME}} ghi nhận tấm lòng thành thật của con. Khi ta xao nhãng giờ kinh tối với Chúa, tâm hồn thường dễ trở nên khô khan và dễ sinh ra cáu gắt trước những chuyện nhỏ nhặt.",
+      "counselTemplate": "Con hãy bắt đầu lại ngay từ tối hôm nay bằng việc dành vài phút lắng đọng đọc Kinh Tối và dâng ngày sống cho Chúa. Khi tâm hồn được kết hiệp với nguồn bình an của Chúa, con sẽ thấy mình điềm tĩnh và dịu dàng hơn với mọi người xung quanh.",
+      "scripture": "Lời Chúa nhắn nhủ: \"Anh em hãy chuyên cần cầu nguyện, hãy tỉnh thức mà cầu nguyện và tạ ơn\" (Cl 4,2).",
+      "penanceId": "kinh_hoa_binh",
+      "source": "gemini-cache"
+    },
+    "con hay bo le va nong gian voi nguoi gia dinh": {
+      "canonicalText": "con hay bo le va nong gian voi nguoi gia dinh",
+      "empathyTemplate": "{{PENITENT_CALL}} thân mến, {{PRIEST_NAME}} hiểu con đang cảm thấy hối hận vì những lỗi lầm đã qua. Cha cảm nhận được sự day dứt trong lòng con khi con nhận ra mình đã chưa chu toàn bổn phận với Chúa và chưa giữ được sự bình an trong gia đình.",
+      "counselTemplate": "Con hãy cố gắng sắp xếp thời gian để tham dự Thánh Lễ đầy đủ, vì đó là nguồn sống và sức mạnh thiêng liêng cho con. Đồng thời, khi cảm thấy nóng giận, con hãy hít thở sâu, cầu nguyện xin Chúa ban cho con sự kiên nhẫn và tình yêu thương để đối xử hiền hòa với những người thân yêu trong gia đình mình.",
+      "scripture": "Anh em hãy có lòng nhân ái và từ bi, hãy tha thứ cho nhau, như Thiên Chúa đã tha thứ cho anh em trong Đức Kitô. (Êphêsô 4:32)",
+      "penanceId": "kinh_an_nan_toi",
+      "source": "gemini"
+    },
+    "con giet 1 con vat": {
+      "canonicalText": "con giet 1 con vat",
+      "empathyTemplate": "{{PENITENT_CALL}} thân mến, {{PRIEST_NAME}} hiểu con đang cảm thấy hối hận vì hành động của mình. Cha biết con có lòng trắc ẩn và muốn sống tốt hơn.",
+      "counselTemplate": "Thiên Chúa đã ban cho chúng ta quyền quản lý các loài thụ tạo. Con hãy nhớ rằng mọi sự sống đều quý giá trong mắt Người. Từ nay, con hãy cố gắng đối xử nhân ái với mọi loài vật, và nếu có thể, hãy giúp đỡ những sinh linh bé nhỏ đang gặp khó khăn.",
+      "scripture": "Người ban thức ăn cho loài vật, và cho quạ con kêu đói. (Thánh Vịnh 147:9)",
+      "penanceId": "kinh_lay_cha",
+      "source": "gemini"
+    },
+    "con gieets 1 con vat": {
+      "canonicalText": "con gieets 1 con vat",
+      "empathyTemplate": "{{PENITENT_CALL}} thân mến, {{PRIEST_NAME}} hiểu rằng con đang cảm thấy hối hận vì hành động của mình. Cha cảm nhận được sự day dứt trong lòng con khi đã làm hại một sinh linh.",
+      "counselTemplate": "Thiên Chúa là Đấng giàu lòng thương xót, Người luôn tha thứ cho những ai biết ăn năn. Con hãy nhớ rằng mọi sinh vật đều là tạo vật của Chúa, chúng ta cần yêu thương và tôn trọng sự sống. Từ nay, con hãy cố gắng sống hiền hòa hơn với mọi loài vật xung quanh, và thể hiện lòng yêu thương đó qua những hành động cụ thể.",
+      "scripture": "Phúc thay ai xót thương người, vì chính họ sẽ được xót thương. (Matthêu 5:7)",
+      "penanceId": "kinh_an_nan_toi",
+      "source": "gemini"
+    },
+    "con trot nong gian va thieu kien nhan voi nguoi than": {
+      "canonicalText": "con trot nong gian va thieu kien nhan voi nguoi than",
+      "empathyTemplate": "{{PENITENT_CALL}} thân mến, {{PRIEST_NAME}} rất thông cảm với sự day dứt trong lòng con. Những người thân yêu nhất lại thường là nơi ta dễ thiếu kiên nhẫn nhất khi lòng mỏi mệt.",
+      "counselTemplate": "Khi bước ra khỏi Tòa Giải Tội hôm nay, con hãy tập lắng nghe người thân với tấm lòng dịu dàng hơn. Mỗi khi thấy cơn nóng giận dâng lên, con hãy chậm lại một nhịp, hít thở sâu và thầm xin Chúa Giêsu hiền lành giữ gìn lời nói của con nhé.",
+      "scripture": "Lời Chúa nhắc nhở: \"Anh em hãy hiền hậu, khiêm nhường, nhẫn nại và lấy tình bác ái mà chịu đựng lẫn nhau\" (Ep 4,2).",
+      "penanceId": "kinh_hoa_binh",
+      "source": "gemini-cache"
+    }
+  }
+}

@@ -6,6 +6,9 @@
   "scripts": {
     "start": "node --no-warnings=ExperimentalWarning server.js",
     "dev": "node --no-warnings=ExperimentalWarning --watch server.js",
+    "test": "node --no-warnings=ExperimentalWarning --test tests/*.test.js",
+    "env:init": "node src/config/env-config.js",
+    "scan": "deepscan scan . -s \"security,quality,cve\" -f html -o report.html --no-cache",
     "deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File ./deploy/deploy-gcp.ps1",
     "deploy:full": "powershell -NoProfile -ExecutionPolicy Bypass -File ./deploy/deploy-gcp.ps1 -IncludeMusic"
   },

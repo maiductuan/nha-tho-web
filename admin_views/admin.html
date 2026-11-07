@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/admin/admin.css?v=20261103wallfix" />
+  <link rel="stylesheet" href="/admin/admin.css?v=20261107admin2" />
 </head>
 <body>
   <header class="admin-topbar">
@@ -33,19 +33,72 @@
     </div>
   </header>
 
-  <nav class="admin-workspace-tabs" role="tablist" aria-label="Chế độ Quản trị">
-    <button type="button" class="admin-workspace-tab is-active" data-admin-tab="settings" role="tab" aria-selected="true">
-      ⚙️ Điều Hành &amp; Cài Đặt Nhà Thờ
-    </button>
-    <button type="button" class="admin-workspace-tab" data-admin-tab="monitoring" role="tab" aria-selected="false">
-      🛡️ Giám Sát Lưu Lượng &amp; Bất Thường
-      <span id="tab-anomaly-badge" class="admin-tab-badge is-hidden">0</span>
-    </button>
-  </nav>
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <nav class="sidebar-nav">
+        <button type="button" class="sidebar-item is-active" data-panel="dashboard">📊 Tổng Quan</button>
+        <div class="sidebar-divider"></div>
+        <button type="button" class="sidebar-item" data-panel="players">👥 Người Chơi</button>
+        <button type="button" class="sidebar-item" data-panel="mass">✟ Thánh Lễ</button>
+        <button type="button" class="sidebar-item" data-panel="settings">⚙️ Cài Đặt &amp; Nhạc</button>
+        <button type="button" class="sidebar-item" data-panel="chats">💬 Chat</button>
+        <button type="button" class="sidebar-item" data-panel="donations">💛 Công Ích</button>
+        <button type="button" class="sidebar-item" data-panel="good-deeds">🌱 Việc Tốt</button>
+        <button type="button" class="sidebar-item" data-panel="confessions">🔒 Xưng Tội</button>
+        <button type="button" class="sidebar-item" data-panel="ip-bans">🚫 Chặn IP</button>
+        <div class="sidebar-divider"></div>
+        <button type="button" class="sidebar-item" data-panel="traffic">📈 Lưu Lượng</button>
+        <button type="button" class="sidebar-item" data-panel="security">🛡️ Bảo Mật <span id="sidebar-anomaly-badge" class="sidebar-badge is-hidden">0</span></button>
+      </nav>
+    </aside>
+    <main class="admin-main">
+    <!-- Dashboard Overview Panel -->
+    <section class="card" data-panel-id="dashboard">
+      <div class="card-header">
+        <h2>📊 Tổng Quan Hệ Thống</h2>
+        <button type="button" id="btn-refresh-dashboard" class="btn-outline btn-sm" title="Làm mới">🔄 Làm mới</button>
+      </div>
+      <div class="dash-stats-grid">
+        <div class="dash-stat-card dash-online">
+          <span class="dash-stat-icon">🟢</span>
+          <div class="dash-stat-body">
+            <span class="dash-stat-label">Đang Online</span>
+            <span class="dash-stat-value" id="dash-online">—</span>
+          </div>
+        </div>
+        <div class="dash-stat-card dash-accounts">
+          <span class="dash-stat-icon">👤</span>
+          <div class="dash-stat-body">
+            <span class="dash-stat-label">Tài Khoản</span>
+            <span class="dash-stat-value" id="dash-accounts">—</span>
+          </div>
+        </div>
+        <div class="dash-stat-card dash-draws">
+          <span class="dash-stat-icon">🌿</span>
+          <div class="dash-stat-body">
+            <span class="dash-stat-label">Lượt Hái Lộc</span>
+            <span class="dash-stat-value" id="dash-word-draws">—</span>
+          </div>
+        </div>
+        <div class="dash-stat-card dash-bans">
+          <span class="dash-stat-icon">🚫</span>
+          <div class="dash-stat-body">
+            <span class="dash-stat-label">IP Bị Chặn</span>
+            <span class="dash-stat-value" id="dash-bans">—</span>
+          </div>
+        </div>
+        <div class="dash-stat-card dash-chats">
+          <span class="dash-stat-icon">💬</span>
+          <div class="dash-stat-body">
+            <span class="dash-stat-label">Tin Nhắn Chat</span>
+            <span class="dash-stat-value" id="dash-chats">—</span>
+          </div>
+        </div>
+      </div>
+    </section>
 
-  <main class="admin-grid">
-    <!-- Full-Width Hero Card: Concurrent Users / Traffic Over Time Chart (Monitoring Tab) -->
-    <section class="card card-full-span traffic-chart-card is-tab-hidden" data-tab-pane="monitoring">
+    <!-- Full-Width Hero Card: Concurrent Users / Traffic Over Time Chart -->
+    <section class="card traffic-chart-card is-panel-hidden" data-panel-id="traffic">
       <div class="card-header traffic-card-header">
         <div class="traffic-title-group">
           <div class="traffic-title-row">
@@ -118,10 +171,8 @@
       </div>
     </section>
 
-    <!-- Column 1: Online Players & Broadcast + Holy Mass -->
-    <div class="admin-col" data-tab-pane="settings">
-      <!-- Live Online Players -->
-      <section class="card">
+    <!-- Live Online Players -->
+      <section class="card is-panel-hidden" data-panel-id="players">
         <div class="card-header">
           <div>
             <h2>👥 Người Dùng Đang Ở Trong Nhà Thờ</h2>
@@ -150,18 +201,19 @@
                 <th>Giới Tính</th>
                 <th>Trạng Thái 3D</th>
                 <th>Chat / Nến</th>
+                <th>IP</th>
                 <th>Thao Tác</th>
               </tr>
             </thead>
             <tbody id="players-tbody">
-              <tr><td colspan="5" class="empty-cell">Chưa có người dùng trực tuyến</td></tr>
+              <tr><td colspan="6" class="empty-cell">Chưa có người dùng trực tuyến</td></tr>
             </tbody>
           </table>
         </div>
       </section>
 
       <!-- Holy Mass Controls -->
-      <section class="card">
+      <section class="card is-panel-hidden" data-panel-id="mass">
         <div class="card-header">
           <div class="mass-header-left">
             <h2>✟ Cử Hành &amp; Lịch Giờ Thánh Lễ</h2>
@@ -282,12 +334,9 @@
           </div>
         </div>
       </section>
-    </div>
 
-    <!-- Column 2: General Settings, Music & SQLite Chat History -->
-    <div class="admin-col" data-tab-pane="settings">
       <!-- Church Settings & Music -->
-      <section class="card">
+      <section class="card is-panel-hidden" data-panel-id="settings">
         <div class="card-header">
           <h2>⚙️ Cấu Hình Nhà Thờ &amp; Kho Nhạc Thánh Ca</h2>
           <button id="btn-save-settings" type="button" class="btn-gold">💾 Lưu Cấu Hình</button>
@@ -366,12 +415,12 @@
       </section>
 
       <!-- PostgreSQL Web Chat History -->
-      <section class="card">
+      <section class="card is-panel-hidden" data-panel-id="chats">
         <div class="card-header">
           <div>
             <h2>💬 Lịch Sử Chat &amp; Lời Cầu Nguyện (PostgreSQL + Redis)</h2>
             <div class="don-header-stats" style="margin-top:3px">
-              👤 Chỉ lưu &amp; hiển thị <b>Người thật</b> (đã lọc bỏ AI) • Hiển thị <b id="chat-shown-count">0</b> tin mới nhất / Tổng <b id="chat-total-count">0</b> tin trong DB <small style="color:#a89272">(tự dọn khi &gt; 50.000 tin)</small>
+              👤 Chỉ lưu &amp; hiển thị <b>Người thật</b> (đã lọc bỏ AI) • Hiển thị <b id="chat-shown-count">0</b> tin mới nhất / Tổng <b id="chat-total-count">0</b> tin trong DB
             </div>
           </div>
           <div class="header-btns">
@@ -383,6 +432,24 @@
         <div class="search-row">
           <input id="inp-chat-search" type="text" placeholder="Tìm theo tên người gửi hoặc nội dung lời cầu nguyện..." />
           <button id="btn-chat-refresh" type="button" class="btn-outline">🔄 Làm mới</button>
+        </div>
+
+        <div class="chat-admin-toolbar">
+          <div class="chat-admin-tabs">
+            <button id="btn-admin-chat-tab-people" type="button" class="admin-tab-btn is-active">💬 Trò chuyện</button>
+            <button id="btn-admin-chat-tab-all" type="button" class="admin-tab-btn">📋 Tất cả</button>
+          </div>
+          <select id="sel-chat-date-filter" class="don-filter-select">
+            <option value="today">📅 Hôm nay</option>
+            <option value="yesterday">📅 Hôm qua</option>
+            <option value="week">📅 Tuần này</option>
+            <option value="all">📅 Tất cả</option>
+          </select>
+          <div class="admin-pagination">
+            <button id="btn-chat-prev" type="button" class="btn-outline btn-sm" disabled>◀ Trước</button>
+            <span id="chat-page-info" class="page-info">Trang 1</span>
+            <button id="btn-chat-next" type="button" class="btn-outline btn-sm">▶ Sau</button>
+          </div>
         </div>
 
         <div class="table-wrap chat-table-wrap">
@@ -401,10 +468,9 @@
           </table>
         </div>
       </section>
-    </div>
 
     <!-- Full-Width Section: Two-Sided Honor Boards, Bank Transfer / QR & Donation Approval -->
-    <section class="card card-full-span" data-tab-pane="settings">
+    <section class="card is-panel-hidden" data-panel-id="donations">
       <div class="card-header">
         <div>
           <h2>💛 Quản Lý Bảng Công Ích Ở 2 Bên (3D + 2D) &amp; Chuyển Khoản / Quét Mã QR</h2>
@@ -549,7 +615,7 @@
     </section>
 
     <!-- Full-Width Section: Parish Community Hall Good Deeds Photo & Story Moderation -->
-    <section class="card card-full-span" data-tab-pane="settings">
+    <section class="card is-panel-hidden" data-panel-id="good-deeds">
       <div class="card-header">
         <div>
           <h2>🏠 Quản Lý Nhà Sinh Hoạt Giáo Xứ (Bên Trái Sân) — Duyệt Ảnh &amp; Câu Chuyện Việc Tốt</h2>
@@ -592,7 +658,7 @@
     </section>
 
     <!-- Full-Width Section: Confessional Booth Live Monitor & Confession Logs (Admin-Only Visibility) -->
-    <section class="card card-full-span" data-tab-pane="settings">
+    <section class="card is-panel-hidden" data-panel-id="confessions">
       <div class="card-header">
         <div>
           <h2>🔒 Quản Lý Bục Xưng Tội &amp; Nhật Ký Giải Tội (Ẩn Danh Với Cộng Đoàn — Chỉ Admin Xem Được)</h2>
@@ -629,6 +695,12 @@
         <button id="btn-cf-clear-all" type="button" class="btn-danger">🗑️ Xóa tất cả</button>
       </div>
 
+          <div class="admin-pagination">
+            <button id="btn-cf-prev" type="button" class="btn-outline btn-sm" disabled>◀ Trước</button>
+            <span id="cf-page-info" class="page-info">Trang 1</span>
+            <button id="btn-cf-next" type="button" class="btn-outline btn-sm">▶ Sau</button>
+          </div>
+
       <div class="table-wrap cf-table-wrap">
         <table>
           <thead>
@@ -648,8 +720,37 @@
       </div>
     </section>
 
+      <!-- IP Ban Management Panel -->
+      <section class="card is-panel-hidden" data-panel-id="ip-bans">
+        <div class="card-header">
+          <div>
+            <h2>🚫 Danh Sách IP Bị Chặn</h2>
+            <div class="don-header-stats">
+              Tổng IP đang bị chặn: <b id="ip-ban-count">0</b>
+            </div>
+          </div>
+          <button id="btn-refresh-ip-bans" type="button" class="btn-outline">🔄 Làm mới</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>IP Hash</th>
+                <th>Lý Do</th>
+                <th>Người Chặn</th>
+                <th>Thời Gian</th>
+                <th>Thao Tác</th>
+              </tr>
+            </thead>
+            <tbody id="ip-bans-tbody">
+              <tr><td colspan="5" class="empty-cell">Chưa có IP nào bị chặn</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
     <!-- Full-Width Section: Real-Time Server Security Logs & Anomaly Detection Monitor -->
-    <section class="card card-full-span is-tab-hidden" data-tab-pane="monitoring">
+    <section class="card is-panel-hidden" data-panel-id="security">
       <div class="card-header">
         <div>
           <h2>🛡️ Giám Sát Bất Thường &amp; Nhật Ký Máy Chủ (Real-Time Anomaly &amp; Server Logs)</h2>
@@ -700,7 +801,8 @@
         </table>
       </div>
     </section>
-  </main>
+    </main>
+  </div>
 
   <!-- Change Admin Password Modal -->
   <div id="pwd-modal" class="modal-backdrop" aria-hidden="true">
@@ -736,6 +838,6 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/admin/admin.js?v=20261103noel"></script>
+  <script type="module" src="/admin/admin.js?v=20261107admin2"></script>
 </body>
 </html>

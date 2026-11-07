@@ -1,0 +1,49 @@
+{
+  "name": "Nhà Thờ Online — Đi Nhà Thờ Online, Dự Thánh Lễ & Cầu Nguyện Trực Tuyến",
+  "short_name": "Nhà Thờ Online",
+  "description": "Không gian đi nhà thờ online trực tuyến: tham dự Thánh Lễ, thắp nến cầu nguyện, xưng tội tại Tòa Giải Tội ẩn danh, suy niệm 14 Chặng Đàng Thánh Giá, lần hạt Mân Côi và trò chuyện cộng đoàn tại nhatho.io.vn.",
+  "lang": "vi-VN",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "id": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f0a07",
+  "theme_color": "#0f0a07",
+  "categories": ["lifestyle", "religion", "social"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/img/screenshots/screenshot_4.jpg",
+      "sizes": "1280x616",
+      "type": "image/jpeg",
+      "label": "Nội Thất Đại Thánh Đường và Cung Thánh — Nhà Thờ Online"
+    },
+    {
+      "src": "/img/screenshots/screenshot_1.jpg",
+      "sizes": "1280x616",
+      "type": "image/jpeg",
+      "label": "Toàn Cảnh Khuôn Viên và Tháp Chuông Đôi — Nhà Thờ Online"
+    },
+    {
+      "src": "/img/screenshots/screenshot_5.jpg",
+      "sizes": "1280x616",
+      "type": "image/jpeg",
+      "label": "Đài Đức Mẹ Maria và Giá Nến Cầu Nguyện — Nhà Thờ Online"
+    }
+  ]
+}

@@ -9,20 +9,20 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates tzdata ffmpeg \
     && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime \
     && echo $TZ > /etc/timezone \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /app/data/tts_cache /app/data/public_assets /app/data/.secrets /app/public/music \
+    && chmod 700 /app/data/.secrets \
+    && chown -R node:node /app
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+COPY --chown=node:node package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force && chown -R node:node /app/node_modules
 
-COPY *.js ./
-COPY admin_views ./admin_views
-COPY public ./public
-
-RUN mkdir -p /app/data/tts_cache /app/data/public_assets /app/data/.secrets \
-    && chmod 700 /app/data/.secrets \
-    && chown -R node:node /app
+COPY --chown=node:node server.js ./
+COPY --chown=node:node src ./src
+COPY --chown=node:node admin_views ./admin_views
+COPY --chown=node:node public ./public
 
 USER node
 

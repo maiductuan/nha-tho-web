@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <!-- Trang chủ / Landing Page (SEO Hub) -->
+  <url>
+    <loc>https://nhatho.io.vn/</loc>
+    <lastmod>2026-11-07</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="vi-VN" href="https://nhatho.io.vn/" />
+    <xhtml:link rel="alternate" hreflang="vi" href="https://nhatho.io.vn/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nhatho.io.vn/" />
+    <image:image>
+      <image:loc>https://nhatho.io.vn/img/og-nha-tho-online.jpg</image:loc>
+      <image:title>Nhà Thờ Online — Đi Nhà Thờ Online, Dự Thánh Lễ &amp; Cầu Nguyện Trực Tuyến</image:title>
+      <image:caption>Không gian đi nhà thờ online trực tuyến: tham dự Thánh Lễ, thắp nến cầu nguyện, xưng tội và suy niệm 14 Chặng Đàng Thánh Giá tại nhatho.io.vn</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://nhatho.io.vn/img/screenshots/screenshot_1.jpg</image:loc>
+      <image:title>Toàn Cảnh Khuôn Viên &amp; Tháp Chuông Đôi — Nhà Thờ Online</image:title>
+      <image:caption>Toàn cảnh khuôn viên Đại Thánh Đường, Tháp Chuông Đôi và Hang Đá Bêlem tại Nhà Thờ Online</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://nhatho.io.vn/img/screenshots/screenshot_4.jpg</image:loc>
+      <image:title>Nội Thất Đại Thánh Đường &amp; Cung Thánh — Nhà Thờ Online</image:title>
+      <image:caption>Tham dự Thánh Lễ trực tuyến và cầu nguyện trước Cung Thánh Chúa Giêsu khi đi nhà thờ online</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://nhatho.io.vn/img/screenshots/screenshot_5.jpg</image:loc>
+      <image:title>Đài Đức Mẹ Maria &amp; Giá Nến Cầu Nguyện — Nhà Thờ Online</image:title>
+      <image:caption>Thắp nến cầu nguyện và dâng lời khấn nguyện trước Đài Đức Mẹ Maria tại Nhà Thờ Online</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://nhatho.io.vn/img/screenshots/screenshot_2.jpg</image:loc>
+      <image:title>Hang Đá Bêlem Gia Đình Thánh Gia — Đi Nhà Thờ Online</image:title>
+      <image:caption>Viếng Hang Đá Gia Đình Thánh Gia ngoài khuôn viên Nhà Thờ Online</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://nhatho.io.vn/img/screenshots/screenshot_3.jpg</image:loc>
+      <image:title>Nhà Sinh Hoạt Giáo Xứ &amp; Bức Tường Việc Tốt — Nhà Thờ Online</image:title>
+      <image:caption>Nhà Sinh Hoạt Giáo Xứ và Bức Tường Việc Tốt Cộng Đoàn tại Nhà Thờ Online</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://nhatho.io.vn/img/hero-cathedral-preview.jpg</image:loc>
+      <image:title>Nhà Thờ Công Giáo Online 3D — Trang Chủ</image:title>
+      <image:caption>Hình ảnh toàn cảnh trang chủ Nhà Thờ Online với không gian thánh đường 3D trang nghiêm</image:caption>
+    </image:image>
+  </url>
+
+  <!-- Trang vào Nhà Thờ 3D (Web App) -->
+  <url>
+    <loc>https://nhatho.io.vn/vao-nha-tho</loc>
+    <lastmod>2026-11-07</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Không Gian Thánh Đường (Section anchor) -->
+  <url>
+    <loc>https://nhatho.io.vn/#khong-gian</loc>
+    <lastmod>2026-11-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- Tính Năng Nổi Bật (Section anchor) -->
+  <url>
+    <loc>https://nhatho.io.vn/#tinh-nang</loc>
+    <lastmod>2026-11-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- Hướng Dẫn Đi Nhà Thờ Online (Section anchor) -->
+  <url>
+    <loc>https://nhatho.io.vn/#huong-dan</loc>
+    <lastmod>2026-11-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- Câu Hỏi Thường Gặp (Section anchor) -->
+  <url>
+    <loc>https://nhatho.io.vn/#faq</loc>
+    <lastmod>2026-11-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+</urlset>

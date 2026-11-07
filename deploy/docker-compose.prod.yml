@@ -1,6 +1,22 @@
 name: nha-tho-web
 
 services:
+  registry:
+    image: registry:2
+    container_name: nha-tho-registry
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      REGISTRY_STORAGE_DELETE_ENABLED: "true"
+    volumes:
+      - registry_data:/var/lib/registry
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+
   postgres:
     image: postgres:16-alpine
     container_name: nha-tho-web-postgres
@@ -44,11 +60,10 @@ services:
         max-file: "3"
 
   nha-tho-web:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ${APP_IMAGE:-127.0.0.1:5000/nha-tho-web:latest}
     container_name: nha-tho-web-3d
     restart: unless-stopped
+    stop_grace_period: 15s
     depends_on:
       postgres:
         condition: service_healthy
@@ -79,6 +94,8 @@ services:
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-123456789}
       - ADMIN_FORCE_RESET=${ADMIN_FORCE_RESET:-0}
       - ADMIN_API_KEY=${ADMIN_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
     volumes:
       - ./data:/app/data
       - ./public/music:/app/public/music
@@ -109,6 +126,7 @@ services:
         max-file: "3"
 
 volumes:
+  registry_data:
   pgdata:
   redisdata:
   caddy_data:

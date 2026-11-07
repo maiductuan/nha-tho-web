@@ -5,9 +5,10 @@ APP_DIR="/opt/nha-tho-web"
 BACKUP_DIR="/opt/nha-tho-backups"
 ARCHIVE_PATH="${1:-/tmp/nha-tho-web-ci.tar.gz}"
 DOMAIN_NAME="${2:-}"
+IMAGE_ARCHIVE="${3:-}"
 STAGE_DIR="/tmp/nha-tho-stage-$$"
 
-trap 'rm -rf "$STAGE_DIR" "$ARCHIVE_PATH"' EXIT
+trap 'rm -rf "$STAGE_DIR" "$ARCHIVE_PATH" ${IMAGE_ARCHIVE:+"$IMAGE_ARCHIVE"}' EXIT
 
 if [ -n "$DOMAIN_NAME" ]; then
   DOMAIN_NAME="$(printf '%s' "$DOMAIN_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
@@ -17,11 +18,10 @@ if [ -n "$DOMAIN_NAME" ]; then
   fi
 fi
 
-echo ">>> [1/5] Preparing staging & backing up live database outside web volume..."
+echo ">>> [1/5] Preparing directories & backing up live database outside web volume..."
 sudo install -d -m 700 "$BACKUP_DIR"
 sudo mkdir -p "$APP_DIR/data/tts_cache" "$APP_DIR/data/public_assets" "$APP_DIR/data/.secrets" "$APP_DIR/public/music"
 
-# Migrate any legacy backups out of $APP_DIR/data/backups so DB dumps never live inside container bind-mount
 if [ -d "$APP_DIR/data/backups" ]; then
   sudo find "$APP_DIR/data/backups" -maxdepth 1 -type f -exec mv -f {} "$BACKUP_DIR/" \; 2>/dev/null || true
   sudo chmod 600 "$BACKUP_DIR"/* 2>/dev/null || true
@@ -48,37 +48,12 @@ if [ -f "$APP_DIR/data/web_church.sqlite" ]; then
   (sudo ls -1t "$BACKUP_DIR"/web_church_*.sqlite 2>/dev/null || true) | tail -n +6 | xargs -r sudo rm -f
 fi
 
-echo ">>> [2/5] Extracting new release bundle..."
+echo ">>> [2/5] Extracting configuration & static music assets..."
 mkdir -p "$STAGE_DIR"
 tar -xzf "$ARCHIVE_PATH" -C "$STAGE_DIR"
 
-# Sync all root config & *.js modules dynamically while NEVER deleting live data/ or public/music/
-sudo rm -f "$APP_DIR"/*.js
-for f in package.json package-lock.json Dockerfile .dockerignore .env.example; do
-  if [ -f "$STAGE_DIR/$f" ]; then
-    sudo cp -f "$STAGE_DIR/$f" "$APP_DIR/$f"
-  fi
-done
-sudo cp -f "$STAGE_DIR"/*.js "$APP_DIR/"
-
-if [ -d "$STAGE_DIR/admin_views" ]; then
-  sudo rm -rf "$APP_DIR/admin_views"
-  sudo cp -a "$STAGE_DIR/admin_views" "$APP_DIR/admin_views"
-fi
-
-if [ -d "$STAGE_DIR/public" ]; then
-  for item in "$STAGE_DIR/public"/*; do
-    [ -e "$item" ] || continue
-    base="$(basename "$item")"
-    if [ "$base" = "music" ]; then continue; fi
-    sudo rm -rf "$APP_DIR/public/$base"
-    sudo cp -a "$item" "$APP_DIR/public/$base"
-  done
-fi
-
-# Optional music sync: copies new/updated tracks without deleting admin-uploaded tracks on VM
 if [ -d "$STAGE_DIR/public/music" ]; then
-  echo "    Syncing music directory..."
+  echo "    Syncing bind-mounted music directory..."
   sudo cp -a "$STAGE_DIR/public/music/." "$APP_DIR/public/music/"
 fi
 
@@ -86,7 +61,7 @@ if [ -f "$STAGE_DIR/deploy/docker-compose.prod.yml" ]; then
   sudo cp -f "$STAGE_DIR/deploy/docker-compose.prod.yml" "$APP_DIR/docker-compose.yml"
 fi
 
-# Ensure $APP_DIR/.env exists with strong CSPRNG secrets and migrate pre-.env Postgres containers safely
+# Ensure $APP_DIR/.env exists with strong CSPRNG secrets
 ENV_FILE="$APP_DIR/.env"
 if ! sudo test -f "$ENV_FILE"; then
   sudo install -m 600 /dev/null "$ENV_FILE"
@@ -149,7 +124,18 @@ if [ -n "$DOMAIN_NAME" ]; then
   set_env_val "DOMAIN_NAME" "$DOMAIN_NAME"
 fi
 
-# Ensure non-root container user (node = UID 1000) owns writable bind-mounted directories
+if [ -f "$STAGE_DIR/deploy/gemini.env" ]; then
+  STAGE_GEMINI_KEY="$(grep -E '^GEMINI_API_KEY=' "$STAGE_DIR/deploy/gemini.env" 2>/dev/null | tail -n 1 | cut -d'=' -f2- | tr -d '\r' || true)"
+  STAGE_GEMINI_MODEL="$(grep -E '^GEMINI_MODEL=' "$STAGE_DIR/deploy/gemini.env" 2>/dev/null | tail -n 1 | cut -d'=' -f2- | tr -d '\r' || true)"
+  if [ -n "$STAGE_GEMINI_KEY" ]; then
+    set_env_val "GEMINI_API_KEY" "$STAGE_GEMINI_KEY"
+  fi
+  if [ -n "$STAGE_GEMINI_MODEL" ]; then
+    set_env_val "GEMINI_MODEL" "$STAGE_GEMINI_MODEL"
+  fi
+  rm -f "$STAGE_DIR/deploy/gemini.env"
+fi
+
 sudo chmod 700 "$APP_DIR/data/.secrets"
 sudo chown -R 1000:1000 "$APP_DIR/data" "$APP_DIR/public/music"
 
@@ -171,17 +157,21 @@ elif [ ! -f "$APP_DIR/Caddyfile" ] && [ -f "$STAGE_DIR/deploy/Caddyfile.default"
   sudo cp -f "$STAGE_DIR/deploy/Caddyfile.default" "$APP_DIR/Caddyfile"
 fi
 
-echo ">>> [3/5] Rebuilding & restarting Docker containers (Postgres + Redis + Web + Caddy)..."
+echo ">>> [3/5] Pulling / loading pre-built Docker image & restarting containers (Zero Server Build)..."
 cd "$APP_DIR"
-sudo docker compose up -d --build --remove-orphans
+if [ -n "$IMAGE_ARCHIVE" ] && [ -f "$IMAGE_ARCHIVE" ]; then
+  sudo docker load -i "$IMAGE_ARCHIVE"
+else
+  sudo docker pull 127.0.0.1:5000/nha-tho-web:latest
+fi
+sudo docker compose up -d --no-build --remove-orphans
 
 if [ -n "$DOMAIN_NAME" ]; then
   sudo docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile || sudo docker compose restart caddy
 fi
 
-echo ">>> [4/5] Pruning old unused Docker images & BuildKit cache..."
-sudo docker image prune -af >/dev/null 2>&1 || true
-sudo docker builder prune -f --keep-storage=512MB >/dev/null 2>&1 || true
+echo ">>> [4/5] Cleaning dangling Docker images..."
+sudo docker image prune -f >/dev/null 2>&1 || true
 
 echo ">>> [5/5] Verifying live health check..."
 for i in $(seq 1 35); do

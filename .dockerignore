@@ -1,7 +1,12 @@
 node_modules
 data
 deploy
+docs
+tests
+public/music
+.deepscan
 .github
+report.html
 .env
 .env.*
 npm-debug.log*
