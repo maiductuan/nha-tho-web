@@ -19,7 +19,7 @@ export const adminState = {
   currentMassScheduleMode: 'fixed',
   latestMassState: {},
   adminServerSkewMs: 0,
-  activeAdminTab: 'settings',
+  activeAdminTab: 'dashboard',
   unreadAnomaliesCount: 0,
   hasLoadedMonitoringOnce: false,
   isRotatingOwnPassword: false,

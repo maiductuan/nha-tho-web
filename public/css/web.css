@@ -7925,3 +7925,26 @@ body.is-hud-hidden #quest-tracker-wrap {
     height: 34px;
   }
 }
+
+.scroll-one-time-banner {
+  margin: 0 auto 10px;
+  padding: 6px 12px;
+  max-width: 94%;
+  border-radius: 8px;
+  background: rgba(138, 68, 12, 0.14);
+  border: 1px dashed rgba(168, 92, 24, 0.45);
+  color: #5c2808;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.scroll-one-time-banner strong {
+  color: #7c1d10;
+  font-weight: 800;
+}
+
+.scroll-ink-btn.is-locked {
+  opacity: 0.62;
+  cursor: not-allowed;
+}

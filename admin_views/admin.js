@@ -71,7 +71,8 @@ function switchAdminPanel(targetPanel) {
   adminState.activeAdminTab = targetPanel;
 
   // Lazy-load specific panels
-  if (targetPanel === 'traffic') {
+  if (targetPanel === 'dashboard') {
+    loadDashboardStats();
     if (!adminState.hasLoadedMonitoringOnce) {
       adminState.hasLoadedMonitoringOnce = true;
       loadTrafficChart();
@@ -86,9 +87,6 @@ function switchAdminPanel(targetPanel) {
   }
   if (targetPanel === 'ip-bans') {
     loadIpBansTable();
-  }
-  if (targetPanel === 'dashboard') {
-    loadDashboardStats();
   }
 }
 
@@ -134,9 +132,9 @@ function loadInitialAdminTables() {
   loadDonationsTable();
   loadGoodDeedsTable();
   loadConfessionsTable();
-  if (adminState.activeAdminTab === 'traffic') {
+  if (adminState.activeAdminTab === 'dashboard') {
+    adminState.hasLoadedMonitoringOnce = true;
     loadTrafficChart();
-    loadSecurityLogsTable();
   }
 }
 
@@ -222,7 +220,7 @@ function registerSocketAdminEvents(sock) {
   sock.on('admin:confessionDeleted', () => scheduleLoadConfessionsTable());
   sock.on('admin:confessionsCleared', () => scheduleLoadConfessionsTable());
   sock.on('admin:trafficJoin', () => {
-    if (adminState.activeAdminTab === 'traffic') handleLiveTrafficJoin();
+    if (adminState.activeAdminTab === 'dashboard') handleLiveTrafficJoin();
   });
   sock.on('admin:anomalyAlert', () => {
     if (adminState.activeAdminTab === 'security') {
@@ -257,7 +255,7 @@ function startPeriodicBackgroundTimers() {
   }, HEALTH_POLL_INTERVAL_MS);
 
   setInterval(() => {
-    if (adminState.activeAdminTab !== 'traffic') return;
+    if (adminState.activeAdminTab !== 'dashboard') return;
     if (document.hidden) {
       adminState.pendingHiddenReloads.traffic = true;
       return;

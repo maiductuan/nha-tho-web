@@ -60,6 +60,7 @@ function loadSavedPluckedSacredWord() {
       appState.hasPluckedSacredWord = true;
       appState.pluckedSacredWordCardId = card.id;
       appState.currentDrawnWordCard = card;
+      appState.hasSharedSacredWordToChat = Boolean(parsed?.sharedToChat);
     }
   } catch (_err) {
     /* Ignore localStorage read errors */
@@ -78,7 +79,11 @@ function savePluckedSacredWord(card) {
     try {
       localStorage.setItem(
         STORAGE_KEYS.PLUCKED_SACRED_WORD,
-        JSON.stringify({ cardId: card.id, drawnAt: Date.now() })
+        JSON.stringify({
+          cardId: card.id,
+          drawnAt: Date.now(),
+          sharedToChat: Boolean(appState.hasSharedSacredWordToChat)
+        })
       );
     } catch (_err) {
       /* Ignore storage quota errors */
@@ -107,16 +112,29 @@ export function restorePluckedSacredWordFromAccount(cardId) {
 function syncSacredWordDrawButtonState() {
   const plucked = Boolean(appState.hasPluckedSacredWord);
   if (dom.btnDrawSacredWord) {
-    dom.btnDrawSacredWord.textContent = plucked ? '✅ Đã nhận Lộc (1/1)' : '🌳 Hái Lộc (1/1)';
+    dom.btnDrawSacredWord.textContent = plucked
+      ? '🔒 Đã nhận Lộc duy nhất (1/1)'
+      : '🌳 Hái Lộc (1/1)';
     dom.btnDrawSacredWord.classList.toggle('is-locked', plucked);
+    dom.btnDrawSacredWord.classList.toggle('is-hidden', plucked);
     dom.btnDrawSacredWord.title = plucked
-      ? 'Mỗi người chỉ hái 1 Lộc Lời Chúa duy nhất'
+      ? 'Mỗi người chỉ hái 1 Lộc Lời Chúa duy nhất (không đổi thẻ khác)'
       : 'Hái Lộc Lời Chúa (Mỗi người 1 lần)';
+  }
+  if (dom.btnWordShareChat) {
+    const shared = Boolean(appState.hasSharedSacredWordToChat);
+    dom.btnWordShareChat.textContent = shared ? '✅ Đã chia sẻ lên Chat' : '💬 Chia sẻ lên Chat';
+    dom.btnWordShareChat.classList.toggle('is-locked', shared);
+    dom.btnWordShareChat.disabled = shared;
+  }
+  const bannerEl = document.getElementById('scroll-one-time-banner');
+  if (bannerEl) {
+    bannerEl.classList.toggle('is-plucked', plucked);
   }
   const subEl = document.getElementById('word-wish-modal-sub');
   if (subEl) {
     subEl.textContent = plucked
-      ? '✨ Lộc Thánh Lời Chúa duy nhất của bạn (Mỗi người 1 lần) • Xin suy niệm và sống Lời Chúa'
+      ? '✨ Mỗi người chỉ nhận 1 Lộc Thánh Lời Chúa duy nhất (không bốc lại thẻ khác) • Xin suy niệm và sống Lời Chúa'
       : 'Mỗi người được hái 1 Thẻ Lộc Lời Chúa duy nhất từ Cây Lộc Thánh Kinh';
   }
 }
@@ -422,11 +440,18 @@ function speakCurrentSacredWordCard() {
 }
 
 /**
- * Shares the currently drawn Sacred Word card to the live Cathedral Chat.
+ * Shares the currently drawn Sacred Word card to the live Cathedral Chat (limited to 1 time per plucked card to prevent spam).
  */
 function shareCurrentSacredWordToChat() {
   const card = appState.currentDrawnWordCard || SACRED_WORD_CARDS[0];
   if (!card) return;
+  if (appState.hasSharedSacredWordToChat) {
+    showCenterToast(
+      '✅ Bạn đã chia sẻ Lộc Lời Chúa này lên khung Chat rồi (Mỗi người chỉ nhận & chia sẻ 1 Lộc duy nhất).',
+      4200
+    );
+    return;
+  }
   if (!appState.hasJoined || !appState.socket) {
     showCenterToast('⚠️ Vui lòng bước vào nhà thờ trước khi chia sẻ lên khung chat.', 3800);
     return;
@@ -434,7 +459,9 @@ function shareCurrentSacredWordToChat() {
   const msg = `📜 Lộc Lời Chúa (${card.reference}): "${card.verse}"`.slice(0, 180);
   appState.socket.emit('player:chat', { message: msg }, (res) => {
     if (res && res.ok) {
-      showCenterToast('💬 Đã chia sẻ Lộc Thánh Lời Chúa lên khung Chat Giáo Xứ!', 4000);
+      appState.hasSharedSacredWordToChat = true;
+      savePluckedSacredWord(card);
+      showCenterToast('💬 Đã chia sẻ Lộc Thánh Lời Chúa của bạn lên khung Chat Giáo Xứ!', 4000);
     } else if (res && res.error) {
       showCenterToast(`⚠️ ${res.error}`, 3800);
     }
@@ -1023,8 +1050,8 @@ export function performPluckSacredWordAction() {
     );
     openWordWishModal('word');
     showCenterToast(
-      `📜 Mỗi người chỉ hái 1 Lộc Lời Chúa duy nhất (1/1). Đang mở lại Thẻ Lộc của bạn!`,
-      4400
+      `📜 Bạn đã nhận Lộc Lời Chúa rồi (Mỗi người chỉ hái 1 lần duy nhất - không đổi thẻ khác). Đang mở lại Thẻ Lộc "${savedCard.title}" của bạn!`,
+      5200
     );
     return;
   }
