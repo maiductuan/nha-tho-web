@@ -442,31 +442,19 @@ async function handleAdminDeleteIpBan(req, res) {
  */
 async function handleAdminGetDashboardStats(_req, res) {
   try {
-    const db = pool();
     const onlineCount = getRealPlayersCount();
     const maxPlayers = getMaxRealPlayers();
     const wordDraws = Number(state.wordDrawsCount) || 0;
 
-    const userRow = await db.query(
-      'SELECT COUNT(*) AS cnt FROM web_users'
-    );
-    const totalAccounts = Number(
-      userRow.rows?.[0]?.cnt ?? userRow[0]?.cnt ?? 0
-    );
+    const [userRow, banRow, chatRow] = await Promise.all([
+      pool.query('SELECT COUNT(*) AS cnt FROM web_users'),
+      pool.query('SELECT COUNT(*) AS cnt FROM ip_bans'),
+      pool.query('SELECT COUNT(*) AS cnt FROM web_chat_messages')
+    ]);
 
-    const banRow = await db.query(
-      'SELECT COUNT(*) AS cnt FROM ip_bans'
-    );
-    const totalBans = Number(
-      banRow.rows?.[0]?.cnt ?? banRow[0]?.cnt ?? 0
-    );
-
-    const chatRow = await db.query(
-      'SELECT COUNT(*) AS cnt FROM web_chat_messages'
-    );
-    const totalChats = Number(
-      chatRow.rows?.[0]?.cnt ?? chatRow[0]?.cnt ?? 0
-    );
+    const totalAccounts = Number(userRow.rows?.[0]?.cnt ?? 0);
+    const totalBans = Number(banRow.rows?.[0]?.cnt ?? 0);
+    const totalChats = Number(chatRow.rows?.[0]?.cnt ?? 0);
 
     return res.json({
       ok: true,

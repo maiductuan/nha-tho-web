@@ -129,6 +129,7 @@ function handleVisibilityChange() {
  * Triggers initial HTTP table fetches after Socket.IO `church:init` completes.
  */
 function loadInitialAdminTables() {
+  loadDashboardStats();
   loadChatsTable();
   loadDonationsTable();
   loadGoodDeedsTable();
@@ -174,6 +175,12 @@ function registerSocketChurchEvents(sock) {
   sock.on('church:onlineStats', (pkt = {}) => {
     const maxCap = pkt.maxRealPlayers || adminState.currentSettingsCache.maxRealPlayers || DEFAULT_MAX_REAL_PLAYERS;
     renderOnlinePlayers(pkt.players, pkt.realOnlineCount, pkt.totalCandlesLit, maxCap, pkt.waitingQueueCount);
+    setTextById('dash-online', `${pkt.realOnlineCount ?? 0} / ${maxCap}`);
+  });
+  sock.on('church:wordDrawn', (pkt = {}) => {
+    if (pkt && pkt.wordDrawsCount !== undefined) {
+      setTextById('dash-word-draws', String(pkt.wordDrawsCount));
+    }
   });
   sock.on('church:massState', (m) => renderMassStatus(m));
 
